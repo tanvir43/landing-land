@@ -1,0 +1,112 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Star } from "lucide-react";
+import type { LandingBlock } from "@/lib/landing-blocks";
+
+/**
+ * Single centered pull-quote rotator. Auto-advances every 7s (unless
+ * the user prefers reduced motion or there's only one item), with
+ * manual dot navigation. Background uses a subtle spice-dust texture at
+ * low opacity over a tinted primary wash.
+ */
+export function SpiceTestimonials({
+  block,
+}: {
+  block: Extract<LandingBlock, { type: "testimonials" }>;
+}) {
+  const reduced = useReducedMotion();
+  const items = block.items;
+  const [idx, setIdx] = useState(0);
+
+  useEffect(() => {
+    if (items.length < 2 || reduced) return;
+    const id = setInterval(
+      () => setIdx((v) => (v + 1) % items.length),
+      7000,
+    );
+    return () => clearInterval(id);
+  }, [items.length, reduced]);
+
+  if (items.length === 0) return null;
+  const current = items[Math.min(idx, items.length - 1)];
+  const rating = Math.max(0, Math.min(5, Math.round(current.rating ?? 5)));
+
+  return (
+    <section
+      className="relative overflow-hidden border-y border-[var(--lp-border)] py-24"
+      style={{
+        backgroundColor:
+          "color-mix(in srgb, var(--lp-primary) 6%, var(--lp-bg))",
+        backgroundImage:
+          "url('/templates/food-spice-market/texture.svg')",
+        backgroundRepeat: "repeat",
+        backgroundSize: "220px 220px",
+      }}
+    >
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundColor:
+            "color-mix(in srgb, var(--lp-primary) 4%, transparent)",
+        }}
+        aria-hidden
+      />
+      <div className="relative mx-auto max-w-3xl px-5 text-center">
+        {block.heading ? (
+          <p className="font-display text-xs uppercase tracking-[0.32em] text-[var(--lp-accent)]">
+            {block.heading}
+          </p>
+        ) : null}
+        <div
+          className="pointer-events-none mx-auto mt-4 font-display text-[7rem] leading-none text-[var(--lp-accent)]/30 sm:text-[9rem]"
+          aria-hidden
+        >
+          &ldquo;
+        </div>
+        <div className="relative -mt-8 min-h-[220px]">
+          <AnimatePresence mode="wait">
+            <motion.blockquote
+              key={idx}
+              initial={reduced ? false : { opacity: 0, y: 12 }}
+              animate={reduced ? undefined : { opacity: 1, y: 0 }}
+              exit={reduced ? undefined : { opacity: 0, y: -12 }}
+              transition={{ duration: 0.5 }}
+              className="font-display text-[clamp(1.25rem,2vw,1.75rem)] font-medium leading-snug text-[var(--lp-text)]"
+            >
+              {current.body}
+              <footer className="mt-8 flex flex-col items-center gap-3">
+                <span className="inline-flex items-center gap-3 rounded-full border border-[var(--lp-accent)]/40 bg-[var(--lp-surface)] px-4 py-2 text-sm font-semibold text-[var(--lp-text)] shadow-sm">
+                  <span className="flex text-[var(--lp-accent)]">
+                    {Array.from({ length: rating }).map((_, i) => (
+                      <Star key={i} className="h-3.5 w-3.5 fill-current" />
+                    ))}
+                  </span>
+                  <span>{current.name}</span>
+                </span>
+              </footer>
+            </motion.blockquote>
+          </AnimatePresence>
+        </div>
+        {items.length > 1 ? (
+          <div className="mt-10 flex justify-center gap-2">
+            {items.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setIdx(i)}
+                aria-label={`Show testimonial ${i + 1}`}
+                className={`h-2 rounded-full transition-all ${
+                  i === idx
+                    ? "w-8 bg-[var(--lp-accent)]"
+                    : "w-2 bg-[var(--lp-border)] hover:bg-[var(--lp-accent)]/50"
+                }`}
+              />
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,199 @@
+// Maslama marketing landing — PostgreSQL + Prisma
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model AdminUser {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  /// AES-256-GCM encrypted password, "iv:tag:ciphertext" (base64).
+  /// Nullable: legacy rows and rows whose plaintext was never captured stay null.
+  passwordEnc String?
+  name      String
+  /// One of: "super_admin" (platform), "tenant_admin" (tenant-bound).
+  role      String   @default("tenant_admin")
+  tenantId  String?
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+}
+
+model Tenant {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  plan      String   @default("free")
+  isActive  Boolean  @default(true)
+  /// JSON: { displayName?, accentColor?, logoUrl? }
+  branding  Json     @default("{}")
+  /// Reserved for per-tenant overrides of SiteSettings in a later slice.
+  settings  Json     @default("{}")
+  /// When true, this tenant has unlocked all premium landing-page templates.
+  premiumThemesUnlocked Boolean @default(false)
+  /// Timestamp of premium themes unlock (null if never unlocked).
+  premiumUnlockedAt     DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  adminUsers   AdminUser[]
+  products     Product[]
+  orders       Order[]
+  landingPages LandingPage[]
+  leads        Lead[]
+}
+
+model Product {
+  id            String        @id @default(cuid())
+  tenantId      String?
+  tenant        Tenant?       @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  name          String
+  nameEn        String
+  description   String        @db.Text
+  images        String[]
+  price         Decimal       @db.Decimal(12, 2)
+  discountPrice Decimal?      @db.Decimal(12, 2)
+  /// JSON array: [{ "label": "500g", "price": 450 }]
+  variants      Json          @default("[]")
+  category      String        @default("")
+  isActive      Boolean       @default(true)
+  displayOrder  Int           @default(0)
+  stock         Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  landingPages  LandingPage[]
+
+  @@index([tenantId])
+}
+
+model Order {
+  id               String       @id @default(cuid())
+  tenantId         String?
+  tenant           Tenant?      @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  orderNumber      String       @unique
+  customerName     String
+  customerPhone    String
+  customerAddress  String       @db.Text
+  /// JSON array of line items
+  items            Json
+  totalAmount      Decimal      @db.Decimal(12, 2)
+  deliveryCharge   Decimal      @db.Decimal(12, 2)
+  paymentMethod    String       @default("cod")
+  status           String       @default("pending")
+  notes            String?      @db.Text
+  landingPageId    String?
+  landingPage      LandingPage? @relation(fields: [landingPageId], references: [id], onDelete: SetNull)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@index([tenantId])
+}
+
+model LandingPage {
+  id               String   @id @default(cuid())
+  tenantId         String?
+  tenant           Tenant?  @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  slug             String
+  title            String
+  productId        String
+  /// Soft reference to a template in the code registry (src/lib/landing-templates).
+  templateId       String?
+  isPublished      Boolean  @default(false)
+  theme            Json     @default("{}")
+  seo              Json     @default("{}")
+  tracking         Json     @default("{}")
+  announcementBar  Json?
+  blocks           Json     @default("[]")
+  /// JSON: bespoke step funnel copy (`bd-taal-patali-funnel`, `bd-maslamas-loitta-shop-funnel`, …).
+  funnelConfig     Json     @default("{}")
+  /// Current locale of the blocks copy: "en" | "bn". Pages are mono-lingual; switching language rewrites blocks.
+  locale           String   @default("en")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  product    Product                 @relation(fields: [productId], references: [id], onDelete: Restrict)
+  orders     Order[]
+  viewEvents LandingPageViewEvent[]
+  leads      Lead[]
+
+  @@unique([tenantId, slug])
+  @@index([productId])
+}
+
+/// First-party page view events for published landing analytics (admin list).
+model LandingPageViewEvent {
+  id            String      @id @default(cuid())
+  landingPageId String
+  landingPage   LandingPage @relation(fields: [landingPageId], references: [id], onDelete: Cascade)
+  sessionId     String
+  createdAt     DateTime    @default(now())
+
+  @@index([landingPageId, createdAt])
+}
+
+/// Singleton row id = "site"
+model SiteSettings {
+  id                    String   @id @default("site")
+  heroTitle             String   @default("Welcome to Maslama")
+  heroSubtitle          String   @default("Premium food, trusted quality.") @db.Text
+  heroCtaText           String   @default("Shop now")
+  heroBannerUrl         String?
+  whatsappNumber        String   @default("+8801711271767")
+  phoneNumber           String   @default("01815472222")
+  deliveryChargeDefault Decimal  @default(60) @db.Decimal(12, 2)
+  trustBadge1           String   @default("Cash on Delivery")
+  trustBadge2           String   @default("Trusted Quality")
+  trustBadge3           String   @default("Fast Delivery")
+  footerNote            String?  @db.Text
+  /// Shown in the landing page footer (template shell).
+  footerCompanyName     String   @default("Maslama")
+  footerAddress         String   @default("House-4, Kawlar, New Airport, Uttara, 1229 Dhaka, Bangladesh") @db.Text
+  footerContactHeading  String   @default("Contact")
+  footerStoreLabel      String   @default("Main store:")
+  footerStoreUrl        String   @default("https://maslama.shop")
+  footerStoreLinkText   String   @default("maslama.shop")
+  /// If set, replaces the default “© {year} {company}. All rights reserved.”
+  footerCopyrightLine   String?  @db.Text
+  /// JSON: `{ "categories"?: { [LandingTemplateCategory]: "catalog"|"force_free"|"force_premium" }, "templates"?: { [templateId]: ... } }` — super-admin tier overrides.
+  templateAccessPlan    Json     @default("{}")
+  updatedAt             DateTime @updatedAt
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  INTERESTED
+  WON
+  LOST
+}
+
+model Lead {
+  id              String       @id @default(cuid())
+  tenantId        String?
+  tenant          Tenant?      @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  name            String
+  phone           String
+  email           String?
+  source          String
+  productName     String?
+  variantName     String?
+  quantity        Int?
+  notes           String?      @db.Text
+  status          LeadStatus   @default(NEW)
+  followUpDate    DateTime?
+  landingPageId   String?
+  landingPage     LandingPage? @relation(fields: [landingPageId], references: [id], onDelete: SetNull)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([tenantId])
+  @@index([landingPageId])
+}

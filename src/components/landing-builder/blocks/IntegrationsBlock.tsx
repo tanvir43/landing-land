@@ -1,0 +1,149 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { LandingBlock } from "@/lib/landing-blocks";
+
+/**
+ * Integration logo grid with optional category tabs. When `categories`
+ * is provided (and at least one item carries a matching `category`
+ * string), the block renders a tab strip that filters the grid in
+ * place. Otherwise the tabs are hidden and every item renders in a
+ * single grid — keeping the block useful as a simple "works with"
+ * logo wall when a template doesn't need faceted browsing.
+ *
+ * Client component because the category filter is interactive. Tabs
+ * prepend an "All" chip so visitors can escape a filtered view even
+ * when every item declares a category.
+ */
+export function IntegrationsBlock({
+  block,
+}: {
+  block: Extract<LandingBlock, { type: "integrations" }>;
+}) {
+  const categories = useMemo(() => {
+    const authored = block.categories ?? [];
+    const derived = new Set<string>();
+    for (const it of block.items) {
+      if (it.category) derived.add(it.category);
+    }
+    const ordered: string[] = [];
+    const seen = new Set<string>();
+    for (const c of authored) {
+      if (!seen.has(c) && derived.has(c)) {
+        ordered.push(c);
+        seen.add(c);
+      }
+    }
+    for (const c of Array.from(derived)) {
+      if (!seen.has(c)) {
+        ordered.push(c);
+        seen.add(c);
+      }
+    }
+    return ordered;
+  }, [block.categories, block.items]);
+
+  const [active, setActive] = useState<string | null>(null);
+  const visible = active
+    ? block.items.filter((it) => it.category === active)
+    : block.items;
+
+  return (
+    <section
+      className="mx-auto max-w-6xl px-4"
+      style={{ paddingTop: "var(--lp-section-y)", paddingBottom: "var(--lp-section-y)" }}
+    >
+      {block.heading ? (
+        <h2
+          className="mb-6 text-center font-bold text-[var(--lp-text)]"
+          style={{ fontSize: "var(--lp-text-3xl)" }}
+        >
+          {block.heading}
+        </h2>
+      ) : null}
+
+      {categories.length > 0 ? (
+        <div
+          role="tablist"
+          aria-label="Integration categories"
+          className="mb-10 flex flex-wrap justify-center gap-2"
+        >
+          <CategoryChip
+            label="All"
+            active={active === null}
+            onClick={() => setActive(null)}
+          />
+          {categories.map((c) => (
+            <CategoryChip
+              key={c}
+              label={c}
+              active={active === c}
+              onClick={() => setActive(c)}
+            />
+          ))}
+        </div>
+      ) : null}
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+        {visible.map((item, i) => (
+          <div
+            key={`${item.name}-${i}`}
+            className="group flex aspect-square flex-col items-center justify-center gap-2 rounded-[var(--lp-radius-md)] border border-[var(--lp-border)] bg-[var(--lp-surface)] p-4 text-center transition-[transform,box-shadow,border-color] duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:-translate-y-0.5 hover:border-[var(--lp-primary-300)]"
+            style={{ boxShadow: "var(--lp-shadow-sm)" }}
+          >
+            {item.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={item.imageUrl}
+                alt={item.name}
+                loading="lazy"
+                className="h-10 w-10 object-contain"
+              />
+            ) : (
+              <div
+                className="flex h-10 w-10 items-center justify-center rounded-[var(--lp-radius-sm)] bg-[var(--lp-primary-50)] font-bold text-[var(--lp-primary-700)]"
+                style={{ fontSize: "var(--lp-text-lg)" }}
+                aria-hidden
+              >
+                {item.name.charAt(0).toUpperCase()}
+              </div>
+            )}
+            <div
+              className="font-medium text-[var(--lp-text)]"
+              style={{ fontSize: "var(--lp-text-sm)" }}
+            >
+              {item.name}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function CategoryChip({
+  label,
+  active,
+  onClick,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={
+        active
+          ? "rounded-full border border-transparent bg-[var(--lp-primary)] px-4 py-1.5 font-semibold text-[var(--lp-primary-ink)] transition-colors duration-[var(--lp-duration-fast)] ease-[var(--lp-ease)]"
+          : "rounded-full border border-[var(--lp-border)] bg-[var(--lp-surface)] px-4 py-1.5 font-medium text-[var(--lp-muted)] transition-colors duration-[var(--lp-duration-fast)] ease-[var(--lp-ease)] hover:border-[var(--lp-primary-300)] hover:text-[var(--lp-text)]"
+      }
+      style={{ fontSize: "var(--lp-text-sm)" }}
+    >
+      {label}
+    </button>
+  );
+}

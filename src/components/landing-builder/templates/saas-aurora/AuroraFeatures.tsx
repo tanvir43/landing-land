@@ -1,0 +1,74 @@
+"use client";
+
+import { motion } from "framer-motion";
+import { Layers, Sparkles, Zap } from "lucide-react";
+import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
+import { useViewFadeMotion } from "./_motion";
+
+const FALLBACK_ICONS = [Zap, Layers, Sparkles] as const;
+
+function FeatureIconGlyph({ icon, index }: { icon?: string; index: number }) {
+  if (icon && icon.trim().length > 0 && icon.trim().length <= 6) {
+    return (
+      <span className="text-2xl leading-none" aria-hidden>
+        {icon.trim()}
+      </span>
+    );
+  }
+  const Ico = FALLBACK_ICONS[index % FALLBACK_ICONS.length]!;
+  return <Ico className="h-6 w-6 text-[var(--lp-primary)]" strokeWidth={1.75} aria-hidden />;
+}
+
+export function AuroraFeatures({
+  block,
+  locale,
+}: {
+  block: Extract<LandingBlock, { type: "feature-grid" }>;
+  locale: LandingThemeLocale;
+}) {
+  const fade = useViewFadeMotion();
+  const leading = locale === "bn" ? "var(--lp-leading-bn)" : "var(--lp-leading-en)";
+
+  return (
+    <motion.section
+      id="lp-features"
+      className="mx-auto max-w-6xl px-4"
+      style={{ paddingTop: "var(--lp-section-y)", paddingBottom: "var(--lp-section-y)" }}
+      {...fade}
+    >
+      {block.heading ? (
+        <h2
+          className="mb-12 text-center font-bold tracking-tight text-[var(--lp-text)]"
+          style={{ fontSize: "var(--lp-text-3xl)", lineHeight: leading }}
+        >
+          {block.heading}
+        </h2>
+      ) : null}
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {block.items.map((item, i) => (
+          <article
+            key={i}
+            className="flex flex-col rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)] bg-[var(--lp-surface)] p-6 transition-[transform,box-shadow,border-color] duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:-translate-y-1 hover:border-[var(--lp-primary-200)]"
+            style={{ boxShadow: "var(--lp-shadow-sm)" }}
+          >
+            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-[var(--lp-radius-md)] bg-[var(--lp-primary-50)]">
+              <FeatureIconGlyph icon={item.icon} index={i} />
+            </div>
+            <h3
+              className="font-semibold text-[var(--lp-text)]"
+              style={{ fontSize: "var(--lp-text-xl)", lineHeight: leading }}
+            >
+              {item.title}
+            </h3>
+            <p
+              className="mt-2 text-[var(--lp-muted)]"
+              style={{ fontSize: "var(--lp-text-sm)", lineHeight: leading }}
+            >
+              {item.body}
+            </p>
+          </article>
+        ))}
+      </div>
+    </motion.section>
+  );
+}

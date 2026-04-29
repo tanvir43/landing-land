@@ -1,0 +1,88 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { getTenantScopeOrRedirect } from "@/lib/admin-scope";
+import { serializeProduct, serializeSettings } from "@/lib/serialize";
+import { getOrCreateSiteSettings } from "@/lib/settings";
+import { LandingPageEditor } from "@/components/admin/LandingPageEditor";
+
+type Props = { params: Promise<{ id: string }> };
+
+export const metadata = {
+  title: "Edit landing page | Sniporder Admin",
+};
+
+export default async function EditLandingPagePage({ params }: Props) {
+  const { tenantId } = await getTenantScopeOrRedirect();
+  const { id } = await params;
+
+  const page = await prisma.landingPage.findFirst({
+    where: { id, tenantId },
+  });
+  if (!page) notFound();
+
+  const [products, settingsRow] = await Promise.all([
+    prisma.product.findMany({
+      where: { tenantId },
+      orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
+    }),
+    getOrCreateSiteSettings(),
+  ]);
+
+  const productsJson = products.map(serializeProduct);
+  const settings = serializeSettings(settingsRow);
+
+  return (
+    <div>
+      <div className="mb-2 flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-bold text-neutral-900">Edit: {page.title}</h1>
+        {page.isPublished ? (
+          <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+            Published
+          </span>
+        ) : (
+          <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-neutral-600">
+            Draft
+          </span>
+        )}
+        {page.isPublished ? (
+          <span className="flex flex-wrap items-center gap-3">
+            <Link
+              href={`/admin/landing-pages/${page.id}/analytics`}
+              className="text-sm font-medium text-emerald-700 hover:underline"
+            >
+              Analytics
+            </Link>
+            <Link
+              href={`/landing/${page.slug}`}
+              target="_blank"
+              className="text-sm font-medium text-emerald-700 hover:underline"
+            >
+              View live →
+            </Link>
+          </span>
+        ) : null}
+      </div>
+      <LandingPageEditor
+        initial={{
+          id: page.id,
+          slug: page.slug,
+          title: page.title,
+          productId: page.productId,
+          isPublished: page.isPublished,
+          theme: page.theme,
+          seo: page.seo,
+          tracking: page.tracking,
+          announcementBar: page.announcementBar,
+          blocks: page.blocks,
+          locale: page.locale,
+          templateId: page.templateId,
+          funnelConfig: page.funnelConfig,
+          updatedAt: page.updatedAt.toISOString(),
+        }}
+        products={productsJson}
+        settings={settings}
+      />
+    </div>
+  );
+}

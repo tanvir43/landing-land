@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="Emerald Kitchen template preview">
+  <defs>
+    <linearGradient id="bfe-hero" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#065F46"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="#F0FDF4"/>
+  <rect x="0" y="0" width="640" height="40" fill="#047857"/>
+  <rect x="16" y="14" width="90" height="12" rx="3" fill="#F59E0B"/>
+  <rect x="540" y="14" width="80" height="12" rx="6" fill="#ECFDF5" opacity="0.5"/>
+  <rect x="30" y="64" width="580" height="160" rx="10" fill="url(#bfe-hero)"/>
+  <rect x="50" y="92" width="70" height="14" rx="7" fill="#F59E0B"/>
+  <rect x="50" y="118" width="340" height="22" rx="4" fill="#FFFFFF"/>
+  <rect x="50" y="150" width="260" height="12" rx="3" fill="#A7F3D0"/>
+  <rect x="50" y="170" width="220" height="12" rx="3" fill="#A7F3D0"/>
+  <rect x="50" y="196" width="140" height="20" rx="10" fill="#F59E0B"/>
+  <rect x="30" y="248" width="180" height="122" rx="8" fill="#FFFFFF" stroke="#A7F3D0"/>
+  <rect x="230" y="248" width="180" height="122" rx="8" fill="#FFFFFF" stroke="#A7F3D0"/>
+  <rect x="430" y="248" width="180" height="122" rx="8" fill="#FFFFFF" stroke="#A7F3D0"/>
+  <circle cx="50" cy="268" r="8" fill="#047857"/>
+  <circle cx="250" cy="268" r="8" fill="#047857"/>
+  <circle cx="450" cy="268" r="8" fill="#047857"/>
+  <rect x="66" y="263" width="90" height="10" rx="3" fill="#064E3B"/>
+  <rect x="266" y="263" width="90" height="10" rx="3" fill="#064E3B"/>
+  <rect x="466" y="263" width="90" height="10" rx="3" fill="#064E3B"/>
+  <rect x="50" y="290" width="140" height="7" rx="3" fill="#6EE7B7"/>
+  <rect x="50" y="304" width="120" height="7" rx="3" fill="#6EE7B7"/>
+  <rect x="50" y="318" width="130" height="7" rx="3" fill="#6EE7B7"/>
+  <rect x="250" y="290" width="140" height="7" rx="3" fill="#6EE7B7"/>
+  <rect x="250" y="304" width="120" height="7" rx="3" fill="#6EE7B7"/>
+  <rect x="250" y="318" width="110" height="7" rx="3" fill="#6EE7B7"/>
+  <rect x="450" y="290" width="140" height="7" rx="3" fill="#6EE7B7"/>
+  <rect x="450" y="304" width="130" height="7" rx="3" fill="#6EE7B7"/>
+  <rect x="450" y="318" width="100" height="7" rx="3" fill="#6EE7B7"/>
+</svg>

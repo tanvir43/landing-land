@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="Aurora Gradient template preview">
+  <defs>
+    <linearGradient id="au-hero" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#7C3AED"/>
+      <stop offset="50%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#F472B6"/>
+    </linearGradient>
+    <linearGradient id="au-cta" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0%" stop-color="#F472B6"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="#0F0B1F"/>
+  <rect x="0" y="0" width="640" height="40" fill="#120A22"/>
+  <rect x="24" y="14" width="90" height="12" rx="6" fill="#F472B6"/>
+  <rect x="540" y="10" width="80" height="20" rx="10" fill="url(#au-cta)"/>
+  <rect x="20" y="60" width="600" height="220" rx="18" fill="url(#au-hero)"/>
+  <circle cx="540" cy="170" r="80" fill="#FFFFFF" opacity="0.12"/>
+  <circle cx="480" cy="110" r="40" fill="#FFFFFF" opacity="0.18"/>
+  <rect x="48" y="96" width="110" height="14" rx="7" fill="#FFFFFF" opacity="0.85"/>
+  <rect x="48" y="124" width="380" height="28" rx="5" fill="#FFFFFF"/>
+  <rect x="48" y="162" width="320" height="28" rx="5" fill="#FFFFFF"/>
+  <rect x="48" y="208" width="260" height="14" rx="3" fill="#FFFFFF" opacity="0.75"/>
+  <rect x="48" y="228" width="220" height="14" rx="3" fill="#FFFFFF" opacity="0.75"/>
+  <rect x="48" y="258" width="150" height="14" rx="7" fill="#FFFFFF"/>
+  <rect x="20" y="296" width="196" height="90" rx="14" fill="#1A1030" stroke="#3B2B5A"/>
+  <rect x="222" y="296" width="196" height="90" rx="14" fill="#1A1030" stroke="#3B2B5A"/>
+  <rect x="424" y="296" width="196" height="90" rx="14" fill="#1A1030" stroke="#3B2B5A"/>
+  <rect x="40" y="314" width="70" height="10" rx="3" fill="#F472B6"/>
+  <rect x="242" y="314" width="70" height="10" rx="3" fill="#A855F7"/>
+  <rect x="444" y="314" width="70" height="10" rx="3" fill="#F472B6"/>
+  <rect x="40" y="334" width="140" height="6" rx="2" fill="#4C3785"/>
+  <rect x="40" y="348" width="120" height="6" rx="2" fill="#4C3785"/>
+  <rect x="40" y="362" width="130" height="6" rx="2" fill="#4C3785"/>
+  <rect x="242" y="334" width="140" height="6" rx="2" fill="#4C3785"/>
+  <rect x="242" y="348" width="120" height="6" rx="2" fill="#4C3785"/>
+  <rect x="242" y="362" width="110" height="6" rx="2" fill="#4C3785"/>
+  <rect x="444" y="334" width="140" height="6" rx="2" fill="#4C3785"/>
+  <rect x="444" y="348" width="130" height="6" rx="2" fill="#4C3785"/>
+  <rect x="444" y="362" width="100" height="6" rx="2" fill="#4C3785"/>
+</svg>

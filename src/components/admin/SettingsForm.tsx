@@ -1,0 +1,285 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import Image from "next/image";
+import toast from "react-hot-toast";
+
+export type SettingsFormData = {
+  heroTitle: string;
+  heroSubtitle: string;
+  heroCtaText: string;
+  heroBannerUrl: string | null;
+  whatsappNumber: string;
+  phoneNumber: string;
+  deliveryChargeDefault: number;
+  trustBadge1: string;
+  trustBadge2: string;
+  trustBadge3: string;
+  footerNote: string | null;
+  footerCompanyName: string;
+  footerAddress: string;
+  footerContactHeading: string;
+  footerStoreLabel: string;
+  footerStoreUrl: string;
+  footerStoreLinkText: string;
+  footerCopyrightLine: string | null;
+};
+
+export function SettingsForm({ initial }: { initial: SettingsFormData }) {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [form, setForm] = useState(initial);
+
+  function set<K extends keyof SettingsFormData>(key: K, value: SettingsFormData[K]) {
+    setForm((f) => ({ ...f, [key]: value }));
+  }
+
+  async function uploadBanner(file: File) {
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      set("heroBannerUrl", data.url as string);
+      toast.success("Banner uploaded");
+    } catch {
+      toast.error("Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      if (!res.ok) throw new Error();
+      toast.success("Settings saved");
+      router.refresh();
+    } catch {
+      toast.error("Save failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="mx-auto max-w-2xl space-y-6">
+      <div>
+        <label className="mb-1 block text-sm font-medium text-neutral-700">Hero title</label>
+        <input
+          value={form.heroTitle}
+          onChange={(e) => set("heroTitle", e.target.value)}
+          className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+        />
+      </div>
+      <div>
+        <label className="mb-1 block text-sm font-medium text-neutral-700">Hero subtitle</label>
+        <textarea
+          rows={3}
+          value={form.heroSubtitle}
+          onChange={(e) => set("heroSubtitle", e.target.value)}
+          className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+        />
+      </div>
+      <div>
+        <label className="mb-1 block text-sm font-medium text-neutral-700">Hero CTA button text</label>
+        <input
+          value={form.heroCtaText}
+          onChange={(e) => set("heroCtaText", e.target.value)}
+          className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+        />
+      </div>
+
+      <div>
+        <label className="mb-2 block text-sm font-medium text-neutral-700">Hero banner image</label>
+        {form.heroBannerUrl ? (
+          <div className="relative mb-2 h-40 w-full max-w-lg overflow-hidden rounded-lg border">
+            <Image
+              src={form.heroBannerUrl}
+              alt=""
+              fill
+              className="object-cover"
+              sizes="(max-width:768px) 100vw, 512px"
+              quality={90}
+            />
+          </div>
+        ) : null}
+        <label className="inline-flex cursor-pointer rounded-lg border border-dashed border-neutral-300 px-4 py-2 text-sm hover:border-emerald-400">
+          {uploading ? "Uploading…" : "Upload banner"}
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            disabled={uploading}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void uploadBanner(f);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        {form.heroBannerUrl ? (
+          <button
+            type="button"
+            onClick={() => set("heroBannerUrl", null)}
+            className="ml-3 text-sm text-red-600 hover:underline"
+          >
+            Remove banner
+          </button>
+        ) : null}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="mb-1 block text-sm font-medium text-neutral-700">WhatsApp number</label>
+          <input
+            value={form.whatsappNumber}
+            onChange={(e) => set("whatsappNumber", e.target.value)}
+            className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-neutral-700">Phone number</label>
+          <input
+            value={form.phoneNumber}
+            onChange={(e) => set("phoneNumber", e.target.value)}
+            className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="mb-1 block text-sm font-medium text-neutral-700">
+          Default delivery charge (৳)
+        </label>
+        <input
+          type="number"
+          min={0}
+          step={1}
+          value={form.deliveryChargeDefault}
+          onChange={(e) => set("deliveryChargeDefault", Number(e.target.value))}
+          className="w-full max-w-xs rounded-lg border border-neutral-300 px-3 py-2"
+        />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        {(["trustBadge1", "trustBadge2", "trustBadge3"] as const).map((k) => (
+          <div key={k}>
+            <label className="mb-1 block text-sm font-medium text-neutral-700">
+              Trust badge {k.slice(-1)}
+            </label>
+            <input
+              value={form[k]}
+              onChange={(e) => set(k, e.target.value)}
+              className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+            />
+          </div>
+        ))}
+      </div>
+
+      <div>
+        <label className="mb-1 block text-sm font-medium text-neutral-700">Footer note (optional)</label>
+        <textarea
+          rows={2}
+          value={form.footerNote ?? ""}
+          onChange={(e) => set("footerNote", e.target.value || null)}
+          className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+        />
+      </div>
+
+      <h3 className="border-t border-neutral-200 pt-6 text-sm font-semibold text-neutral-900">
+        Footer (address and contact)
+      </h3>
+      <p className="text-sm text-neutral-600">
+        Shown in the bar below the landing template blocks: company name, address, phone/WhatsApp, and main store
+        link.
+      </p>
+      <div>
+        <label className="mb-1 block text-sm font-medium text-neutral-700">Company / brand name</label>
+        <input
+          value={form.footerCompanyName}
+          onChange={(e) => set("footerCompanyName", e.target.value)}
+          className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+        />
+      </div>
+      <div>
+        <label className="mb-1 block text-sm font-medium text-neutral-700">Address</label>
+        <textarea
+          rows={2}
+          value={form.footerAddress}
+          onChange={(e) => set("footerAddress", e.target.value)}
+          className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+        />
+      </div>
+      <div>
+        <label className="mb-1 block text-sm font-medium text-neutral-700">Contact column heading</label>
+        <input
+          value={form.footerContactHeading}
+          onChange={(e) => set("footerContactHeading", e.target.value)}
+          className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+          placeholder="Contact"
+        />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="mb-1 block text-sm font-medium text-neutral-700">Main store label</label>
+          <input
+            value={form.footerStoreLabel}
+            onChange={(e) => set("footerStoreLabel", e.target.value)}
+            className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+            placeholder="Main store:"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-neutral-700">Store link text</label>
+          <input
+            value={form.footerStoreLinkText}
+            onChange={(e) => set("footerStoreLinkText", e.target.value)}
+            className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+            placeholder="yoursite.com"
+          />
+        </div>
+      </div>
+      <div>
+        <label className="mb-1 block text-sm font-medium text-neutral-700">Store URL</label>
+        <input
+          value={form.footerStoreUrl}
+          onChange={(e) => set("footerStoreUrl", e.target.value)}
+          className="w-full rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm"
+          placeholder="https://"
+        />
+        <p className="mt-1 text-xs text-neutral-500">Leave empty to hide the main store line.</p>
+      </div>
+      <div>
+        <label className="mb-1 block text-sm font-medium text-neutral-700">Copyright line (optional)</label>
+        <input
+          value={form.footerCopyrightLine ?? ""}
+          onChange={(e) => set("footerCopyrightLine", e.target.value || null)}
+          className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+          placeholder={`© ${new Date().getFullYear()} …`}
+        />
+        <p className="mt-1 text-xs text-neutral-500">
+          If empty, uses: © {new Date().getFullYear()} {form.footerCompanyName || "…"}. All rights reserved.
+        </p>
+      </div>
+
+      <button
+        type="submit"
+        disabled={loading}
+        className="rounded-lg bg-emerald-700 px-6 py-2.5 font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+      >
+        {loading ? "Saving…" : "Save settings"}
+      </button>
+    </form>
+  );
+}

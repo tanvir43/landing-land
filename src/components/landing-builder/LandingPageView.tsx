@@ -1,0 +1,275 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import type { LandingBlock, AnnouncementBar, LandingTheme } from "@/lib/landing-blocks";
+import type { LandingProduct, LandingSettings } from "@/components/landing/types";
+import type { CartLine } from "@/components/landing/types";
+import { landingThemeStyle } from "@/lib/landing-theme";
+import { GenericBlockList, type GenericBlockContext } from "./GenericBlockList";
+import { getBespokeRenderer, FULL_BLEED_BESPOKE_TEMPLATE_IDS } from "./templates/registry";
+import type { TaalPataliFunnelConfig } from "@/lib/taal-patali-funnel-config";
+import type { MaslamasLoittaShopFunnelConfig } from "@/lib/maslamas-loitta-shop-funnel-config";
+import { parseTaalPataliFunnelConfig } from "@/lib/taal-patali-funnel-config";
+import { parseMaslamasLoittaShopFunnelConfig } from "@/lib/maslamas-loitta-shop-funnel-config";
+import type { BlockHighlight } from "./BlockHighlightWrap";
+import { Phone } from "lucide-react";
+
+const LP_VIEW_SENT = "__maslama_lp_view_sent" as const;
+
+function getOrCreateAnalyticsSessionId(): string {
+  try {
+    const key = "maslama_analytics_sid";
+    let sid = sessionStorage.getItem(key);
+    if (!sid) {
+      sid =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+      sessionStorage.setItem(key, sid);
+    }
+    return sid;
+  } catch {
+    return `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+  }
+}
+
+export function LandingPageView({
+  blocks,
+  product,
+  settings,
+  landingPageId,
+  theme,
+  announcementBar,
+  preview,
+  previewViewport,
+  templateId,
+  locale,
+  highlight,
+  funnelConfig,
+  funnelEditorSection,
+}: {
+  blocks: LandingBlock[];
+  product: LandingProduct;
+  settings: LandingSettings;
+  landingPageId: string;
+  theme: LandingTheme;
+  announcementBar: AnnouncementBar | null;
+  preview?: boolean;
+  previewViewport?: "mobile" | "desktop";
+  /**
+   * Soft reference to the template the page was cloned from. When it
+   * matches a key in the bespoke renderer registry the page body is
+   * rendered by that bespoke layout; otherwise the generic block loop
+   * is used.
+   */
+  templateId?: string | null;
+  /**
+   * Current copy locale of the page (`"en"` or `"bn"`). Drives the
+   * `lang` attribute on the page shell and selects between
+   * `--lp-font-sans-en` / `--lp-font-sans-bn` so Bengali pages render
+   * with a Bengali-safe font stack without affecting English pages.
+   * Defaults to `"en"` when omitted (e.g. legacy callers).
+   */
+  locale?: "en" | "bn";
+  /**
+   * Opt-in focus-linking hookup used by the admin editor. When supplied,
+   * each rendered block is wrapped with hover/click affordances that
+   * mirror selection to/from the Blocks list. Public landing pages omit
+   * this prop so no extra wrappers or listeners are introduced.
+   */
+  highlight?: BlockHighlight;
+  /** Raw JSON from `LandingPage.funnelConfig` (bespoke funnels only). */
+  funnelConfig?: unknown;
+  /** Admin: highlight matching region in bespoke funnel preview. */
+  funnelEditorSection?: string | null;
+}) {
+  const [cartOpen, setCartOpen] = useState(false);
+  const [cart, setCart] = useState<CartLine[]>([]);
+
+  useEffect(() => {
+    if (preview || typeof window === "undefined") return;
+    const w = window as Window & { [LP_VIEW_SENT]?: Set<string> };
+    if (!w[LP_VIEW_SENT]) w[LP_VIEW_SENT] = new Set<string>();
+    if (w[LP_VIEW_SENT].has(landingPageId)) return;
+    w[LP_VIEW_SENT].add(landingPageId);
+
+    const sessionId = getOrCreateAnalyticsSessionId();
+    const body = JSON.stringify({ landingPageId, sessionId });
+    const url = "/api/public/landing-page-view";
+
+    if (navigator.sendBeacon) {
+      const ok = navigator.sendBeacon(
+        url,
+        new Blob([body], { type: "application/json" }),
+      );
+      if (ok) return;
+    }
+
+    void fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+      keepalive: true,
+    }).catch(() => {});
+  }, [landingPageId, preview]);
+
+  const checkoutAnchorId = useMemo(
+    () => blocks.find((b) => b.type === "checkout")?.id ?? null,
+    [blocks],
+  );
+
+  const pageLocale: "en" | "bn" = locale ?? "en";
+  const style = useMemo(() => {
+    const base = landingThemeStyle(theme);
+    return {
+      ...base,
+      fontFamily:
+        pageLocale === "bn"
+          ? "var(--lp-font-sans-bn)"
+          : "var(--lp-font-sans-en)",
+    };
+  }, [theme, pageLocale]);
+
+  const isDark = theme.bgStyle === "dark";
+  const waDigits = settings.whatsappNumber.replace(/\D/g, "");
+  const waHref = `https://wa.me/${waDigits}`;
+  const telHref = `tel:${settings.phoneNumber.replace(/\s/g, "")}`;
+  const year = new Date().getFullYear();
+  const footerCopyLine = settings.footerCopyrightLine?.trim()
+    ? settings.footerCopyrightLine.trim()
+    : `© ${year} ${settings.footerCompanyName}. All rights reserved.`;
+  const showMainStore = Boolean(settings.footerStoreUrl?.trim());
+
+  const BespokeRenderer = getBespokeRenderer(templateId);
+  const fullBleedBespoke =
+    Boolean(templateId) && FULL_BLEED_BESPOKE_TEMPLATE_IDS.has(String(templateId));
+
+  const parsedFunnel: TaalPataliFunnelConfig | MaslamasLoittaShopFunnelConfig | null =
+    templateId === "bd-taal-patali-funnel"
+      ? parseTaalPataliFunnelConfig(funnelConfig)
+      : templateId === "bd-maslamas-loitta-shop-funnel"
+        ? parseMaslamasLoittaShopFunnelConfig(funnelConfig)
+        : null;
+
+  const blockCtx: GenericBlockContext = {
+    product,
+    settings,
+    theme,
+    landingPageId,
+    checkoutAnchorId,
+    preview,
+    previewViewport,
+    isDark,
+    cartOpen,
+    setCartOpen,
+    cart,
+    setCart,
+    highlight,
+  };
+
+  return (
+    <div
+      lang={pageLocale}
+      className={
+        fullBleedBespoke
+          ? "min-h-screen w-full min-w-0 bg-transparent text-[var(--lp-text)]"
+          : "min-h-screen bg-[var(--lp-bg)] text-[var(--lp-text)]"
+      }
+      style={style}
+    >
+      {fullBleedBespoke ? null : announcementBar?.hidden === true ? null : announcementBar?.enabled !== false && announcementBar?.text ? (
+        <div className="sticky top-0 z-40 border-b border-[var(--lp-border)] bg-[var(--lp-primary)] px-4 py-2 text-center text-sm text-[var(--lp-primary-ink)] backdrop-blur">
+          {announcementBar.text}
+        </div>
+      ) : (
+        <div className="sticky top-0 z-40 border-b border-[var(--lp-border)] bg-[var(--lp-primary)] px-4 py-2 text-center text-sm text-[var(--lp-primary-ink)] backdrop-blur">
+          <span className="hidden sm:inline">Order on WhatsApp </span>
+          <a href={waHref} className="font-semibold underline decoration-[var(--lp-accent)] hover:opacity-90">
+            {settings.whatsappNumber}
+          </a>
+          <span className="mx-2 opacity-60">|</span>
+          <a href={telHref} className="font-semibold hover:opacity-90">
+            Call {settings.phoneNumber}
+          </a>
+        </div>
+      )}
+
+      <div
+        className={
+          fullBleedBespoke
+            ? "pt-0"
+            : announcementBar?.hidden === true || (announcementBar?.enabled === false && !announcementBar?.text)
+              ? "pt-0"
+              : ""
+        }
+      >
+        {BespokeRenderer ? (
+          <BespokeRenderer
+            blocks={blocks}
+            product={product}
+            settings={settings}
+            landingPageId={landingPageId}
+            theme={theme}
+            announcementBar={announcementBar}
+            preview={preview}
+            previewViewport={previewViewport}
+            checkoutAnchorId={checkoutAnchorId}
+            isDark={isDark}
+            locale={pageLocale}
+            cartOpen={cartOpen}
+            setCartOpen={setCartOpen}
+            cart={cart}
+            setCart={setCart}
+            highlight={highlight}
+            funnelConfig={parsedFunnel}
+            funnelEditorSection={funnelEditorSection}
+          />
+        ) : (
+          <GenericBlockList blocks={blocks} ctx={blockCtx} />
+        )}
+      </div>
+
+      {fullBleedBespoke ? null : (
+        <footer className="border-t border-[var(--lp-border)] bg-[var(--lp-surface)] py-10 text-[var(--lp-text)]">
+          <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 sm:flex-row sm:justify-between">
+            <div>
+              <p className="text-lg font-bold text-[var(--lp-text)]">{settings.footerCompanyName}</p>
+              <p className="mt-1 whitespace-pre-line text-sm text-[var(--lp-muted)]">{settings.footerAddress}</p>
+              {settings.footerNote ? (
+                <p className="mt-2 text-sm text-[var(--lp-muted)]">{settings.footerNote}</p>
+              ) : null}
+            </div>
+            <div className="text-sm">
+              <p className="font-semibold text-[var(--lp-text)]">{settings.footerContactHeading}</p>
+              <p className="mt-2">
+                <a href={telHref} className="flex items-center gap-2 text-[var(--lp-primary)] hover:underline">
+                  <Phone className="h-4 w-4" />
+                  {settings.phoneNumber}
+                </a>
+              </p>
+              <p className="mt-1">
+                <a href={waHref} className="text-[var(--lp-primary)] hover:underline">
+                  WhatsApp: {settings.whatsappNumber}
+                </a>
+              </p>
+              {showMainStore ? (
+                <p className="mt-3 text-[var(--lp-muted)]">
+                  {settings.footerStoreLabel}{" "}
+                  <a
+                    href={settings.footerStoreUrl.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[var(--lp-primary)] underline"
+                  >
+                    {settings.footerStoreLinkText}
+                  </a>
+                </p>
+              ) : null}
+            </div>
+          </div>
+          <p className="mt-8 text-center text-xs text-[var(--lp-muted)]">{footerCopyLine}</p>
+        </footer>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,47 @@
+{
+  "name": "sniporder",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "predev": "fuser -k 3001/tcp 2>/dev/null || true",
+    "predev:ngrok": "fuser -k 3001/tcp 2>/dev/null || true",
+    "clean": "rm -rf .next",
+    "dev": "next dev -p 3001",
+    "dev:ngrok": "node scripts/dev-ngrok.mjs",
+    "ngrok:url": "node scripts/print-ngrok-nextauth.mjs",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "lint": "next lint",
+    "postinstall": "prisma generate",
+    "db:seed": "npx prisma db seed"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.7.0",
+    "@prisma/client": "^7.7.0",
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^17.4.2",
+    "framer-motion": "^12.38.0",
+    "lucide-react": "^1.8.0",
+    "next": "14.2.35",
+    "next-auth": "^4.24.14",
+    "pg": "^8.20.0",
+    "react": "^18",
+    "react-dom": "^18",
+    "react-hot-toast": "^2.6.0",
+    "recharts": "^2.15.4"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^20",
+    "@types/pg": "^8.20.0",
+    "@types/react": "^18",
+    "@types/react-dom": "^18",
+    "eslint": "^8",
+    "eslint-config-next": "14.2.35",
+    "postcss": "^8",
+    "prisma": "^7.7.0",
+    "tailwindcss": "^3.4.1",
+    "tsx": "^4.19.4",
+    "typescript": "^5"
+  }
+}
