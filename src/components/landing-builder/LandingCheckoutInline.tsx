@@ -158,17 +158,18 @@ export function LandingCheckoutInline({
 
   return (
     <div className="space-y-6 text-[var(--lp-text)]">
-      <div className="flex gap-4 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)] p-4 shadow-sm">
+      <div className="flex flex-col gap-3 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)] p-4 shadow-sm sm:flex-row sm:items-start sm:gap-4">
+        <div className="flex min-w-0 flex-1 gap-4">
         <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-[var(--lp-surface-alt)]">
           {product.images[0] ? (
             <Image src={product.images[0]} alt="" fill className="object-cover" sizes="80px" />
           ) : null}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="font-bengali font-semibold text-[var(--lp-text)]">{product.name}</p>
+          <p className="break-words font-bengali font-semibold text-[var(--lp-text)]">{product.name}</p>
           {product.variants.length > 0 ? (
             <select
-              className="mt-2 w-full max-w-xs rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface-alt)] px-2 py-2 text-sm text-[var(--lp-text)]"
+              className="mt-2 w-full min-w-0 rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface-alt)] px-2 py-2 text-sm text-[var(--lp-text)]"
               value={variantLabel ?? ""}
               onChange={(e) => setVariantLabel(e.target.value || null)}
             >
@@ -197,7 +198,8 @@ export function LandingCheckoutInline({
             </button>
           </div>
         </div>
-        <div className="text-right text-sm font-semibold text-[var(--lp-primary)]">
+        </div>
+        <div className="shrink-0 border-t border-[var(--lp-border)] pt-2 text-right text-sm font-semibold text-[var(--lp-primary)] sm:border-t-0 sm:pt-0 sm:text-right">
           {subtotal.toLocaleString("en-BD")} ৳
         </div>
       </div>

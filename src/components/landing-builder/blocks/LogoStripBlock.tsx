@@ -17,18 +17,18 @@ export function LogoStripBlock({
 }) {
   return (
     <section
-      className="mx-auto max-w-6xl px-4"
+      className="mx-auto min-w-0 max-w-6xl px-3 sm:px-4"
       style={{ paddingTop: "var(--lp-section-y)", paddingBottom: "var(--lp-section-y)" }}
     >
       {block.heading ? (
         <p
-          className="mb-8 text-center font-semibold uppercase tracking-[0.18em] text-[var(--lp-muted)]"
+          className="mb-6 break-words px-2 text-center font-semibold uppercase leading-snug tracking-[0.18em] text-[var(--lp-muted)] sm:mb-8"
           style={{ fontSize: "var(--lp-text-sm)" }}
         >
           {block.heading}
         </p>
       ) : null}
-      <div className="grid grid-cols-2 items-center gap-x-8 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+      <div className="grid min-w-0 grid-cols-2 items-center gap-x-6 gap-y-5 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-6 md:grid-cols-4 lg:grid-cols-6">
         {block.items.map((item, i) => {
           const inner = item.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element

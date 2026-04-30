@@ -466,7 +466,10 @@ export function MaslamasLoittaShopFunnelSettingsForm({
   sectionFocus?: MaslamasLoittaShopFunnelSectionId | null;
   onSectionFocusChange?: (id: MaslamasLoittaShopFunnelSectionId | null) => void;
 }) {
-  const hiddenList = value.hiddenSections ?? [];
+  const hiddenList = useMemo(
+    () => value.hiddenSections ?? [],
+    [value.hiddenSections],
+  );
   const hiddenSet = useMemo(() => new Set(hiddenList), [hiddenList]);
 
   const setHiddenSections = useCallback(

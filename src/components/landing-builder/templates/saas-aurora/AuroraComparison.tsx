@@ -19,20 +19,20 @@ export function AuroraComparison({
 
   return (
     <motion.section
-      className="mx-auto max-w-5xl px-4"
+      className="mx-auto min-w-0 max-w-5xl px-4"
       style={{ paddingTop: "var(--lp-section-y)", paddingBottom: "var(--lp-section-y)" }}
       {...fade}
     >
       {block.heading ? (
         <h2
-          className="mb-10 text-center font-bold text-[var(--lp-text)]"
+          className="mb-10 break-words text-center font-bold text-[var(--lp-text)]"
           style={{ fontSize: "var(--lp-text-3xl)", lineHeight: leading }}
         >
           {block.heading}
         </h2>
       ) : null}
       <div
-        className="overflow-x-auto rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)] bg-[var(--lp-surface)]"
+        className="overflow-x-auto rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)] bg-[var(--lp-surface)] [-webkit-overflow-scrolling:touch]"
         style={{ boxShadow: "var(--lp-shadow-md)" }}
       >
         <table className="w-full min-w-[520px] border-collapse text-left">

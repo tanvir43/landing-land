@@ -326,7 +326,7 @@ export function MaslamaLoittaShopFunnel({
       ) : null}
 
       <main
-        className={`mx-auto min-w-0 w-full max-w-full px-4 pb-24 sm:px-6 lg:px-10 ${
+        className={`@container mx-auto min-w-0 w-full max-w-full px-4 pb-24 sm:px-6 lg:px-10 ${
           heroUseBannerLayout && !hide("hero") ? "pt-0 sm:pt-0" : "pt-6 sm:pt-10"
         }`}
       >
@@ -353,7 +353,7 @@ export function MaslamaLoittaShopFunnel({
                     {config.hero.eyebrow}
                   </p>
                 ) : null}
-                <h1 className="mt-1 font-display text-xl font-bold leading-snug text-white drop-shadow-md sm:text-3xl">
+                <h1 className="mt-1 break-words font-display text-xl font-bold leading-snug text-white drop-shadow-md sm:text-3xl">
                   {config.hero.title}
                 </h1>
                 <p className="mt-2 text-lg font-semibold text-amber-50 drop-shadow sm:text-xl">{config.hero.tagline}</p>
@@ -398,26 +398,26 @@ export function MaslamaLoittaShopFunnel({
             >
               {config.hero.media && (config.hero.media.imageUrl?.trim() || config.hero.media.videoUrl?.trim()) ? (
                 <div
-                  className={`grid gap-0 lg:grid-cols-2 lg:items-stretch ${
+                  className={`grid grid-cols-1 gap-0 @lg:grid-cols-2 @lg:items-stretch ${
                     config.hero.cardMediaSide === "right"
-                      ? "[&>*:first-child]:lg:order-2 [&>*:last-child]:lg:order-1"
+                      ? "[&>*:first-child]:@lg:order-2 [&>*:last-child]:@lg:order-1"
                       : ""
                   }`}
                 >
-                  <div className="relative min-h-[220px] bg-neutral-100 lg:min-h-[320px]">
-                    <div className="absolute inset-3 lg:inset-4">
+                  <div className="relative min-h-[220px] min-w-0 w-full bg-neutral-100 @lg:min-h-[320px]">
+                    <div className="absolute inset-3 @lg:inset-4">
                       <div className="h-full overflow-hidden rounded-2xl border border-amber-100 shadow-lg ring-1 ring-amber-100/60">
                         <FunnelSectionMedia fillColumn media={config.hero.media} />
                       </div>
                     </div>
                   </div>
-                  <div className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-10">
+                  <div className="flex min-w-0 w-full flex-col justify-center px-6 py-8 sm:px-10 sm:py-10">
                     {config.hero.eyebrow ? (
                       <span className="inline-flex w-fit rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-1 text-xs font-bold uppercase tracking-wide text-white shadow-sm">
                         {config.hero.eyebrow}
                       </span>
                     ) : null}
-                    <h1 className="mt-4 font-display text-2xl font-bold leading-tight text-neutral-900 sm:text-3xl">
+                    <h1 className="mt-4 break-words font-display text-2xl font-bold leading-tight text-neutral-900 sm:text-3xl">
                       {config.hero.title}
                     </h1>
                     <p className="mt-2 text-lg font-semibold text-amber-700">{config.hero.tagline}</p>
@@ -505,12 +505,12 @@ export function MaslamaLoittaShopFunnel({
             data-funnel-section="specialty"
             className={`mt-14 rounded-2xl border border-amber-100/90 bg-white px-5 py-10 shadow-sm sm:px-8 sm:py-12 ${funnelFocusRing(f === "specialty")}`}
           >
-            <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
-              <div>
+            <div className="grid grid-cols-1 items-center gap-10 @lg:grid-cols-2 @lg:gap-12">
+              <div className="min-w-0">
                 <span className="inline-flex rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-1 text-xs font-bold uppercase tracking-wide text-white shadow-sm">
                   {config.specialty.brandLine}
                 </span>
-                <h2 className="mt-4 font-display text-2xl font-bold text-neutral-900 sm:text-3xl">
+                <h2 className="mt-4 break-words font-display text-2xl font-bold text-neutral-900 sm:text-3xl">
                   {config.specialty.title}
                 </h2>
                 <ul className="mt-6 space-y-3 text-neutral-800">
@@ -522,7 +522,7 @@ export function MaslamaLoittaShopFunnel({
                       >
                         ✓
                       </span>
-                      <span>{b}</span>
+                      <span className="min-w-0 break-words">{b}</span>
                     </li>
                   ))}
                 </ul>
@@ -533,7 +533,7 @@ export function MaslamaLoittaShopFunnel({
                   <OrderScrollButton label={cta} />
                 </div>
               </div>
-              <div className="relative min-h-[240px] lg:min-h-[300px]">
+              <div className="relative min-h-[240px] min-w-0 w-full @lg:min-h-[300px]">
                 {config.specialty.media && (config.specialty.media.videoUrl || config.specialty.media.imageUrl) ? (
                   <div className="translate-x-0 translate-y-0 sm:translate-x-2 sm:translate-y-2">
                     <div className="-translate-x-0 -translate-y-0 overflow-hidden rounded-2xl border-4 border-amber-400 shadow-[4px_4px_0_0_rgba(251,191,36,0.55)] sm:-translate-x-2 sm:-translate-y-2 sm:shadow-[10px_10px_0_0_rgba(251,191,36,0.5)]">
@@ -556,13 +556,13 @@ export function MaslamaLoittaShopFunnel({
             className={`mt-14 rounded-2xl border border-amber-100/90 bg-[#fffdf8] px-5 py-10 shadow-sm sm:px-8 sm:py-12 ${funnelFocusRing(f === "productIntro")}`}
           >
             <div
-              className={`grid items-center gap-10 lg:grid-cols-2 lg:gap-12 ${
+              className={`grid grid-cols-1 items-center gap-10 @lg:grid-cols-2 @lg:gap-12 ${
                 config.productIntro.mediaSide === "left"
                   ? ""
-                  : "[&>*:first-child]:lg:order-2 [&>*:last-child]:lg:order-1"
+                  : "[&>*:first-child]:@lg:order-2 [&>*:last-child]:@lg:order-1"
               }`}
             >
-              <div>
+              <div className="min-w-0">
                 {config.productIntro.media && (config.productIntro.media.imageUrl || config.productIntro.media.videoUrl) ? (
                   <div className="overflow-hidden rounded-2xl border border-amber-200/80 bg-white shadow-md">
                     <FunnelSectionMedia fillColumn media={config.productIntro.media} />
@@ -573,11 +573,11 @@ export function MaslamaLoittaShopFunnel({
                   </div>
                 )}
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="inline-flex rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-1 text-xs font-bold uppercase tracking-wide text-white shadow-sm">
                   {config.brandLabel}
                 </span>
-                <h2 className="mt-4 font-display text-2xl font-bold text-neutral-900 sm:text-3xl">
+                <h2 className="mt-4 break-words font-display text-2xl font-bold text-neutral-900 sm:text-3xl">
                   {config.productIntro.title}
                 </h2>
                 <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-neutral-800 sm:text-base">
@@ -596,12 +596,12 @@ export function MaslamaLoittaShopFunnel({
             data-funnel-section="whyChoose"
             className={`mt-14 rounded-2xl border border-amber-100/90 bg-white px-5 py-10 shadow-sm sm:px-8 sm:py-12 ${funnelFocusRing(f === "whyChoose")}`}
           >
-            <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
-              <div>
+            <div className="grid grid-cols-1 items-center gap-10 @lg:grid-cols-2 @lg:gap-12">
+              <div className="min-w-0">
                 <span className="inline-flex rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-1 text-xs font-bold uppercase tracking-wide text-white shadow-sm">
                   {config.whyChoose.titleEn}
                 </span>
-                <h2 className="mt-4 font-display text-2xl font-bold text-neutral-900 sm:text-3xl">
+                <h2 className="mt-4 break-words font-display text-2xl font-bold text-neutral-900 sm:text-3xl">
                   {config.whyChoose.titleBn}
                 </h2>
                 {config.whyChoose.subtitle ? (
@@ -624,7 +624,7 @@ export function MaslamaLoittaShopFunnel({
                   <OrderScrollButton label={cta} />
                 </div>
               </div>
-              <div className="min-h-[220px]">
+              <div className="min-h-[220px] min-w-0 w-full">
                 {config.whyChoose.media && (config.whyChoose.media.imageUrl || config.whyChoose.media.videoUrl) ? (
                   <div className="overflow-hidden rounded-2xl border border-amber-200/80 bg-neutral-100 shadow-lg">
                     <FunnelSectionMedia fillColumn media={config.whyChoose.media} />
@@ -644,8 +644,8 @@ export function MaslamaLoittaShopFunnel({
             data-funnel-section="guarantee"
             className={`mt-14 px-0.5 sm:px-0 ${funnelFocusRing(f === "guarantee")}`}
           >
-            <div className="grid gap-8 lg:grid-cols-2 lg:items-stretch lg:gap-10">
-              <div className="flex flex-col rounded-2xl border-2 border-amber-400/90 bg-white p-6 shadow-[6px_6px_0_0_rgba(251,146,60,0.35)] sm:p-8">
+            <div className="grid grid-cols-1 gap-8 @lg:grid-cols-2 @lg:items-stretch @lg:gap-10">
+              <div className="flex min-w-0 flex-col rounded-2xl border-2 border-amber-400/90 bg-white p-6 shadow-[6px_6px_0_0_rgba(251,146,60,0.35)] sm:p-8">
                 <span className="mx-auto inline-flex rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-1 text-center text-xs font-bold uppercase tracking-wide text-white">
                   {config.guarantee.titleEn}
                 </span>
@@ -664,7 +664,7 @@ export function MaslamaLoittaShopFunnel({
                   <OrderScrollButton label={cta} />
                 </div>
               </div>
-              <div className="flex flex-col justify-center">
+              <div className="flex min-w-0 flex-col justify-center">
                 {config.guarantee.slideshowUrls && config.guarantee.slideshowUrls.length > 0 ? (
                   <GuaranteeCarousel urls={config.guarantee.slideshowUrls} />
                 ) : config.guarantee.media && (config.guarantee.media.imageUrl || config.guarantee.media.videoUrl) ? (
@@ -697,7 +697,7 @@ export function MaslamaLoittaShopFunnel({
                 <FunnelSectionMedia media={config.testimonials.media} />
               </div>
             ) : null}
-            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-8 grid grid-cols-1 gap-6 @sm:grid-cols-2 @lg:grid-cols-3">
               {config.testimonials.items.map((t, i) => {
                 if (t.reviewFormat === "screenshot" && !t.screenshotUrl?.trim()) {
                   return null;
@@ -780,7 +780,7 @@ export function MaslamaLoittaShopFunnel({
                 <FunnelSectionMedia media={config.packages.media} />
               </div>
             ) : null}
-            <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mt-10 grid grid-cols-1 gap-4 @sm:grid-cols-2 @xl:grid-cols-4">
               {config.packages.items.map((pkg, idx) => {
                 const featured = idx === (config.packages.featuredIndex ?? 0);
                 return (
@@ -889,7 +889,7 @@ export function MaslamaLoittaShopFunnel({
                 </div>
               ) : null}
 
-              <div className="mt-8 grid gap-4 sm:grid-cols-2">
+              <div className="mt-8 grid grid-cols-1 gap-4 @sm:grid-cols-2">
                 {products.map((p) => {
                   const q = qty[p.key] ?? 0;
                   const selected = q > 0;
@@ -924,8 +924,8 @@ export function MaslamaLoittaShopFunnel({
                         />
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold leading-snug text-amber-950">{p.name}</p>
-                        <p className="mt-0.5 text-xs text-neutral-600">{p.subtitle?.trim() || "\u00a0"}</p>
+                        <p className="break-words text-sm font-semibold leading-snug text-amber-950">{p.name}</p>
+                        <p className="mt-0.5 break-words text-xs text-neutral-600">{p.subtitle?.trim() || "\u00a0"}</p>
                         <div className="mt-2 flex items-center justify-between gap-2">
                           <div className="flex items-center rounded-lg border border-amber-300 bg-amber-50/60">
                             <button
@@ -956,8 +956,8 @@ export function MaslamaLoittaShopFunnel({
                 })}
               </div>
 
-              <div className="mt-12 grid gap-10 lg:grid-cols-2 lg:items-start">
-                <div className="space-y-8">
+              <div className="mt-12 grid grid-cols-1 gap-10 @lg:grid-cols-2 @lg:items-start">
+                <div className="min-w-0 space-y-8">
                   <div>
                     <h3 className="font-display text-lg font-bold text-orange-600">
                       {config.order.labels.yourDetails}
@@ -1031,7 +1031,7 @@ export function MaslamaLoittaShopFunnel({
                   </div>
                 </div>
 
-                <div className="space-y-6">
+                <div className="min-w-0 space-y-6">
                   <div>
                     <h3 className="font-display text-lg font-bold text-orange-600">
                       {config.order.labels.orderSummary}
@@ -1185,9 +1185,9 @@ export function MaslamaLoittaShopFunnel({
               className={`mt-8 flex flex-wrap justify-center gap-4 text-sm font-semibold text-amber-900 sm:gap-6 ${funnelFocusRing(trustCodLit)}`}
             >
               {config.trustBullets.map((line) => (
-                <li key={line} className="flex items-center gap-2">
-                  <span className="text-emerald-600">✓</span>
-                  {line}
+                <li key={line} className="flex max-w-full min-w-0 items-start justify-center gap-2 break-words text-left sm:items-center">
+                  <span className="mt-0.5 shrink-0 text-emerald-600 sm:mt-0">✓</span>
+                  <span className="min-w-0">{line}</span>
                 </li>
               ))}
             </ul>

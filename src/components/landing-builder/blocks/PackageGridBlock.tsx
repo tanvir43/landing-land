@@ -23,9 +23,9 @@ export function PackageGridBlock({
   block: Extract<LandingBlock, { type: "package-grid" }>;
 }) {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-12 sm:py-14">
+    <section className="mx-auto min-w-0 max-w-6xl px-4 py-12 sm:py-14">
       {block.heading ? (
-        <h2 className="mb-8 text-center font-bengali text-2xl font-bold tracking-tight text-[var(--lp-text)] sm:text-3xl">
+        <h2 className="mb-8 break-words text-center font-bengali text-2xl font-bold tracking-tight text-[var(--lp-text)] sm:text-3xl">
           {block.heading}
         </h2>
       ) : null}
@@ -40,7 +40,7 @@ export function PackageGridBlock({
               key={i}
               className="flex flex-col rounded-2xl border border-[var(--lp-border)] bg-[var(--lp-surface)] p-5 shadow-sm sm:p-6"
             >
-              <h3 className="font-bengali text-lg font-semibold leading-snug text-[var(--lp-text)] sm:text-xl">
+              <h3 className="break-words font-bengali text-lg font-semibold leading-snug text-[var(--lp-text)] sm:text-xl">
                 {item.title}
               </h3>
               {descLines.map((line, j) => (

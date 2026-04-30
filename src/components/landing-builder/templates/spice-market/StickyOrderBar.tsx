@@ -56,7 +56,7 @@ export function StickyOrderBar({
       {visible ? (
         <motion.div
           key="spice-sticky-bar"
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-3 md:hidden"
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
           initial={reduced ? false : { y: 80, opacity: 0 }}
           animate={reduced ? undefined : { y: 0, opacity: 1 }}
           exit={reduced ? undefined : { y: 80, opacity: 0 }}

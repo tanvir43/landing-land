@@ -84,7 +84,7 @@ export function SpiceHero({
         />
       </div>
 
-      <div className="relative mx-auto flex min-h-[86vh] max-w-5xl flex-col justify-center px-5 py-24 sm:py-32">
+      <div className="relative mx-auto flex min-h-[86vh] min-w-0 max-w-5xl flex-col justify-center px-4 py-20 sm:px-5 sm:py-24 md:py-32">
         {block.eyebrow ? (
           <div className="mb-6 flex items-center gap-3">
             <span
@@ -97,20 +97,20 @@ export function SpiceHero({
           </div>
         ) : null}
 
-        <h1 className="max-w-3xl font-display text-[clamp(2.75rem,6vw+1rem,6rem)] font-semibold leading-[1.02] tracking-tight text-white drop-shadow-[0_4px_32px_rgba(0,0,0,0.55)]">
+        <h1 className="max-w-3xl break-words font-display text-[clamp(1.875rem,5.5vw+0.75rem,6rem)] font-semibold leading-[1.02] tracking-tight text-white drop-shadow-[0_4px_32px_rgba(0,0,0,0.55)]">
           {block.heading}
         </h1>
 
         {block.sub ? (
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/90 drop-shadow-[0_2px_20px_rgba(0,0,0,0.45)]">
+          <p className="mt-6 max-w-xl break-words text-lg leading-relaxed text-white/90 drop-shadow-[0_2px_20px_rgba(0,0,0,0.45)]">
             {block.sub}
           </p>
         ) : null}
 
-        <div className="mt-10">
+        <div className="mt-10 flex w-full justify-center">
           <a
             href={href}
-            className={`group inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold uppercase tracking-wider shadow-[0_24px_48px_-20px_rgba(0,0,0,0.6)] transition hover:-translate-y-0.5 hover:shadow-[0_28px_56px_-18px_rgba(0,0,0,0.7)] ${
+            className={`group inline-flex w-full max-w-sm items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold uppercase tracking-wider shadow-[0_24px_48px_-20px_rgba(0,0,0,0.6)] transition hover:-translate-y-0.5 hover:shadow-[0_28px_56px_-18px_rgba(0,0,0,0.7)] sm:inline-flex sm:w-auto sm:max-w-none sm:px-7 ${
               heroCtaStyle ? "" : "bg-[var(--lp-accent)] text-[var(--lp-accent-ink)]"
             }`}
             style={heroCtaStyle}

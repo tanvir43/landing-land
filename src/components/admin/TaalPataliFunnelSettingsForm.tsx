@@ -400,7 +400,10 @@ export function TaalPataliFunnelSettingsForm({
   sectionFocus?: TaalPataliFunnelSectionId | null;
   onSectionFocusChange?: (id: TaalPataliFunnelSectionId | null) => void;
 }) {
-  const hiddenList = value.hiddenSections ?? [];
+  const hiddenList = useMemo(
+    () => value.hiddenSections ?? [],
+    [value.hiddenSections],
+  );
   const hiddenSet = useMemo(() => new Set(hiddenList), [hiddenList]);
 
   const setHiddenSections = useCallback(

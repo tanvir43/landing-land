@@ -44,9 +44,11 @@ export function CheckoutBlock({
 
   if (block.layout === "drawer") {
     return (
-      <section id={`checkout-${block.id}`} className="mx-auto max-w-3xl px-4 py-12">
+      <section id={`checkout-${block.id}`} className="mx-auto min-w-0 max-w-3xl px-3 py-10 sm:px-4 sm:py-12">
         {block.heading ? (
-          <h2 className="mb-4 font-bengali text-2xl font-bold text-[var(--lp-text)]">{block.heading}</h2>
+          <h2 className="mb-4 break-words font-bengali text-xl font-bold leading-snug text-[var(--lp-text)] sm:text-2xl">
+            {block.heading}
+          </h2>
         ) : null}
         <p className="mb-4 text-[var(--lp-muted)]">Open the cart to complete your order.</p>
         <button
@@ -70,9 +72,11 @@ export function CheckoutBlock({
   }
 
   return (
-    <section id={`checkout-${block.id}`} className="mx-auto max-w-xl px-4 py-12">
+    <section id={`checkout-${block.id}`} className="mx-auto min-w-0 max-w-xl px-3 py-10 sm:px-4 sm:py-12">
       {block.heading ? (
-        <h2 className="mb-6 font-bengali text-2xl font-bold text-[var(--lp-text)]">{block.heading}</h2>
+        <h2 className="mb-6 break-words font-bengali text-xl font-bold leading-snug text-[var(--lp-text)] sm:text-2xl">
+          {block.heading}
+        </h2>
       ) : null}
       <LandingCheckoutInline
         product={product}

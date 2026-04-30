@@ -42,3 +42,5 @@ next-env.d.ts
 # Uploaded product images (keep folder)
 /public/uploads/*
 !/public/uploads/.gitkeep
+
+dist/

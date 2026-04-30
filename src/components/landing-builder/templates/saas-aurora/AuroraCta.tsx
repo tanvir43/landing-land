@@ -40,21 +40,25 @@ export function AuroraCta({
           ].join(","),
         }}
       />
-      <div className="relative mx-auto max-w-4xl px-4 py-14 text-center text-[var(--lp-primary-ink)]">
-        <h2 className="font-bold tracking-tight" style={{ fontSize: "var(--lp-text-4xl)", lineHeight: leading }}>
+      <div className="relative mx-auto min-w-0 max-w-4xl px-4 py-14 text-center text-[var(--lp-primary-ink)]">
+        <h2
+          className="break-words text-balance font-bold tracking-tight"
+          style={{ fontSize: "var(--lp-text-4xl)", lineHeight: leading }}
+        >
           {block.heading}
         </h2>
         {block.body ? (
           <p
-            className="mx-auto mt-4 max-w-2xl opacity-95"
+            className="mx-auto mt-4 max-w-2xl break-words opacity-95"
             style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
           >
             {block.body}
           </p>
         ) : null}
+        <div className="mt-10 flex w-full justify-center px-1">
         <a
           href={href}
-          className={`mt-10 inline-flex items-center gap-2 rounded-[var(--lp-radius-md)] px-8 py-3.5 font-bold transition-[transform,box-shadow] duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:-translate-y-0.5 ${
+          className={`inline-flex min-h-[44px] w-full max-w-sm items-center justify-center gap-2 rounded-[var(--lp-radius-md)] px-6 py-3.5 font-bold transition-[transform,box-shadow] duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:-translate-y-0.5 sm:inline-flex sm:w-auto sm:max-w-none sm:px-8 ${
             btnColors ? "" : "bg-[var(--lp-accent)] text-[var(--lp-accent-ink)]"
           }`}
           style={{
@@ -66,6 +70,7 @@ export function AuroraCta({
           {block.ctaLabel}
           <ArrowRight className="h-4 w-4" aria-hidden />
         </a>
+        </div>
       </div>
     </motion.section>
   );

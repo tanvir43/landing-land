@@ -25,31 +25,30 @@ export function AuroraMetrics({
       }}
       {...fade}
     >
-      <div className="mx-auto max-w-6xl px-4">
+      <div className="mx-auto min-w-0 max-w-6xl px-3 sm:px-4">
         {block.heading ? (
           <h2
-            className="mb-10 text-center font-bold text-[var(--lp-text)]"
+            className="mb-6 break-words px-1 text-center font-bold leading-snug text-[var(--lp-text)] text-balance sm:mb-10"
             style={{ fontSize: "var(--lp-text-2xl)", lineHeight: leading }}
           >
             {block.heading}
           </h2>
         ) : null}
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid min-w-0 gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr))] sm:gap-8">
           {block.items.map((item, i) => (
-            <div key={i} className="text-center">
-              <p
-                className="font-bold tracking-tight text-[var(--lp-text)]"
-                style={{ fontSize: "var(--lp-text-4xl)", lineHeight: 1.1 }}
-              >
-                {item.value}
+            <div key={i} className="min-w-0 w-full max-w-full text-center">
+              <p className="flex min-w-0 w-full flex-wrap items-baseline justify-center gap-x-1 font-bold tracking-tight text-[var(--lp-text)]">
+                <span className="break-words [font-size:clamp(1.65rem,5.5vw+0.6rem,3.25rem)] [line-height:1.05]">
+                  {item.value}
+                </span>
                 {item.suffix ? (
-                  <span style={{ fontSize: "var(--lp-text-2xl)" }} className="text-[var(--lp-muted)]">
+                  <span className="break-words font-semibold text-[var(--lp-muted)] [font-size:clamp(1.1rem,3vw+0.4rem,1.75rem)]">
                     {item.suffix}
                   </span>
                 ) : null}
               </p>
               <p
-                className="mt-2 font-medium text-[var(--lp-muted)]"
+                className="mt-2 break-words font-medium text-[var(--lp-muted)]"
                 style={{ fontSize: "var(--lp-text-sm)", lineHeight: leading }}
               >
                 {item.label}

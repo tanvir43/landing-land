@@ -66,10 +66,10 @@ export function AuroraHero({
       />
 
       <div
-        className="relative mx-auto grid max-w-6xl gap-10 px-4 pb-16 pt-14 md:grid-cols-2 md:items-center md:gap-12 md:pb-24 md:pt-20"
+        className="relative mx-auto grid min-w-0 max-w-6xl gap-10 px-4 pb-16 pt-14 md:grid-cols-2 md:items-center md:gap-12 md:pb-24 md:pt-20"
         style={{ paddingTop: "max(3.5rem, var(--lp-section-y))" }}
       >
-        <div>
+        <div className="min-w-0">
           {block.eyebrow ? (
             <p
               className="mb-4 inline-flex rounded-full border border-[var(--lp-primary-200)] bg-[var(--lp-primary-50)] px-3 py-1 font-semibold text-[var(--lp-primary-700)]"
@@ -79,7 +79,7 @@ export function AuroraHero({
             </p>
           ) : null}
           <h1
-            className="max-w-[20ch] text-balance text-[var(--lp-text)]"
+            className="max-w-full text-balance break-words text-[var(--lp-text)] md:max-w-[20ch]"
             style={{
               fontSize: "var(--lp-text-5xl)",
               lineHeight: leading,
@@ -96,16 +96,16 @@ export function AuroraHero({
           </h1>
           {block.sub ? (
             <p
-              className="mt-5 max-w-xl text-[var(--lp-muted)]"
+              className="mt-5 max-w-full break-words text-[var(--lp-muted)] md:max-w-xl"
               style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
             >
               {block.sub}
             </p>
           ) : null}
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div className="mt-8 flex min-w-0 flex-wrap items-center gap-3">
             <a
               href={primaryHref}
-              className={`inline-flex items-center gap-2 rounded-[var(--lp-radius-md)] px-6 py-3 font-semibold transition-[transform,box-shadow] duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:-translate-y-0.5 ${
+              className={`inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-2 rounded-[var(--lp-radius-md)] px-5 py-3 font-semibold transition-[transform,box-shadow] duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:-translate-y-0.5 sm:flex-initial sm:justify-start sm:px-6 ${
                 heroCtaStyle ? "" : "bg-[var(--lp-primary)] text-[var(--lp-primary-ink)]"
               }`}
               style={{
@@ -118,7 +118,7 @@ export function AuroraHero({
             </a>
             <a
               href={secondaryHref}
-              className="inline-flex rounded-[var(--lp-radius-md)] border border-[var(--lp-border)] bg-[var(--lp-surface)] px-5 py-3 font-semibold text-[var(--lp-text)] transition-[transform,border-color] duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:-translate-y-0.5 hover:border-[var(--lp-primary-300)]"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-[var(--lp-radius-md)] border border-[var(--lp-border)] bg-[var(--lp-surface)] px-4 py-3 font-semibold text-[var(--lp-text)] transition-[transform,border-color] duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:-translate-y-0.5 hover:border-[var(--lp-primary-300)] sm:flex-initial sm:px-5"
               style={{ fontSize: "var(--lp-text-sm)" }}
             >
               {secondaryLabel}
@@ -134,7 +134,7 @@ export function AuroraHero({
           </p>
         </div>
 
-        <div className="relative mx-auto w-full max-w-lg md:justify-self-end" id="lp-product">
+        <div className="relative mx-auto min-w-0 w-full max-w-lg md:justify-self-end" id="lp-product">
           <motion.div
             className="relative rotate-[-2deg] md:rotate-[-3deg]"
             style={{ transformOrigin: "center center" }}

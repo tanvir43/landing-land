@@ -32,36 +32,36 @@ export function AuroraFeatures({
   return (
     <motion.section
       id="lp-features"
-      className="mx-auto max-w-6xl px-4"
+      className="mx-auto min-w-0 max-w-6xl px-3 sm:px-4"
       style={{ paddingTop: "var(--lp-section-y)", paddingBottom: "var(--lp-section-y)" }}
       {...fade}
     >
       {block.heading ? (
         <h2
-          className="mb-12 text-center font-bold tracking-tight text-[var(--lp-text)]"
+          className="mb-8 break-words px-1 text-center font-bold tracking-tight text-[var(--lp-text)] text-balance sm:mb-12"
           style={{ fontSize: "var(--lp-text-3xl)", lineHeight: leading }}
         >
           {block.heading}
         </h2>
       ) : null}
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
         {block.items.map((item, i) => (
           <article
             key={i}
-            className="flex flex-col rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)] bg-[var(--lp-surface)] p-6 transition-[transform,box-shadow,border-color] duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:-translate-y-1 hover:border-[var(--lp-primary-200)]"
+            className="flex min-w-0 flex-col rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)] bg-[var(--lp-surface)] p-5 transition-[transform,box-shadow,border-color] duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:-translate-y-1 hover:border-[var(--lp-primary-200)] sm:p-6"
             style={{ boxShadow: "var(--lp-shadow-sm)" }}
           >
             <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-[var(--lp-radius-md)] bg-[var(--lp-primary-50)]">
               <FeatureIconGlyph icon={item.icon} index={i} />
             </div>
             <h3
-              className="font-semibold text-[var(--lp-text)]"
+              className="break-words font-semibold text-[var(--lp-text)]"
               style={{ fontSize: "var(--lp-text-xl)", lineHeight: leading }}
             >
               {item.title}
             </h3>
             <p
-              className="mt-2 text-[var(--lp-muted)]"
+              className="mt-2 break-words text-[var(--lp-muted)]"
               style={{ fontSize: "var(--lp-text-sm)", lineHeight: leading }}
             >
               {item.body}

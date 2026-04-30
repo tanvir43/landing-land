@@ -6,13 +6,15 @@ export function BulletListBlock({
   block: Extract<LandingBlock, { type: "bullet-list" }>;
 }) {
   return (
-    <section className="mx-auto max-w-3xl px-4 py-10">
+    <section className="mx-auto min-w-0 max-w-3xl px-3 py-10 sm:px-4">
       {block.heading ? (
-        <h2 className="mb-6 font-bengali text-2xl font-bold text-[var(--lp-text)]">{block.heading}</h2>
+        <h2 className="mb-6 break-words font-bengali text-xl font-bold leading-snug text-[var(--lp-text)] sm:text-2xl">
+          {block.heading}
+        </h2>
       ) : null}
-      <ul className="list-inside list-disc space-y-3 text-[var(--lp-text)] marker:text-[var(--lp-primary)]">
+      <ul className="list-outside space-y-3 pl-5 text-[var(--lp-text)] marker:text-[var(--lp-primary)]">
         {block.items.map((item, i) => (
-          <li key={i} className="font-bengali leading-relaxed">
+          <li key={i} className="break-words font-bengali leading-relaxed">
             {item}
           </li>
         ))}

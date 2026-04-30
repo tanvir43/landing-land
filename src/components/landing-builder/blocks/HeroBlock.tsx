@@ -175,11 +175,11 @@ export function HeroBlock({
                   {block.eyebrow}
                 </p>
               ) : null}
-              <h1 className="mt-3 font-bengali text-3xl font-bold leading-tight text-[var(--lp-primary)] sm:text-4xl lg:text-5xl">
+              <h1 className="mt-3 break-words font-bengali text-3xl font-bold leading-tight text-[var(--lp-primary)] sm:text-4xl lg:text-5xl">
                 {block.heading}
               </h1>
               {block.sub ? (
-                <p className="mt-4 max-w-3xl text-lg text-[var(--lp-muted)]">{block.sub}</p>
+                <p className="mt-4 max-w-3xl break-words text-lg text-[var(--lp-muted)]">{block.sub}</p>
               ) : null}
               <div className="mt-8">
                 <a href={href} className={ctaClass} style={ctaBtnStyle}>
@@ -220,11 +220,11 @@ export function HeroBlock({
               {block.eyebrow}
             </p>
           ) : null}
-          <h1 className="mt-4 font-bengali text-3xl font-bold leading-tight text-white sm:text-4xl lg:text-5xl [text-shadow:0_2px_28px_rgba(0,0,0,0.5)]">
+          <h1 className="mt-4 break-words font-bengali text-3xl font-bold leading-tight text-white sm:text-4xl lg:text-5xl [text-shadow:0_2px_28px_rgba(0,0,0,0.5)]">
             {block.heading}
           </h1>
           {block.sub ? (
-            <p className="mt-4 max-w-xl text-lg text-white/95 [text-shadow:0_1px_18px_rgba(0,0,0,0.45)]">
+            <p className="mt-4 max-w-xl break-words text-lg text-white/95 [text-shadow:0_1px_18px_rgba(0,0,0,0.45)]">
               {block.sub}
             </p>
           ) : null}

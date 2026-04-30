@@ -135,14 +135,18 @@ function bestCheckoutFillFromAccentHue(
   const s = Math.min(1, Math.max(0.42, hsl.s * 0.92 + 0.08));
 
   let bestHex: string | null = null;
-  let bestScore = -1;
+  let bestL = -1;
+  let bestMinC = -1;
   for (let li = 10; li <= 48; li += 2) {
     const l = li / 100;
     const [r, g, b] = hslToRgb(h, s, l);
     const hex = rgbToHex(r, g, b);
-    const score = minVsSurface(hex);
-    if (score >= minContrast && score > bestScore) {
-      bestScore = score;
+    const minC = minVsSurface(hex);
+    if (minC < minContrast) continue;
+    /* Prefer lighter fills when several pass contrast — avoids muddy near-black browns from gold accents. */
+    if (l > bestL + 0.015 || (Math.abs(l - bestL) <= 0.015 && minC > bestMinC)) {
+      bestL = l;
+      bestMinC = minC;
       bestHex = hex;
     }
   }
@@ -170,6 +174,20 @@ function resolveOrderCtaFromAccent(
     bestCheckoutFillFromAccentHue(accentHex, minVsSurface, relaxed);
 
   if (fill) {
+    const hslF = hexToHsl(fill);
+    /* Very dark warm fills (typical with gold/amber accents) read as mud-brown — use primary for a standard commerce CTA. */
+    if (
+      hslF &&
+      hslF.l <= 0.28 &&
+      hslF.h >= 16 &&
+      hslF.h <= 82 &&
+      hslF.s >= 0.32
+    ) {
+      return {
+        bg: primaryHex,
+        ink: pickContrastingInkForHex(primaryHex, "#ffffff"),
+      };
+    }
     return { bg: fill, ink: pickOrderCtaInk(fill) };
   }
 
@@ -299,9 +317,9 @@ function buildPrimaryGlow(primary: string): string {
  *
  * Core brand tokens:
  * - `--lp-primary` / `--lp-primary-ink`: brand color + contrasting text
- * - `--lp-order-cta-bg`: checkout primary button fill (accent hue; lightness
- *   chosen to **maximize** contrast vs surfaces at stepped thresholds, then
- *   `--lp-primary`)
+ * - `--lp-order-cta-bg`: checkout primary button fill (accent hue when it
+ *   reads as a clear saturated CTA; **very dark warm mud** falls back to
+ *   `--lp-primary` for a standard green commerce button)
  * - `--lp-order-cta-text`: contrasting label color on `--lp-order-cta-bg`
  * - `--lp-primary-50..900`: auto-derived tonal scale (see
  *   `buildPrimaryScale`) for subtle backgrounds, borders, pressed

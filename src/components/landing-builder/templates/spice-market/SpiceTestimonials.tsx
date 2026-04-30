@@ -53,14 +53,14 @@ export function SpiceTestimonials({
         }}
         aria-hidden
       />
-      <div className="relative mx-auto max-w-3xl px-5 text-center">
+      <div className="relative mx-auto min-w-0 max-w-3xl px-4 text-center sm:px-5">
         {block.heading ? (
           <p className="font-display text-xs uppercase tracking-[0.32em] text-[var(--lp-accent)]">
             {block.heading}
           </p>
         ) : null}
         <div
-          className="pointer-events-none mx-auto mt-4 font-display text-[7rem] leading-none text-[var(--lp-accent)]/30 sm:text-[9rem]"
+          className="pointer-events-none mx-auto mt-4 max-w-full font-display text-[clamp(3.5rem,16vw,9rem)] leading-none text-[var(--lp-accent)]/30 sm:text-[9rem]"
           aria-hidden
         >
           &ldquo;
@@ -73,7 +73,7 @@ export function SpiceTestimonials({
               animate={reduced ? undefined : { opacity: 1, y: 0 }}
               exit={reduced ? undefined : { opacity: 0, y: -12 }}
               transition={{ duration: 0.5 }}
-              className="font-display text-[clamp(1.25rem,2vw,1.75rem)] font-medium leading-snug text-[var(--lp-text)]"
+              className="break-words px-1 font-display text-[clamp(1.25rem,2vw,1.75rem)] font-medium leading-snug text-[var(--lp-text)]"
             >
               {current.body}
               <footer className="mt-8 flex flex-col items-center gap-3">

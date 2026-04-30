@@ -18,7 +18,7 @@ function CategoryChip({
     <button
       type="button"
       onClick={onClick}
-      className="rounded-full border px-4 py-1.5 font-semibold transition-[background,border-color,color,transform] duration-[var(--lp-duration-fast)] ease-[var(--lp-ease)]"
+      className="max-w-full break-words rounded-full border px-3 py-1.5 text-center font-semibold transition-[background,border-color,color,transform] duration-[var(--lp-duration-fast)] ease-[var(--lp-ease)] sm:px-4"
       style={{
         fontSize: "var(--lp-text-sm)",
         borderColor: active ? "var(--lp-primary)" : "var(--lp-border)",
@@ -71,13 +71,13 @@ export function AuroraIntegrations({
 
   return (
     <motion.section
-      className="mx-auto max-w-6xl px-4"
+      className="mx-auto min-w-0 max-w-6xl px-3 sm:px-4"
       style={{ paddingTop: "var(--lp-section-y)", paddingBottom: "var(--lp-section-y)" }}
       {...fade}
     >
       {block.heading ? (
         <h2
-          className="mb-8 text-center font-bold text-[var(--lp-text)]"
+          className="mb-6 break-words px-1 text-center font-bold text-[var(--lp-text)] text-balance sm:mb-8"
           style={{ fontSize: "var(--lp-text-3xl)", lineHeight: leading }}
         >
           {block.heading}
@@ -97,11 +97,11 @@ export function AuroraIntegrations({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+      <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-6">
         {visible.map((item, i) => (
           <div
             key={`${item.name}-${i}`}
-            className="flex aspect-square flex-col items-center justify-center gap-2 rounded-[var(--lp-radius-md)] border border-[var(--lp-border)] bg-[var(--lp-surface)] p-4 text-center transition-[transform,box-shadow,border-color] duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:-translate-y-1 hover:border-[var(--lp-primary-300)]"
+            className="flex min-w-0 aspect-square flex-col items-center justify-center gap-1.5 rounded-[var(--lp-radius-md)] border border-[var(--lp-border)] bg-[var(--lp-surface)] p-2 text-center transition-[transform,box-shadow,border-color] duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:-translate-y-1 hover:border-[var(--lp-primary-300)] sm:gap-2 sm:p-4"
             style={{ boxShadow: "var(--lp-shadow-sm)" }}
           >
             {item.imageUrl ? (
@@ -116,7 +116,7 @@ export function AuroraIntegrations({
                 {item.name.charAt(0).toUpperCase()}
               </div>
             )}
-            <div className="font-medium text-[var(--lp-text)]" style={{ fontSize: "var(--lp-text-sm)" }}>
+            <div className="line-clamp-2 w-full min-w-0 break-words px-0.5 text-xs font-medium text-[var(--lp-text)] sm:text-sm">
               {item.name}
             </div>
           </div>

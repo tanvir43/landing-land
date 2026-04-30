@@ -28,7 +28,7 @@ export function PromiseGrid({
   if (!first) return null;
 
   return (
-    <section className="mx-auto max-w-5xl px-5 py-20">
+    <section className="mx-auto max-w-5xl px-4 py-16 sm:px-5 sm:py-20">
       {block.heading ? (
         <div className="mb-12">
           <span className="block h-px w-12 bg-[var(--lp-accent)]" aria-hidden />
@@ -40,9 +40,8 @@ export function PromiseGrid({
 
       <div className="grid gap-5 md:grid-cols-5 md:grid-rows-2">
         <motion.article
-          className="relative overflow-hidden md:col-span-2 md:row-span-2"
+          className="relative min-h-[min(22rem,70dvh)] overflow-hidden md:min-h-[26rem] md:col-span-2 md:row-span-2"
           style={{
-            minHeight: 420,
             borderRadius: "var(--lp-radius-lg)",
             backgroundColor: "color-mix(in srgb, var(--lp-primary) 88%, #000)",
             backgroundImage:
@@ -56,7 +55,7 @@ export function PromiseGrid({
           viewport={{ once: true, margin: "-10%" }}
           transition={{ duration: 0.6 }}
         >
-          <div className="absolute inset-x-0 bottom-0 p-7 text-white">
+          <div className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-7">
             <p className="font-display text-xs uppercase tracking-[0.3em] text-[var(--lp-accent)]">
               01
             </p>
@@ -72,7 +71,7 @@ export function PromiseGrid({
         {rest.slice(0, 2).map((item, i) => (
           <motion.article
             key={`${item.title}-${i}`}
-            className="flex flex-col justify-between rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)] bg-[var(--lp-surface)] p-7 md:col-span-3"
+            className="flex flex-col justify-between rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)] bg-[var(--lp-surface)] p-6 sm:p-7 md:col-span-3"
             style={{ boxShadow: "var(--lp-shadow-soft)" }}
             initial={reduced ? false : { opacity: 0, y: 24 }}
             whileInView={reduced ? undefined : { opacity: 1, y: 0 }}

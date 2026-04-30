@@ -17,18 +17,20 @@ export function ImageTextBlock({
   );
   const imageFirst = block.side === "left";
   const text = (
-    <div>
+    <div className="min-w-0">
       {block.heading ? (
-        <h2 className="font-bengali text-2xl font-bold text-[var(--lp-text)]">{block.heading}</h2>
+        <h2 className="break-words font-bengali text-xl font-bold leading-snug text-[var(--lp-text)] sm:text-2xl">
+          {block.heading}
+        </h2>
       ) : null}
-      <div className="mt-4 whitespace-pre-wrap text-[var(--lp-text)]">{block.body}</div>
+      <div className="mt-4 break-words whitespace-pre-wrap text-[var(--lp-text)]">{block.body}</div>
     </div>
   );
   return (
-    <section className="mx-auto max-w-5xl px-4 py-12">
-      <div className="grid items-center gap-8 lg:grid-cols-2">
-        <div className={imageFirst ? "" : "lg:order-2"}>{img}</div>
-        <div className={imageFirst ? "" : "lg:order-1"}>{text}</div>
+    <section className="mx-auto min-w-0 max-w-5xl px-3 py-10 sm:px-4 sm:py-12">
+      <div className="grid min-w-0 items-center gap-6 sm:gap-8 lg:grid-cols-2">
+        <div className={`min-w-0 ${imageFirst ? "" : "lg:order-2"}`}>{img}</div>
+        <div className={`min-w-0 ${imageFirst ? "" : "lg:order-1"}`}>{text}</div>
       </div>
     </section>
   );

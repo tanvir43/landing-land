@@ -41,23 +41,24 @@ export function SpiceCta({
         aria-hidden
       />
       <motion.div
-        className="relative mx-auto max-w-3xl px-5"
+        className="relative mx-auto min-w-0 max-w-3xl px-4 sm:px-5"
         initial={reduced ? false : { opacity: 0, y: 24 }}
         whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
         viewport={{ once: true, margin: "-15%" }}
         transition={{ duration: 0.6 }}
       >
-        <h2 className="font-display text-[clamp(2rem,4vw,3.5rem)] font-semibold leading-[1.05]">
+        <h2 className="break-words font-display text-[clamp(1.5rem,4vw+0.5rem,3.5rem)] font-semibold leading-[1.05]">
           {block.heading}
         </h2>
         {block.body ? (
-          <p className="mx-auto mt-5 max-w-xl text-lg opacity-90">
+          <p className="mx-auto mt-5 max-w-xl break-words text-lg opacity-90">
             {block.body}
           </p>
         ) : null}
+        <div className="mt-10 flex w-full justify-center">
         <a
           href={href}
-          className={`group mt-10 inline-flex items-center gap-2 rounded-full px-8 py-3.5 text-sm font-semibold uppercase tracking-wider shadow-[0_24px_48px_-20px_rgba(0,0,0,0.5)] transition hover:-translate-y-0.5 ${
+          className={`group inline-flex w-full max-w-sm items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold uppercase tracking-wider shadow-[0_24px_48px_-20px_rgba(0,0,0,0.5)] transition hover:-translate-y-0.5 sm:w-auto sm:max-w-none sm:px-8 ${
             btnColors ? "" : "bg-[var(--lp-accent)] text-[var(--lp-accent-ink)]"
           }`}
           style={btnColors}
@@ -65,6 +66,7 @@ export function SpiceCta({
           {block.ctaLabel}
           <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
         </a>
+        </div>
       </motion.div>
     </section>
   );

@@ -104,7 +104,7 @@ export function ComparisonBlock({
             style={{ boxShadow: "var(--lp-shadow-sm)" }}
           >
             <p
-              className="mb-3 font-semibold text-[var(--lp-text)]"
+              className="mb-3 break-words font-semibold text-[var(--lp-text)]"
               style={{ fontSize: "var(--lp-text-base)" }}
             >
               {row.feature}
@@ -122,8 +122,8 @@ export function ComparisonBlock({
                   <dt
                     className={
                       col.isUs
-                        ? "font-bold text-[var(--lp-primary-700)]"
-                        : "font-medium text-[var(--lp-muted)]"
+                        ? "min-w-0 shrink font-bold text-[var(--lp-primary-700)]"
+                        : "min-w-0 shrink font-medium text-[var(--lp-muted)]"
                     }
                     style={{ fontSize: "var(--lp-text-sm)" }}
                   >

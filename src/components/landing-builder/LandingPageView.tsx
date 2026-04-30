@@ -172,23 +172,31 @@ export function LandingPageView({
       lang={pageLocale}
       className={
         fullBleedBespoke
-          ? "min-h-screen w-full min-w-0 bg-transparent text-[var(--lp-text)]"
-          : "min-h-screen bg-[var(--lp-bg)] text-[var(--lp-text)]"
+          ? "min-h-screen w-full min-w-0 overflow-x-hidden break-words bg-transparent text-[var(--lp-text)]"
+          : "min-h-screen w-full min-w-0 overflow-x-hidden break-words bg-[var(--lp-bg)] text-[var(--lp-text)]"
       }
       style={style}
     >
       {fullBleedBespoke ? null : announcementBar?.hidden === true ? null : announcementBar?.enabled !== false && announcementBar?.text ? (
-        <div className="sticky top-0 z-40 border-b border-[var(--lp-border)] bg-[var(--lp-primary)] px-4 py-2 text-center text-sm text-[var(--lp-primary-ink)] backdrop-blur">
+        <div className="sticky top-0 z-40 border-b border-[var(--lp-border)] bg-[var(--lp-primary)] px-3 py-2 text-center text-xs text-[var(--lp-primary-ink)] backdrop-blur break-words sm:px-4 sm:text-sm">
           {announcementBar.text}
         </div>
       ) : (
-        <div className="sticky top-0 z-40 border-b border-[var(--lp-border)] bg-[var(--lp-primary)] px-4 py-2 text-center text-sm text-[var(--lp-primary-ink)] backdrop-blur">
+        <div className="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-b border-[var(--lp-border)] bg-[var(--lp-primary)] px-3 py-2 text-center text-xs text-[var(--lp-primary-ink)] backdrop-blur sm:gap-x-3 sm:px-4 sm:text-sm">
           <span className="hidden sm:inline">Order on WhatsApp </span>
-          <a href={waHref} className="font-semibold underline decoration-[var(--lp-accent)] hover:opacity-90">
+          <a
+            href={waHref}
+            className="min-w-0 max-w-full font-semibold underline decoration-[var(--lp-accent)] break-all hover:opacity-90 sm:break-normal"
+          >
             {settings.whatsappNumber}
           </a>
-          <span className="mx-2 opacity-60">|</span>
-          <a href={telHref} className="font-semibold hover:opacity-90">
+          <span className="opacity-60" aria-hidden>
+            |
+          </span>
+          <a
+            href={telHref}
+            className="min-w-0 max-w-full font-semibold break-all hover:opacity-90 sm:break-normal"
+          >
             Call {settings.phoneNumber}
           </a>
         </div>
@@ -231,23 +239,26 @@ export function LandingPageView({
 
       {fullBleedBespoke ? null : (
         <footer className="border-t border-[var(--lp-border)] bg-[var(--lp-surface)] py-10 text-[var(--lp-text)]">
-          <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 sm:flex-row sm:justify-between">
-            <div>
+          <div className="mx-auto flex min-w-0 max-w-5xl flex-col gap-6 px-4 sm:flex-row sm:justify-between">
+            <div className="min-w-0">
               <p className="text-lg font-bold text-[var(--lp-text)]">{settings.footerCompanyName}</p>
               <p className="mt-1 whitespace-pre-line text-sm text-[var(--lp-muted)]">{settings.footerAddress}</p>
               {settings.footerNote ? (
                 <p className="mt-2 text-sm text-[var(--lp-muted)]">{settings.footerNote}</p>
               ) : null}
             </div>
-            <div className="text-sm">
+            <div className="min-w-0 text-sm">
               <p className="font-semibold text-[var(--lp-text)]">{settings.footerContactHeading}</p>
               <p className="mt-2">
-                <a href={telHref} className="flex items-center gap-2 text-[var(--lp-primary)] hover:underline">
-                  <Phone className="h-4 w-4" />
+                <a
+                  href={telHref}
+                  className="flex min-w-0 items-start gap-2 break-all text-[var(--lp-primary)] hover:underline"
+                >
+                  <Phone className="mt-0.5 h-4 w-4 shrink-0" />
                   {settings.phoneNumber}
                 </a>
               </p>
-              <p className="mt-1">
+              <p className="mt-1 break-words">
                 <a href={waHref} className="text-[var(--lp-primary)] hover:underline">
                   WhatsApp: {settings.whatsappNumber}
                 </a>
