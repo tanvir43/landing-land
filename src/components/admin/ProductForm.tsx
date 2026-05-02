@@ -273,20 +273,33 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
 
       <div>
         <label className="mb-2 block text-sm font-medium text-neutral-700">Images</label>
-        <div className="flex flex-wrap gap-3">
-          {form.images.map((url, i) => (
-            <div key={url + i} className="relative h-24 w-24 overflow-hidden rounded-lg border">
-              <OptimizedImage src={url} alt="" fill className="object-cover" sizes="96px" />
-              <button
-                type="button"
-                onClick={() => removeImageAt(i)}
-                className="absolute right-1 top-1 rounded bg-black/60 px-1.5 text-xs text-white"
-              >
-                ×
-              </button>
+        <div className="space-y-4">
+          {form.images.length > 0 ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {form.images.map((url, i) => (
+                <div
+                  key={url + i}
+                  className="relative aspect-square w-full max-w-lg overflow-hidden rounded-xl border-2 border-neutral-200 bg-neutral-100 shadow-sm"
+                >
+                  <OptimizedImage
+                    src={url}
+                    alt=""
+                    fill
+                    className="object-contain p-2"
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 512px"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeImageAt(i)}
+                    className="absolute right-2 top-2 rounded-md bg-black/70 px-2 py-1 text-sm font-medium text-white hover:bg-black/85"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
             </div>
-          ))}
-          <div className="min-h-24 min-w-[min(100%,280px)] flex-1">
+          ) : null}
+          <div className="w-full max-w-2xl">
             <ImageUploadZone
               context="product"
               productId={isEdit ? initial!.id : null}
@@ -296,7 +309,7 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
               }}
               hint="JPEG, PNG, or WebP — stored on Cloudinary."
               chooseLabel="+ Add image"
-              className="max-w-sm"
+              className="w-full max-w-lg"
             />
           </div>
         </div>
