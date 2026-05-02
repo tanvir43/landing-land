@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import type { LandingBlock } from "@/lib/landing-blocks";
+import { OptimizedImage } from "@/components/landing-builder/OptimizedImage";
 import { blockCtaButtonStyle } from "@/lib/cta-button-style";
 import { heroBannerOverlayClass } from "@/lib/hero-banner";
 import { toVideoEmbedSrc } from "@/lib/video-embed";
@@ -69,7 +69,7 @@ function HeroImageSection({
       <section className="border-y border-[var(--lp-border)] bg-[var(--lp-surface-alt)]">
         <div className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
           <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[var(--lp-surface-alt)] shadow-lg">
-            <Image
+            <OptimizedImage
               src={trimmed}
               alt=""
               fill
@@ -156,7 +156,7 @@ export function HeroBlock({
         <header className="relative w-full overflow-hidden">
           {block.bannerUrl ? (
             <div className="relative aspect-[21/9] max-h-[min(52vh,420px)] min-h-[160px] w-full sm:min-h-[200px]">
-              <Image
+              <OptimizedImage
                 src={block.bannerUrl}
                 alt=""
                 fill
@@ -200,7 +200,7 @@ export function HeroBlock({
       <header className="relative overflow-hidden">
         {block.bannerUrl ? (
           <div className="absolute inset-0">
-            <Image
+            <OptimizedImage
               src={block.bannerUrl}
               alt=""
               fill

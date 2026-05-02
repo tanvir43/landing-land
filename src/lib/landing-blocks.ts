@@ -48,6 +48,8 @@ export type LandingBlock =
       heading: string;
       sub?: string;
       bannerUrl?: string;
+      /** Maslama-hosted asset id for Cloudinary cleanup when replacing/removing */
+      bannerTenantImageId?: string;
       ctaLabel?: string;
       /** When omitted, treated as `medium` when rendering. */
       overlay?: HeroOverlayStrength;
@@ -57,6 +59,7 @@ export type LandingBlock =
       videoUrl?: string;
       imageSectionEnabled?: boolean;
       imageSectionUrl?: string;
+      imageSectionTenantImageId?: string;
       /** Custom hero primary CTA background; omit to use template/theme defaults. */
       ctaButtonColor?: string;
       ctaButtonTextColor?: string;
@@ -88,6 +91,7 @@ export type LandingBlock =
       heading?: string;
       body: string;
       imageUrl?: string;
+      imageTenantImageId?: string;
       side: "left" | "right";
     }
   | {
@@ -306,6 +310,12 @@ function parseSourceKey(b: Record<string, unknown>): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
+function parseOptionalAssetId(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const t = raw.trim();
+  return t.length > 0 ? t : undefined;
+}
+
 function validateHero(b: Record<string, unknown>, id: string): LandingBlock | null {
   const heading = typeof b.heading === "string" ? b.heading.trim() : "";
   if (!heading) return null;
@@ -328,6 +338,8 @@ function validateHero(b: Record<string, unknown>, id: string): LandingBlock | nu
   const sourceKey = parseSourceKey(b);
   const ctaButtonColor = parseOptionalBlockHex(b.ctaButtonColor);
   const ctaButtonTextColor = parseOptionalBlockHex(b.ctaButtonTextColor);
+  const bannerTenantImageId = parseOptionalAssetId(b.bannerTenantImageId);
+  const imageSectionTenantImageId = parseOptionalAssetId(b.imageSectionTenantImageId);
   return {
     id,
     type: "hero",
@@ -336,6 +348,7 @@ function validateHero(b: Record<string, unknown>, id: string): LandingBlock | nu
     heading,
     sub: typeof b.sub === "string" ? b.sub : undefined,
     bannerUrl: typeof b.bannerUrl === "string" ? b.bannerUrl : undefined,
+    ...(bannerTenantImageId ? { bannerTenantImageId } : {}),
     ctaLabel: typeof b.ctaLabel === "string" ? b.ctaLabel : undefined,
     ...(ctaButtonColor ? { ctaButtonColor } : {}),
     ...(ctaButtonTextColor ? { ctaButtonTextColor } : {}),
@@ -345,6 +358,7 @@ function validateHero(b: Record<string, unknown>, id: string): LandingBlock | nu
     ...(videoUrl ? { videoUrl } : {}),
     ...(imageSectionEnabled ? { imageSectionEnabled: true as const } : {}),
     ...(imageSectionUrl ? { imageSectionUrl } : {}),
+    ...(imageSectionTenantImageId ? { imageSectionTenantImageId } : {}),
   };
 }
 
@@ -428,6 +442,7 @@ function validateImageText(b: Record<string, unknown>, id: string): LandingBlock
   const body = typeof b.body === "string" ? b.body : "";
   const side = b.side === "right" ? "right" : "left";
   const sourceKey = parseSourceKey(b);
+  const imageTenantImageId = parseOptionalAssetId(b.imageTenantImageId);
   return {
     id,
     type: "image-text",
@@ -435,6 +450,7 @@ function validateImageText(b: Record<string, unknown>, id: string): LandingBlock
     heading: typeof b.heading === "string" ? b.heading : undefined,
     body,
     imageUrl: typeof b.imageUrl === "string" ? b.imageUrl : undefined,
+    ...(imageTenantImageId ? { imageTenantImageId } : {}),
     side,
   };
 }

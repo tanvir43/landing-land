@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import Image from "next/image";
 import toast from "react-hot-toast";
+
+import { ImageUploadZone } from "@/components/admin/ImageUploadZone";
+import { deleteTenantImageClient } from "@/lib/images/client-delete";
 
 export type SettingsFormData = {
   heroTitle: string;
@@ -29,28 +31,19 @@ export type SettingsFormData = {
 export function SettingsForm({ initial }: { initial: SettingsFormData }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [form, setForm] = useState(initial);
+  const [bannerAssetId, setBannerAssetId] = useState<string | undefined>(undefined);
 
   function set<K extends keyof SettingsFormData>(key: K, value: SettingsFormData[K]) {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
-  async function uploadBanner(file: File) {
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      set("heroBannerUrl", data.url as string);
-      toast.success("Banner uploaded");
-    } catch {
-      toast.error("Upload failed");
-    } finally {
-      setUploading(false);
+  async function removeBanner() {
+    if (bannerAssetId) {
+      await deleteTenantImageClient(bannerAssetId);
     }
+    setBannerAssetId(undefined);
+    set("heroBannerUrl", null);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -102,37 +95,32 @@ export function SettingsForm({ initial }: { initial: SettingsFormData }) {
 
       <div>
         <label className="mb-2 block text-sm font-medium text-neutral-700">Hero banner image</label>
-        {form.heroBannerUrl ? (
-          <div className="relative mb-2 h-40 w-full max-w-lg overflow-hidden rounded-lg border">
-            <Image
-              src={form.heroBannerUrl}
-              alt=""
-              fill
-              className="object-cover"
-              sizes="(max-width:768px) 100vw, 512px"
-              quality={90}
-            />
-          </div>
-        ) : null}
-        <label className="inline-flex cursor-pointer rounded-lg border border-dashed border-neutral-300 px-4 py-2 text-sm hover:border-emerald-400">
-          {uploading ? "Uploading…" : "Upload banner"}
-          <input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            disabled={uploading}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void uploadBanner(f);
-              e.target.value = "";
-            }}
-          />
-        </label>
+        <ImageUploadZone
+          context="site"
+          previousImageId={bannerAssetId}
+          previewUrl={form.heroBannerUrl}
+          onUploaded={(r) => {
+            set("heroBannerUrl", r.url);
+            setBannerAssetId(r.imageId);
+          }}
+          hint="Site-wide hero — JPEG, PNG, or WebP. Super-admin only (Cloudinary folder: platform/site-settings)."
+          chooseLabel="Upload banner"
+        />
+        <input
+          className="mt-2 w-full max-w-lg rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm"
+          placeholder="Or paste image URL"
+          value={form.heroBannerUrl ?? ""}
+          onChange={(e) => {
+            const v = e.target.value.trim();
+            setBannerAssetId(undefined);
+            set("heroBannerUrl", v.length ? v : null);
+          }}
+        />
         {form.heroBannerUrl ? (
           <button
             type="button"
-            onClick={() => set("heroBannerUrl", null)}
-            className="ml-3 text-sm text-red-600 hover:underline"
+            onClick={() => void removeBanner()}
+            className="mt-2 text-sm text-red-600 hover:underline"
           >
             Remove banner
           </button>

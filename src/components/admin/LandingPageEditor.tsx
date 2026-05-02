@@ -23,7 +23,6 @@ import {
   parseTracking,
   parseAnnouncementBar,
 } from "@/lib/landing-blocks";
-import Image from "next/image";
 import { LandingPageView } from "@/components/landing-builder/LandingPageView";
 import type { LandingSettings } from "@/components/landing/types";
 import { ChangeThemeModal } from "@/components/admin/ChangeThemeModal";
@@ -44,6 +43,8 @@ import { parseMaslamasLoittaShopFunnelConfig } from "@/lib/maslamas-loitta-shop-
 import { TaalPataliFunnelSettingsForm } from "@/components/admin/TaalPataliFunnelSettingsForm";
 import { MaslamasLoittaShopFunnelSettingsForm } from "@/components/admin/MaslamasLoittaShopFunnelSettingsForm";
 import { FULL_BLEED_BESPOKE_TEMPLATE_IDS } from "@/components/landing-builder/templates/registry";
+import { ImageUploadZone } from "@/components/admin/ImageUploadZone";
+import { deleteTenantImageClient } from "@/lib/images/client-delete";
 
 export type LandingPageEditorInitial = {
   id: string;
@@ -926,7 +927,11 @@ export function LandingPageEditor({
                           </button>
                         </div>
                       </div>
-                      <BlockFields block={block} onChange={(next) => patchBlock(block.id, next)} />
+                      <BlockFields
+                        block={block}
+                        landingPageId={initial.id}
+                        onChange={(next) => patchBlock(block.id, next)}
+                      />
                     </div>
                   );
                 })}
@@ -1120,39 +1125,24 @@ function TranslateConfirmModal({
 function HeroEditorFields({
   block,
   onChange,
-  uploading,
-  uploadImageFile,
+  landingPageId,
 }: {
   block: Extract<LandingBlock, { type: "hero" }>;
   onChange: (next: Partial<LandingBlock>) => void;
-  uploading: boolean;
-  uploadImageFile: (file: File, field: "bannerUrl" | "imageUrl" | "imageSectionUrl") => Promise<boolean>;
+  landingPageId: string;
 }) {
-  const [bannerDrag, setBannerDrag] = useState(false);
-  const [imageSectionDrag, setImageSectionDrag] = useState(false);
-  const [lastBannerName, setLastBannerName] = useState<string | null>(null);
-  const [lastImageSectionName, setLastImageSectionName] = useState<string | null>(null);
-
-  async function handleBannerFiles(files: FileList | null) {
-    const file = files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      toast.error("Choose an image file");
-      return;
+  async function removeBanner() {
+    if (block.bannerTenantImageId) {
+      await deleteTenantImageClient(block.bannerTenantImageId);
     }
-    const ok = await uploadImageFile(file, "bannerUrl");
-    if (ok) setLastBannerName(file.name);
+    onChange({ bannerUrl: undefined, bannerTenantImageId: undefined });
   }
 
-  async function handleImageSectionFiles(files: FileList | null) {
-    const file = files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      toast.error("Choose an image file");
-      return;
+  async function removeImageSection() {
+    if (block.imageSectionTenantImageId) {
+      await deleteTenantImageClient(block.imageSectionTenantImageId);
     }
-    const ok = await uploadImageFile(file, "imageSectionUrl");
-    if (ok) setLastImageSectionName(file.name);
+    onChange({ imageSectionUrl: undefined, imageSectionTenantImageId: undefined });
   }
 
   return (
@@ -1199,67 +1189,35 @@ function HeroEditorFields({
           Overlay layout: full-width background behind the text. Stacked layout: wide image band above the text
           panel.
         </p>
-        {block.bannerUrl ? (
-          <div className="relative mb-2 h-36 w-full overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100">
-            <Image
-              src={block.bannerUrl}
-              alt=""
-              fill
-              className="object-cover"
-              sizes="400px"
-              quality={90}
-            />
-          </div>
-        ) : null}
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setBannerDrag(true);
-          }}
-          onDragLeave={() => setBannerDrag(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setBannerDrag(false);
-            void handleBannerFiles(e.dataTransfer.files);
-          }}
-          className={`rounded-lg border-2 border-dashed px-3 py-3 transition ${
-            bannerDrag ? "border-emerald-500 bg-emerald-50/70" : "border-neutral-300 bg-neutral-50/80"
-          }`}
-        >
-          <p className="text-xs leading-snug text-neutral-600">
-            PNG, JPG, WebP, or GIF — max 5 MB. Wide banners (~1600px or wider) look best on large screens.
-          </p>
-          {lastBannerName ? (
-            <p className="mt-1 text-xs font-medium text-emerald-800">Uploaded: {lastBannerName}</p>
-          ) : null}
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <label className="inline-flex cursor-pointer items-center rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">
-              {uploading ? "Uploading…" : "Choose image"}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                className="sr-only"
-                disabled={uploading}
-                onChange={(e) => {
-                  void handleBannerFiles(e.target.files);
-                  e.target.value = "";
-                }}
-              />
-            </label>
-            <span className="text-xs text-neutral-500">or drag and drop</span>
-          </div>
-        </div>
+        <ImageUploadZone
+          context="page"
+          landingPageId={landingPageId}
+          previousImageId={block.bannerTenantImageId}
+          previewUrl={block.bannerUrl}
+          onUploaded={(r) =>
+            onChange({
+              bannerUrl: r.url,
+              bannerTenantImageId: r.imageId,
+            })
+          }
+          hint="JPEG, PNG, or WebP — compressed in browser before upload. Wide banners (~1600px+) look best."
+        />
         <input
           className="mt-2 w-full rounded border px-2 py-1 font-mono text-xs"
           placeholder="Or paste image URL"
           value={block.bannerUrl ?? ""}
-          onChange={(e) => onChange({ bannerUrl: e.target.value || undefined })}
+          onChange={(e) =>
+            onChange({
+              bannerUrl: e.target.value || undefined,
+              bannerTenantImageId: undefined,
+            })
+          }
         />
         {block.bannerUrl ? (
           <button
             type="button"
             className="mt-1.5 text-xs font-medium text-red-600 hover:underline"
-            onClick={() => onChange({ bannerUrl: undefined })}
+            onClick={() => void removeBanner()}
           >
             Remove banner
           </button>
@@ -1304,65 +1262,36 @@ function HeroEditorFields({
         </label>
         {block.imageSectionEnabled === true ? (
           <div className="mt-3 space-y-2 border-t border-neutral-200/80 pt-3">
-            {block.imageSectionUrl ? (
-              <div className="relative mb-1 h-36 w-full overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100">
-                <Image
-                  src={block.imageSectionUrl}
-                  alt=""
-                  fill
-                  className="object-cover"
-                  sizes="400px"
-                  quality={90}
-                />
-              </div>
-            ) : null}
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                setImageSectionDrag(true);
-              }}
-              onDragLeave={() => setImageSectionDrag(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setImageSectionDrag(false);
-                void handleImageSectionFiles(e.dataTransfer.files);
-              }}
-              className={`rounded-lg border-2 border-dashed px-3 py-3 transition ${
-                imageSectionDrag ? "border-emerald-500 bg-emerald-50/70" : "border-neutral-300 bg-white/80"
-              }`}
-            >
-              <p className="text-xs leading-snug text-neutral-600">PNG, JPG, WebP, or GIF — max 5 MB.</p>
-              {lastImageSectionName ? (
-                <p className="mt-1 text-xs font-medium text-emerald-800">Uploaded: {lastImageSectionName}</p>
-              ) : null}
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <label className="inline-flex cursor-pointer items-center rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">
-                  {uploading ? "Uploading…" : "Choose image"}
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif"
-                    className="sr-only"
-                    disabled={uploading}
-                    onChange={(e) => {
-                      void handleImageSectionFiles(e.target.files);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
-                <span className="text-xs text-neutral-500">or drag and drop</span>
-              </div>
-            </div>
+            <ImageUploadZone
+              context="page"
+              landingPageId={landingPageId}
+              previousImageId={block.imageSectionTenantImageId}
+              previewUrl={block.imageSectionUrl}
+              onUploaded={(r) =>
+                onChange({
+                  imageSectionUrl: r.url,
+                  imageSectionTenantImageId: r.imageId,
+                })
+              }
+              hint="Optional strip above the hero — JPEG, PNG, or WebP."
+              chooseLabel="Choose section image"
+            />
             <input
               className="w-full rounded border border-neutral-300 px-2 py-1.5 font-mono text-xs"
               placeholder="Or paste image URL"
               value={block.imageSectionUrl ?? ""}
-              onChange={(e) => onChange({ imageSectionUrl: e.target.value || undefined })}
+              onChange={(e) =>
+                onChange({
+                  imageSectionUrl: e.target.value || undefined,
+                  imageSectionTenantImageId: undefined,
+                })
+              }
             />
             {block.imageSectionUrl ? (
               <button
                 type="button"
                 className="text-xs font-medium text-red-600 hover:underline"
-                onClick={() => onChange({ imageSectionUrl: undefined })}
+                onClick={() => void removeImageSection()}
               >
                 Remove image
               </button>
@@ -1409,54 +1338,19 @@ function HeroEditorFields({
 function BlockFields({
   block,
   onChange,
+  landingPageId,
 }: {
   block: LandingBlock;
   onChange: (next: Partial<LandingBlock>) => void;
+  landingPageId: string;
 }) {
-  const [uploading, setUploading] = useState(false);
-
-  async function uploadImageFile(
-    file: File,
-    field: "bannerUrl" | "imageUrl" | "imageSectionUrl",
-  ): Promise<boolean> {
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      onChange({ [field]: data.url } as Partial<LandingBlock>);
-      toast.success("Image uploaded");
-      return true;
-    } catch {
-      toast.error("Upload failed");
-      return false;
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  async function uploadImage(field: "bannerUrl" | "imageUrl" | "imageSectionUrl") {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/jpeg,image/png,image/webp,image/gif";
-    input.onchange = async () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      await uploadImageFile(file, field);
-    };
-    input.click();
-  }
-
   switch (block.type) {
     case "hero":
       return (
         <HeroEditorFields
           block={block}
           onChange={onChange}
-          uploading={uploading}
-          uploadImageFile={uploadImageFile}
+          landingPageId={landingPageId}
         />
       );
     case "feature-grid":
@@ -1496,21 +1390,30 @@ function BlockFields({
             value={block.body}
             onChange={(e) => onChange({ body: e.target.value })}
           />
-          <div className="flex gap-2">
-            <input
-              className="min-w-0 flex-1 rounded border px-2 py-1 font-mono text-xs"
-              value={block.imageUrl ?? ""}
-              onChange={(e) => onChange({ imageUrl: e.target.value })}
-            />
-            <button
-              type="button"
-              disabled={uploading}
-              onClick={() => void uploadImage("imageUrl")}
-              className="shrink-0 rounded border px-2 py-1"
-            >
-              {uploading ? "…" : "Upload"}
-            </button>
-          </div>
+          <ImageUploadZone
+            context="page"
+            landingPageId={landingPageId}
+            previousImageId={block.imageTenantImageId}
+            previewUrl={block.imageUrl}
+            onUploaded={(r) =>
+              onChange({
+                imageUrl: r.url,
+                imageTenantImageId: r.imageId,
+              })
+            }
+            hint="Block image — JPEG, PNG, or WebP."
+          />
+          <input
+            className="w-full rounded border px-2 py-1 font-mono text-xs"
+            placeholder="Or paste image URL"
+            value={block.imageUrl ?? ""}
+            onChange={(e) =>
+              onChange({
+                imageUrl: e.target.value || undefined,
+                imageTenantImageId: undefined,
+              })
+            }
+          />
           <select
             value={block.side}
             onChange={(e) => onChange({ side: e.target.value as "left" | "right" })}

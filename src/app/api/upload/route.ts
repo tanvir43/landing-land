@@ -2,26 +2,12 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 
+import { ImageHttpError } from "@/server/images/image-http-error";
+import { uploadTenantImage } from "@/server/images/image-upload.service";
+import { parseUploadContext } from "@/server/images/image-validation";
+
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-import { writeFile, mkdir } from "fs/promises";
-import path from "path";
-import { randomBytes } from "crypto";
-
-const MAX_BYTES = 5 * 1024 * 1024;
-const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
-
-/** Many browsers send empty `file.type` for some JPEGs; infer from extension. */
-function resolvedMime(file: File): string {
-  const t = (file.type || "").trim().toLowerCase();
-  if (ALLOWED.has(t)) return t;
-  const n = file.name.toLowerCase();
-  if (n.endsWith(".png")) return "image/png";
-  if (n.endsWith(".webp")) return "image/webp";
-  if (n.endsWith(".gif")) return "image/gif";
-  if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
-  return t;
-}
 
 export async function POST(request: NextRequest) {
   const secret = process.env.NEXTAUTH_SECRET ?? process.env.AUTH_SECRET;
@@ -40,6 +26,9 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const role = (token.role as string) ?? "tenant_admin";
+  const tenantId = (token.tenantId as string | null | undefined) ?? null;
+
   try {
     const formData = await request.formData();
     const file = formData.get("file");
@@ -47,44 +36,46 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "file required" }, { status: 400 });
     }
 
-    const mime = resolvedMime(file);
-    if (!ALLOWED.has(mime)) {
+    const context = parseUploadContext(
+      formData.get("context") != null
+        ? String(formData.get("context"))
+        : undefined,
+    );
+    const landingPageIdRaw = formData.get("landingPageId");
+    const productIdRaw = formData.get("productId");
+    const landingPageId =
+      landingPageIdRaw != null && String(landingPageIdRaw).trim() !== ""
+        ? String(landingPageIdRaw)
+        : null;
+    const productId =
+      productIdRaw != null && String(productIdRaw).trim() !== ""
+        ? String(productIdRaw)
+        : null;
+
+    const buffer = Buffer.from(await file.arrayBuffer());
+
+    const payload = await uploadTenantImage({
+      buffer,
+      file,
+      auth: { userId, tenantId, role },
+      form: { context, landingPageId, productId },
+    });
+
+    return NextResponse.json(payload);
+  } catch (e) {
+    if (e instanceof ImageHttpError) {
       return NextResponse.json(
-        {
-          error:
-            mime || file.type
-              ? `Invalid file type (${mime || file.type}). Use JPEG, PNG, WebP or GIF.`
-              : "Invalid file type (empty). Rename .jpg/.png or convert HEIC to JPEG.",
-        },
-        { status: 400 },
+        { error: e.message, code: e.code },
+        { status: e.status },
       );
     }
-    if (file.size > MAX_BYTES) {
-      return NextResponse.json({ error: "File too large (max 5MB)" }, { status: 400 });
-    }
-
-    const ext =
-      mime === "image/png"
-        ? ".png"
-        : mime === "image/webp"
-          ? ".webp"
-          : mime === "image/gif"
-            ? ".gif"
-            : ".jpg";
-
-    const name = `${Date.now()}-${randomBytes(4).toString("hex")}${ext}`;
-    const uploadDir = path.join(process.cwd(), "public", "uploads");
-    await mkdir(uploadDir, { recursive: true });
-    const buffer = Buffer.from(await file.arrayBuffer());
-    await writeFile(path.join(uploadDir, name), buffer);
-
-    const url = `/uploads/${name}`;
-    return NextResponse.json({ url });
-  } catch (e) {
     console.error(e);
-    const detail = process.env.NODE_ENV === "development" && e instanceof Error ? e.message : "";
+    const detail =
+      process.env.NODE_ENV === "development" && e instanceof Error ? e.message : "";
     return NextResponse.json(
-      { error: detail ? `Upload failed: ${detail}` : "Upload failed (check server can write public/uploads)" },
+      {
+        error: detail ? `Upload failed: ${detail}` : "Upload failed",
+      },
       { status: 500 },
     );
   }

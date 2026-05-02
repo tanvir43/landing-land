@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import toast from "react-hot-toast";
 import type { MaslamasLoittaShopFunnelConfig } from "@/lib/maslamas-loitta-shop-funnel-config";
 import { parseMaslamasLoittaShopFunnelConfig } from "@/lib/maslamas-loitta-shop-funnel-config";
 import type { TaalPataliFunnelSectionMedia } from "@/lib/taal-patali-funnel-config";
@@ -11,6 +10,7 @@ import {
   MASLAMAS_LOITTA_SHOP_FUNNEL_SECTION_LABELS,
   MASLAMAS_LOITTA_SHOP_FUNNEL_SECTION_ORDER,
 } from "@/lib/maslamas-loitta-shop-sections";
+import { ImageUploadZone } from "@/components/admin/ImageUploadZone";
 
 const NAV_SCROLL_TARGETS: { value: MaslamasLoittaShopFunnelSectionId; label: string }[] = [
   { value: "specialty", label: "বিশেষত্ব" },
@@ -43,8 +43,6 @@ function SectionMediaFields({
   value?: TaalPataliFunnelSectionMedia;
   onChange: (next: TaalPataliFunnelSectionMedia | undefined) => void;
 }) {
-  const [uploading, setUploading] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
   const v = value ?? {};
   const commit = (patch: Partial<TaalPataliFunnelSectionMedia>) => {
     const merged = { imageFit: "cover" as const, width: "md" as const, aspect: "video" as const, ...v, ...patch };
@@ -68,61 +66,28 @@ function SectionMediaFields({
     });
   };
 
-  async function onImageFile(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: fd,
-        credentials: "include",
-      });
-      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!res.ok) throw new Error(data.error || "Upload failed");
-      if (!data.url) throw new Error("No URL returned");
-      commit({ imageUrl: data.url });
-      toast.success("Image uploaded");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Upload failed");
-    } finally {
-      setUploading(false);
-    }
-  }
-
   return (
     <details className="rounded-lg border border-sky-200/80 bg-white/80 p-3">
       <summary className="cursor-pointer select-none text-xs font-semibold text-sky-950">{summary}</summary>
       <div className="mt-3 space-y-3">
         <div className="grid gap-2 sm:grid-cols-2">
           <Field label="Image URL">
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2">
               <input
                 className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-sm"
-                placeholder="https://… or upload →"
+                placeholder="https://… or upload below"
                 value={v.imageUrl ?? ""}
                 onChange={(e) => commit({ imageUrl: e.target.value })}
               />
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                className="hidden"
-                onChange={(e) => void onImageFile(e)}
+              <ImageUploadZone
+                context="funnel"
+                previewUrl={v.imageUrl || null}
+                onUploaded={(r) => commit({ imageUrl: r.url })}
+                hint="JPEG, PNG, or WebP."
+                className="max-w-lg"
               />
-              <button
-                type="button"
-                disabled={uploading}
-                onClick={() => fileRef.current?.click()}
-                className="shrink-0 rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-900 hover:bg-sky-100 disabled:opacity-50"
-              >
-                {uploading ? "…" : "Upload"}
-              </button>
             </div>
-            <p className="mt-1 text-[11px] text-neutral-500">JPEG, PNG, WebP or GIF — max 5MB.</p>
+            <p className="mt-1 text-[11px] text-neutral-500">Validated server-side.</p>
           </Field>
           <Field label="Image alt">
             <input
@@ -200,58 +165,21 @@ function ImageUrlFieldWithUpload({
   value: string;
   onCommitUrl: (url: string) => void;
 }) {
-  const [uploading, setUploading] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-
-  async function onImageFile(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: fd,
-        credentials: "include",
-      });
-      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!res.ok) throw new Error(data.error || "Upload failed");
-      if (!data.url) throw new Error("No URL returned");
-      onCommitUrl(data.url);
-      toast.success("Image uploaded");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Upload failed");
-    } finally {
-      setUploading(false);
-    }
-  }
-
   return (
     <Field label={label}>
-      <div className="flex gap-2">
+      <div className="flex flex-col gap-2">
         <input
           className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-sm"
-          placeholder="https://…"
+          placeholder="https://… or upload below"
           value={value}
           onChange={(e) => onCommitUrl(e.target.value)}
         />
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
-          className="hidden"
-          onChange={(e) => void onImageFile(e)}
+        <ImageUploadZone
+          context="funnel"
+          previewUrl={value || null}
+          onUploaded={(r) => onCommitUrl(r.url)}
+          className="max-w-lg"
         />
-        <button
-          type="button"
-          disabled={uploading}
-          onClick={() => fileRef.current?.click()}
-          className="shrink-0 rounded-lg border border-sky-300 bg-sky-50 px-2 py-1 text-xs font-semibold text-sky-900 hover:bg-sky-100 disabled:opacity-50"
-        >
-          {uploading ? "…" : "Upload"}
-        </button>
       </div>
     </Field>
   );
@@ -272,62 +200,23 @@ function TestimonialScreenshotRow({
   onAltChange: (next: string) => void;
   onCaptionChange: (next: string) => void;
 }) {
-  const [uploading, setUploading] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-
-  async function onImageFile(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: fd,
-        credentials: "include",
-      });
-      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!res.ok) throw new Error(data.error || "Upload failed");
-      if (!data.url) throw new Error("No URL returned");
-      onUrlChange(data.url);
-      toast.success("Screenshot uploaded");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Upload failed");
-    } finally {
-      setUploading(false);
-    }
-  }
-
   return (
     <div className="mt-2 space-y-2">
       <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-600">
         Screenshot image
       </label>
-      <div className="flex gap-2">
-        <input
-          className="min-w-0 flex-1 rounded border border-neutral-200 px-2 py-1 text-xs"
-          placeholder="Image URL"
-          value={urlValue}
-          onChange={(e) => onUrlChange(e.target.value)}
-        />
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
-          className="hidden"
-          onChange={(e) => void onImageFile(e)}
-        />
-        <button
-          type="button"
-          disabled={uploading}
-          onClick={() => fileRef.current?.click()}
-          className="shrink-0 rounded border border-sky-300 bg-sky-50 px-2 py-1 text-xs font-semibold text-sky-900 hover:bg-sky-100 disabled:opacity-50"
-        >
-          {uploading ? "…" : "Upload"}
-        </button>
-      </div>
+      <input
+        className="w-full rounded border border-neutral-200 px-2 py-1 text-xs"
+        placeholder="Image URL or upload below"
+        value={urlValue}
+        onChange={(e) => onUrlChange(e.target.value)}
+      />
+      <ImageUploadZone
+        context="funnel"
+        previewUrl={urlValue || null}
+        onUploaded={(r) => onUrlChange(r.url)}
+        className="max-w-lg"
+      />
       <input
         className="w-full rounded border border-neutral-200 px-2 py-1 text-xs"
         placeholder="Alt"
@@ -345,62 +234,24 @@ function TestimonialScreenshotRow({
 }
 
 function TestimonialAvatarRow({ value, onChange }: { value: string; onChange: (next: string) => void }) {
-  const [uploading, setUploading] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-
-  async function onImageFile(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: fd,
-        credentials: "include",
-      });
-      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!res.ok) throw new Error(data.error || "Upload failed");
-      if (!data.url) throw new Error("No URL returned");
-      onChange(data.url);
-      toast.success("Photo uploaded");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Upload failed");
-    } finally {
-      setUploading(false);
-    }
-  }
-
   return (
-    <div className="mt-2">
+    <div className="mt-2 space-y-2">
       <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-600">
         Client photo (optional)
       </label>
-      <div className="flex gap-2">
-        <input
-          className="min-w-0 flex-1 rounded border border-neutral-200 px-2 py-1 text-xs"
-          placeholder="Avatar URL"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-        />
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
-          className="hidden"
-          onChange={(e) => void onImageFile(e)}
-        />
-        <button
-          type="button"
-          disabled={uploading}
-          onClick={() => fileRef.current?.click()}
-          className="shrink-0 rounded border border-sky-300 bg-sky-50 px-2 py-1 text-xs font-semibold text-sky-900 hover:bg-sky-100 disabled:opacity-50"
-        >
-          {uploading ? "…" : "Upload"}
-        </button>
-      </div>
+      <input
+        className="w-full rounded border border-neutral-200 px-2 py-1 text-xs"
+        placeholder="Avatar URL"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <ImageUploadZone
+        context="funnel"
+        previewUrl={value || null}
+        onUploaded={(r) => onChange(r.url)}
+        chooseLabel="Upload photo"
+        className="max-w-sm"
+      />
     </div>
   );
 }

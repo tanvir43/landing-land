@@ -2,9 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import Image from "next/image";
 import toast from "react-hot-toast";
 import type { ProductVariant } from "@/lib/types";
+import { ImageUploadZone } from "@/components/admin/ImageUploadZone";
+import { OptimizedImage } from "@/components/landing-builder/OptimizedImage";
+import { deleteTenantImageClient } from "@/lib/images/client-delete";
 
 export type ProductFormInitial = {
   id?: string;
@@ -39,28 +41,23 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
   const router = useRouter();
   const isEdit = Boolean(initial?.id);
   const [loading, setLoading] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [form, setForm] = useState<ProductFormInitial>(initial ?? empty);
+  const [imageAssetIds, setImageAssetIds] = useState<(string | undefined)[]>(() =>
+    (initial?.images ?? []).map(() => undefined),
+  );
 
   function set<K extends keyof ProductFormInitial>(key: K, value: ProductFormInitial[K]) {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
-  async function uploadFile(file: File) {
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      setForm((f) => ({ ...f, images: [...f.images, data.url as string] }));
-      toast.success("Image uploaded");
-    } catch {
-      toast.error("Upload failed");
-    } finally {
-      setUploading(false);
-    }
+  function removeImageAt(index: number) {
+    const aid = imageAssetIds[index];
+    setForm((f) => ({
+      ...f,
+      images: f.images.filter((_, j) => j !== index),
+    }));
+    setImageAssetIds((ids) => ids.filter((_, j) => j !== index));
+    if (aid) void deleteTenantImageClient(aid);
   }
 
   function addVariant() {
@@ -279,35 +276,29 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
         <div className="flex flex-wrap gap-3">
           {form.images.map((url, i) => (
             <div key={url + i} className="relative h-24 w-24 overflow-hidden rounded-lg border">
-              <Image src={url} alt="" fill className="object-cover" sizes="96px" />
+              <OptimizedImage src={url} alt="" fill className="object-cover" sizes="96px" />
               <button
                 type="button"
-                onClick={() =>
-                  setForm((f) => ({
-                    ...f,
-                    images: f.images.filter((_, j) => j !== i),
-                  }))
-                }
+                onClick={() => removeImageAt(i)}
                 className="absolute right-1 top-1 rounded bg-black/60 px-1.5 text-xs text-white"
               >
                 ×
               </button>
             </div>
           ))}
-          <label className="flex h-24 w-24 cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-neutral-300 text-sm text-neutral-500 hover:border-emerald-400">
-            {uploading ? "…" : "+ Add"}
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              className="hidden"
-              disabled={uploading}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void uploadFile(f);
-                e.target.value = "";
+          <div className="min-h-24 min-w-[min(100%,280px)] flex-1">
+            <ImageUploadZone
+              context="product"
+              productId={isEdit ? initial!.id : null}
+              onUploaded={(r) => {
+                setForm((f) => ({ ...f, images: [...f.images, r.url] }));
+                setImageAssetIds((ids) => [...ids, r.imageId]);
               }}
+              hint="JPEG, PNG, or WebP — stored on Cloudinary."
+              chooseLabel="+ Add image"
+              className="max-w-sm"
             />
-          </label>
+          </div>
         </div>
       </div>
 
