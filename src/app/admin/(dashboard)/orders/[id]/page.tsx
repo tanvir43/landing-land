@@ -3,12 +3,15 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { decimalToNumber } from "@/lib/types";
 import { getTenantScopeOrRedirect } from "@/lib/admin-scope";
+import { tenantMayDelete } from "@/lib/api-helpers";
 import { OrderStatusForm } from "@/components/admin/OrderStatusForm";
+import { DeleteOrderButton } from "@/components/admin/DeleteOrderButton";
 
 type Props = { params: Promise<{ id: string }> };
 
 export default async function AdminOrderDetailPage({ params }: Props) {
-  const { tenantId } = await getTenantScopeOrRedirect();
+  const { tenantId, role } = await getTenantScopeOrRedirect();
+  const allowDeleteRecords = tenantMayDelete(role);
   const { id } = await params;
 
   const order = await prisma.order.findFirst({
@@ -118,6 +121,20 @@ export default async function AdminOrderDetailPage({ params }: Props) {
             </li>
           ))}
         </ul>
+      </div>
+
+      <div className="mt-6 rounded-xl border border-neutral-200 bg-neutral-50/80 p-4">
+        <h2 className="text-sm font-semibold text-neutral-800">Danger zone</h2>
+        <p className="mt-1 text-xs text-neutral-600">
+          Remove a cancelled order from the database. Active or completed orders cannot be deleted.
+        </p>
+        <div className="mt-3">
+          <DeleteOrderButton
+            orderId={order.id}
+            orderCancelled={order.status === "cancelled"}
+            allowDeleteRecords={allowDeleteRecords}
+          />
+        </div>
       </div>
     </div>
   );

@@ -102,7 +102,24 @@ export async function DELETE(_request: Request, context: Ctx) {
       );
     }
 
-    await prisma.adminUser.delete({ where: { id: userId } });
+    await prisma.$transaction(async (tx) => {
+      if (existing.role === "tenant_super_admin") {
+        await tx.adminUser.delete({ where: { id: userId } });
+        const successor = await tx.adminUser.findFirst({
+          where: { tenantId: id, role: "tenant_admin" },
+          orderBy: { createdAt: "asc" },
+          select: { id: true },
+        });
+        if (successor) {
+          await tx.adminUser.update({
+            where: { id: successor.id },
+            data: { role: "tenant_super_admin" },
+          });
+        }
+      } else {
+        await tx.adminUser.delete({ where: { id: userId } });
+      }
+    });
     return NextResponse.json({ ok: true });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025") {

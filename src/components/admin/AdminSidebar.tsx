@@ -18,20 +18,33 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   LayoutTemplate,
+  Layers,
 } from "lucide-react";
 import { TenantPicker } from "@/components/admin/TenantPicker";
 
 const COLLAPSED_STORAGE_KEY = "sniporder.adminSidebarCollapsed";
 
-const coreLinks = [
+const corePart1 = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/landing-pages", label: "Landing pages", icon: Megaphone },
+];
+
+/** Per-tenant landing template tier overrides (not the platform-wide plan). */
+const templateOverridesLink = {
+  href: "/admin/template-access",
+  label: "Template overrides",
+  icon: Layers,
+};
+
+const corePart2 = [
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
   { href: "/admin/leads", label: "Leads", icon: Users },
   { href: "/admin/settings", label: "Settings", icon: Settings },
   { href: "/admin/billing/themes", label: "Premium Themes", icon: Sparkles },
 ];
+
+const tenantNavLinks = [...corePart1, templateOverridesLink, ...corePart2];
 
 type TenantOption = { id: string; name: string; slug: string };
 
@@ -49,10 +62,16 @@ export function AdminSidebar({ brand, role, activeTenantId, tenantsForPicker }: 
   const links = isSuperAdmin
     ? [
         { href: "/admin/tenants", label: "Tenants", icon: Building2 },
-        { href: "/admin/platform/template-access", label: "Template access", icon: LayoutTemplate },
-        ...coreLinks,
+        {
+          href: "/admin/platform/template-access",
+          label: "Platform template access",
+          icon: LayoutTemplate,
+        },
+        ...corePart1,
+        ...(activeTenantId ? [templateOverridesLink] : []),
+        ...corePart2,
       ]
-    : coreLinks;
+    : tenantNavLinks;
 
   const accent = brand.accentColor ?? "#065f46";
 
@@ -110,7 +129,7 @@ export function AdminSidebar({ brand, role, activeTenantId, tenantsForPicker }: 
               {isSuperAdmin ? "Sniporder · Platform" : brand.displayName}
             </p>
             <p className="truncate font-semibold text-white">
-              {isSuperAdmin ? "Super admin" : "Admin"}
+              {isSuperAdmin ? "Super admin" : role === "tenant_super_admin" ? "Tenant super admin" : "Admin"}
             </p>
           </div>
         ) : null}

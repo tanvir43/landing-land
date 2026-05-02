@@ -26,6 +26,8 @@ type Props = {
   /** Shown on the button when idle */
   chooseLabel?: string;
   className?: string;
+  /** When false, replacing an image keeps the old Cloudinary row (no DELETE). */
+  deletePreviousAfterReplace?: boolean;
 };
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
@@ -85,6 +87,7 @@ export function ImageUploadZone({
   hint = "JPEG, PNG, or WebP — compressed in the browser before upload.",
   chooseLabel = "Choose image",
   className = "",
+  deletePreviousAfterReplace = true,
 }: Props) {
   const [drag, setDrag] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -109,7 +112,7 @@ export function ImageUploadZone({
         if (productId) fd.append("productId", productId);
 
         const result = await uploadWithProgress(fd, setProgress);
-        if (oldId) {
+        if (oldId && deletePreviousAfterReplace) {
           void deleteTenantImageClient(oldId).then((ok) => {
             if (!ok) console.warn("[ImageUploadZone] failed to delete previous asset", oldId);
           });
@@ -123,7 +126,7 @@ export function ImageUploadZone({
         setProgress(null);
       }
     },
-    [context, landingPageId, productId, previousImageId, onUploaded],
+    [context, landingPageId, productId, previousImageId, onUploaded, deletePreviousAfterReplace],
   );
 
   const onPick = (files: FileList | null) => {

@@ -1,3 +1,4 @@
+import { tenantMayDelete } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { assertCloudinaryConfigured } from "@/lib/cloudinary/config";
 import { getImageStorageProvider } from "@/lib/storage";
@@ -19,12 +20,12 @@ export async function deleteTenantImageById(
     throw new ImageHttpError("Image not found", 404);
   }
 
-  if (auth.role === "tenant_admin") {
+  if (auth.role === "super_admin") {
+    // Platform admins may delete any stored asset (including orphaned platform rows).
+  } else if (tenantMayDelete(auth.role)) {
     if (!auth.tenantId || row.tenantId !== auth.tenantId) {
       throw new ImageHttpError("Access denied", 403);
     }
-  } else if (auth.role === "super_admin") {
-    // Platform admins may delete any stored asset (including orphaned platform rows).
   } else {
     throw new ImageHttpError("Access denied", 403);
   }

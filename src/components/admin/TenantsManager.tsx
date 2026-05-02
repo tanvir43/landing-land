@@ -286,6 +286,7 @@ function TenantAdminsPanel({
   const [revealed, setRevealed] = useState<Record<string, string>>({});
   const [revealError, setRevealError] = useState<Record<string, string>>({});
   const [revealingId, setRevealingId] = useState<string | null>(null);
+  const [assigningId, setAssigningId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -427,6 +428,24 @@ function TenantAdminsPanel({
     }
   }
 
+  async function onSetTenantSuperAdmin(userId: string) {
+    setAssigningId(userId);
+    try {
+      const res = await fetch(`/api/tenants/${tenantId}/users/${userId}/set-tenant-super-admin`, {
+        method: "POST",
+      });
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(body.error || "Failed");
+      toast.success("Tenant super admin updated");
+      await load();
+      router.refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to assign");
+    } finally {
+      setAssigningId(null);
+    }
+  }
+
   async function onDelete(userId: string, email: string) {
     if (!confirm(`Delete admin ${email}? They will lose access to ${tenantName}.`)) return;
     setDeletingId(userId);
@@ -506,8 +525,27 @@ function TenantAdminsPanel({
                     <div>
                       <p className="text-sm font-medium text-neutral-900">{a.name}</p>
                       <p className="font-mono text-xs text-neutral-500">{a.email}</p>
+                      {a.role === "tenant_super_admin" ? (
+                        <span className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900">
+                          Tenant super admin
+                        </span>
+                      ) : (
+                        <span className="mt-1 inline-block rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-600">
+                          Admin
+                        </span>
+                      )}
                     </div>
                     <div className="flex flex-wrap gap-2">
+                      {a.role !== "tenant_super_admin" ? (
+                        <button
+                          type="button"
+                          onClick={() => void onSetTenantSuperAdmin(a.id)}
+                          disabled={assigningId === a.id}
+                          className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60"
+                        >
+                          {assigningId === a.id ? "Updating…" : "Set as tenant super admin"}
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         onClick={() => onShowPassword(a.id)}

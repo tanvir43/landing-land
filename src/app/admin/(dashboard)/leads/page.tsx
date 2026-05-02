@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getTenantScopeOrRedirect } from "@/lib/admin-scope";
+import { tenantMayDelete } from "@/lib/api-helpers";
 
 import { AddLeadForm } from "@/components/admin/AddLeadForm";
 import { DeleteLeadButton } from "@/components/admin/DeleteLeadButton";
@@ -42,7 +43,8 @@ function followUpLabel(iso: string | null): string {
 }
 
 export default async function AdminLeadsPage() {
-  const { tenantId } = await getTenantScopeOrRedirect();
+  const { tenantId, role } = await getTenantScopeOrRedirect();
+  const allowLeadDelete = tenantMayDelete(role);
 
   const rows = await prisma.lead.findMany({
     where: { tenantId },
@@ -182,7 +184,7 @@ export default async function AdminLeadsPage() {
                       })}
                     </td>
                     <td className="px-4 py-2">
-                      <DeleteLeadButton leadId={lead.id} />
+                      <DeleteLeadButton leadId={lead.id} allowDelete={allowLeadDelete} />
                     </td>
                   </tr>
                 ))

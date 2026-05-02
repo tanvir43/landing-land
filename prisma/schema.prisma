@@ -17,7 +17,7 @@ model AdminUser {
   /// Nullable: legacy rows and rows whose plaintext was never captured stay null.
   passwordEnc String?
   name      String
-  /// One of: "super_admin" (platform), "tenant_admin" (tenant-bound).
+  /// One of: "super_admin" (platform), "tenant_super_admin" (one primary admin per tenant), "tenant_admin" (tenant staff).
   role      String   @default("tenant_admin")
   tenantId  String?
   tenant    Tenant?  @relation(fields: [tenantId], references: [id], onDelete: SetNull)

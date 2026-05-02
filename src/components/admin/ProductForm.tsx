@@ -37,7 +37,17 @@ const empty: ProductFormInitial = {
   stock: 0,
 };
 
-export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
+export function ProductForm({
+  initial,
+  canDeleteProduct = true,
+  canPurgeTenantImages = true,
+}: {
+  initial?: ProductFormInitial;
+  /** When false, hide product DELETE (tenant staff without delete permission). */
+  canDeleteProduct?: boolean;
+  /** When false, skip Cloudinary row deletes when removing/replacing images. */
+  canPurgeTenantImages?: boolean;
+}) {
   const router = useRouter();
   const isEdit = Boolean(initial?.id);
   const [loading, setLoading] = useState(false);
@@ -57,7 +67,7 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
       images: f.images.filter((_, j) => j !== index),
     }));
     setImageAssetIds((ids) => ids.filter((_, j) => j !== index));
-    if (aid) void deleteTenantImageClient(aid);
+    if (aid && canPurgeTenantImages) void deleteTenantImageClient(aid);
   }
 
   function addVariant() {
@@ -303,6 +313,7 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
             <ImageUploadZone
               context="product"
               productId={isEdit ? initial!.id : null}
+              deletePreviousAfterReplace={canPurgeTenantImages}
               onUploaded={(r) => {
                 setForm((f) => ({ ...f, images: [...f.images, r.url] }));
                 setImageAssetIds((ids) => [...ids, r.imageId]);
@@ -330,7 +341,7 @@ export function ProductForm({ initial }: { initial?: ProductFormInitial }) {
         >
           Cancel
         </button>
-        {isEdit ? (
+        {isEdit && canDeleteProduct ? (
           <button
             type="button"
             disabled={loading}

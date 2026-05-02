@@ -42,7 +42,7 @@ async function main() {
     },
   });
 
-  /** Demo tenant and a tenant_admin scoped to it.
+  /** Demo tenant and a tenant_super_admin scoped to it.
    *  `premiumThemesUnlocked` seeded as `false` so locked-template UI is
    *  testable locally by flipping `ALL_THEMES_FREE` off. Update block is
    *  intentionally empty so any manual unlock done via the admin UI is
@@ -82,13 +82,13 @@ async function main() {
       password: tenantHash,
       passwordEnc: tenantPasswordEnc,
       name: "Maslama Owner",
-      role: "tenant_admin",
+      role: "tenant_super_admin",
       tenantId: demoTenant.id,
     },
     update: {
       password: tenantHash,
       passwordEnc: tenantPasswordEnc,
-      role: "tenant_admin",
+      role: "tenant_super_admin",
       tenantId: demoTenant.id,
     },
   });
@@ -208,7 +208,7 @@ async function main() {
 
   console.log("Seed complete.");
   console.log(`  Super admin: ${superEmail}`);
-  console.log(`  Tenant admin: ${tenantEmail} (tenant: ${demoTenant.slug})`);
+  console.log(`  Tenant super admin: ${tenantEmail} (tenant: ${demoTenant.slug})`);
   console.log(`  Passwords: ADMIN_PASSWORD / TENANT_ADMIN_PASSWORD (default "changeme123")`);
 }
 

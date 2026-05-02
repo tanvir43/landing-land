@@ -23,7 +23,7 @@ export async function GET(_request: Request, context: Ctx) {
   }
 
   const users = await prisma.adminUser.findMany({
-    where: { tenantId: id, role: "tenant_admin" },
+    where: { tenantId: id, role: { in: ["tenant_admin", "tenant_super_admin"] } },
     orderBy: { createdAt: "desc" },
     select: { id: true, email: true, name: true, role: true, createdAt: true, updatedAt: true },
   });

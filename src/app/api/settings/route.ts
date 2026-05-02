@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
-import { requireAdmin } from "@/lib/api-helpers";
+import { requireSuperAdmin } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { serializeSettings } from "@/lib/serialize";
 import { getOrCreateSiteSettings } from "@/lib/settings";
@@ -12,7 +12,7 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
-  const { session, response } = await requireAdmin();
+  const { session, response } = await requireSuperAdmin();
   if (!session) return response;
 
   try {

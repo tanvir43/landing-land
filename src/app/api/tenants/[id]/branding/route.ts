@@ -15,7 +15,7 @@ export async function PATCH(request: Request, context: Ctx) {
 
   // Tenant admins may only edit their own tenant; super admins may edit any.
   const role = session.user.role;
-  if (role === "tenant_admin") {
+  if (role === "tenant_admin" || role === "tenant_super_admin") {
     const scope = resolveTenantScope(session);
     if (!scope.ok || scope.scope.mode !== "tenant" || scope.scope.tenantId !== id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });

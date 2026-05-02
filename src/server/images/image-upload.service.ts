@@ -49,7 +49,7 @@ async function resolveUploadScope(
     return { tenantId: null, landingPageId: null, productId: null };
   }
 
-  if (auth.role === "tenant_admin") {
+  if (auth.role === "tenant_admin" || auth.role === "tenant_super_admin") {
     if (!auth.tenantId) {
       throw new ImageHttpError("Tenant context required for this upload", 403);
     }

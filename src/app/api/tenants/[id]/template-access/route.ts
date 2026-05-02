@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requireSuperAdmin } from "@/lib/api-helpers";
+import { requireTenantTemplateAccessAdmin } from "@/lib/api-helpers";
 import { ALL_TEMPLATES } from "@/lib/landing-templates";
 import {
   extractTenantTemplateAccess,
@@ -24,10 +24,9 @@ function readSettingsObject(raw: unknown): Record<string, unknown> {
 }
 
 export async function GET(_request: Request, context: Ctx) {
-  const { session, response } = await requireSuperAdmin();
-  if (!session) return response;
-
   const { id } = await context.params;
+  const { session, response } = await requireTenantTemplateAccessAdmin(id);
+  if (!session) return response;
 
   const tenant = await prisma.tenant.findUnique({
     where: { id },
@@ -46,10 +45,9 @@ export async function GET(_request: Request, context: Ctx) {
 }
 
 export async function PATCH(request: Request, context: Ctx) {
-  const { session, response } = await requireSuperAdmin();
-  if (!session) return response;
-
   const { id } = await context.params;
+  const { session, response } = await requireTenantTemplateAccessAdmin(id);
+  if (!session) return response;
 
   let body: unknown;
   try {

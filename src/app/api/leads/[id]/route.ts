@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { LeadStatus, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requireTenantScopedAdmin } from "@/lib/api-helpers";
+import { requireTenantScopedAdmin, tenantMayDelete } from "@/lib/api-helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -63,8 +63,14 @@ export async function PATCH(request: Request, context: Ctx) {
 }
 
 export async function DELETE(_request: Request, context: Ctx) {
-  const { tenantId, response } = await requireTenantScopedAdmin();
+  const { tenantId, role, response } = await requireTenantScopedAdmin();
   if (!tenantId) return response!;
+  if (!tenantMayDelete(role)) {
+    return NextResponse.json(
+      { error: "Only the tenant super admin or platform admin can delete" },
+      { status: 403 },
+    );
+  }
 
   const { id } = await context.params;
 

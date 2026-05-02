@@ -18,11 +18,15 @@ export async function requireAdmin(): Promise<
 
 export type TenantScope =
   | { mode: "platform"; tenantId: null; role: "super_admin" }
-  | { mode: "tenant"; tenantId: string; role: "super_admin" | "tenant_admin" };
+  | {
+      mode: "tenant";
+      tenantId: string;
+      role: "super_admin" | "tenant_admin" | "tenant_super_admin";
+    };
 
 /**
  * Resolves the tenant scope for the current session.
- * - tenant_admin: forced to their own tenantId (403 if missing).
+ * - tenant_admin / tenant_super_admin: forced to their own tenantId (403 if missing).
  * - super_admin: honours the impersonation cookie; falls back to platform mode
  *   with no tenantId when no active tenant is selected.
  */
@@ -48,7 +52,7 @@ export function resolveTenantScope(
     };
   }
 
-  if (role === "tenant_admin") {
+  if (role === "tenant_admin" || role === "tenant_super_admin") {
     if (!userTenantId) {
       return {
         ok: false,
@@ -60,7 +64,11 @@ export function resolveTenantScope(
     }
     return {
       ok: true,
-      scope: { mode: "tenant", tenantId: userTenantId, role: "tenant_admin" },
+      scope: {
+        mode: "tenant",
+        tenantId: userTenantId,
+        role: role as "tenant_admin" | "tenant_super_admin",
+      },
     };
   }
 
@@ -74,7 +82,7 @@ type TenantScopedAdmin =
   | {
       session: Session;
       tenantId: string;
-      role: "super_admin" | "tenant_admin";
+      role: "super_admin" | "tenant_admin" | "tenant_super_admin";
       response: null;
     }
   | {
@@ -138,4 +146,33 @@ export async function requireSuperAdmin(): Promise<
     };
   }
   return { session, response: null };
+}
+
+/** True for roles that may perform destructive deletes on tenant-owned resources. */
+export function tenantMayDelete(role: string | undefined): boolean {
+  return role === "super_admin" || role === "tenant_super_admin";
+}
+
+/**
+ * GET/PATCH tenant template access: super_admin (any tenant) or tenant-bound
+ * admins for their own tenantId only.
+ */
+export async function requireTenantTemplateAccessAdmin(
+  tenantIdParam: string,
+): Promise<{ session: Session; response: null } | { session: null; response: Response }> {
+  const { session, response } = await requireAdmin();
+  if (!session) return { session: null, response: response! };
+  const role = (session.user?.role ?? "tenant_admin") as string;
+  if (role === "super_admin") return { session, response: null };
+  if (role === "tenant_admin" || role === "tenant_super_admin") {
+    const userTenantId = session.user?.tenantId ?? null;
+    if (!userTenantId || userTenantId !== tenantIdParam) {
+      return {
+        session: null,
+        response: Response.json({ error: "Forbidden" }, { status: 403 }),
+      };
+    }
+    return { session, response: null };
+  }
+  return { session: null, response: Response.json({ error: "Forbidden" }, { status: 403 }) };
 }

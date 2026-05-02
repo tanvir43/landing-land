@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { decimalToNumber, parseVariants } from "@/lib/types";
 import { getTenantScopeOrRedirect } from "@/lib/admin-scope";
+import { tenantMayDelete } from "@/lib/api-helpers";
 import { ProductForm } from "@/components/admin/ProductForm";
 
 type Props = { params: Promise<{ id: string }> };
@@ -14,7 +15,8 @@ export async function generateMetadata({ params }: Props) {
 }
 
 export default async function EditProductPage({ params }: Props) {
-  const { tenantId } = await getTenantScopeOrRedirect();
+  const { tenantId, role } = await getTenantScopeOrRedirect();
+  const canPurge = tenantMayDelete(role);
   const { id } = await params;
 
   const p = await prisma.product.findFirst({ where: { id, tenantId } });
@@ -43,7 +45,11 @@ export default async function EditProductPage({ params }: Props) {
       <h1 className="mt-4 text-2xl font-bold text-neutral-900">Edit product</h1>
       <p className="mt-1 text-neutral-600">{p.nameEn}</p>
       <div className="mt-8">
-        <ProductForm initial={initial} />
+        <ProductForm
+          initial={initial}
+          canDeleteProduct={canPurge}
+          canPurgeTenantImages={canPurge}
+        />
       </div>
     </div>
   );

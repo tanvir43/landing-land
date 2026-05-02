@@ -86,6 +86,7 @@ export function LandingPageEditor({
   products,
   settings,
   allowSwap = false,
+  canPurgeTenantImages = true,
 }: {
   initial: LandingPageEditorInitial;
   products: LandingProduct[];
@@ -100,6 +101,8 @@ export function LandingPageEditor({
    * component reusable.
    */
   allowSwap?: boolean;
+  /** When false, hero image removals and upload replacements skip Cloudinary DELETE. */
+  canPurgeTenantImages?: boolean;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<"settings" | "blocks">("settings");
@@ -930,6 +933,7 @@ export function LandingPageEditor({
                       <BlockFields
                         block={block}
                         landingPageId={initial.id}
+                        canPurgeTenantImages={canPurgeTenantImages}
                         onChange={(next) => patchBlock(block.id, next)}
                       />
                     </div>
@@ -1126,20 +1130,22 @@ function HeroEditorFields({
   block,
   onChange,
   landingPageId,
+  canPurgeTenantImages,
 }: {
   block: Extract<LandingBlock, { type: "hero" }>;
   onChange: (next: Partial<LandingBlock>) => void;
   landingPageId: string;
+  canPurgeTenantImages: boolean;
 }) {
   async function removeBanner() {
-    if (block.bannerTenantImageId) {
+    if (block.bannerTenantImageId && canPurgeTenantImages) {
       await deleteTenantImageClient(block.bannerTenantImageId);
     }
     onChange({ bannerUrl: undefined, bannerTenantImageId: undefined });
   }
 
   async function removeImageSection() {
-    if (block.imageSectionTenantImageId) {
+    if (block.imageSectionTenantImageId && canPurgeTenantImages) {
       await deleteTenantImageClient(block.imageSectionTenantImageId);
     }
     onChange({ imageSectionUrl: undefined, imageSectionTenantImageId: undefined });
@@ -1194,6 +1200,7 @@ function HeroEditorFields({
           landingPageId={landingPageId}
           previousImageId={block.bannerTenantImageId}
           previewUrl={block.bannerUrl}
+          deletePreviousAfterReplace={canPurgeTenantImages}
           onUploaded={(r) =>
             onChange({
               bannerUrl: r.url,
@@ -1267,6 +1274,7 @@ function HeroEditorFields({
               landingPageId={landingPageId}
               previousImageId={block.imageSectionTenantImageId}
               previewUrl={block.imageSectionUrl}
+              deletePreviousAfterReplace={canPurgeTenantImages}
               onUploaded={(r) =>
                 onChange({
                   imageSectionUrl: r.url,
@@ -1339,10 +1347,12 @@ function BlockFields({
   block,
   onChange,
   landingPageId,
+  canPurgeTenantImages,
 }: {
   block: LandingBlock;
   onChange: (next: Partial<LandingBlock>) => void;
   landingPageId: string;
+  canPurgeTenantImages: boolean;
 }) {
   switch (block.type) {
     case "hero":
@@ -1351,6 +1361,7 @@ function BlockFields({
           block={block}
           onChange={onChange}
           landingPageId={landingPageId}
+          canPurgeTenantImages={canPurgeTenantImages}
         />
       );
     case "feature-grid":
@@ -1395,6 +1406,7 @@ function BlockFields({
             landingPageId={landingPageId}
             previousImageId={block.imageTenantImageId}
             previewUrl={block.imageUrl}
+            deletePreviousAfterReplace={canPurgeTenantImages}
             onUploaded={(r) =>
               onChange({
                 imageUrl: r.url,

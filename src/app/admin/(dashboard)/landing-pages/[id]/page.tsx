@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getTenantScopeOrRedirect } from "@/lib/admin-scope";
+import { tenantMayDelete } from "@/lib/api-helpers";
 import { serializeProduct, serializeSettings } from "@/lib/serialize";
 import { getOrCreateSiteSettings } from "@/lib/settings";
 import { LandingPageEditor } from "@/components/admin/LandingPageEditor";
@@ -13,7 +14,8 @@ export const metadata = {
 };
 
 export default async function EditLandingPagePage({ params }: Props) {
-  const { tenantId } = await getTenantScopeOrRedirect();
+  const { tenantId, role } = await getTenantScopeOrRedirect();
+  const canPurgeTenantImages = tenantMayDelete(role);
   const { id } = await params;
 
   const page = await prisma.landingPage.findFirst({
@@ -82,6 +84,7 @@ export default async function EditLandingPagePage({ params }: Props) {
         }}
         products={productsJson}
         settings={settings}
+        canPurgeTenantImages={canPurgeTenantImages}
       />
     </div>
   );

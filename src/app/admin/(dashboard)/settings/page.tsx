@@ -17,36 +17,39 @@ function parseBranding(v: unknown): Branding {
 }
 
 export default async function AdminSettingsPage() {
-  const { tenantId } = await getTenantScopeOrRedirect();
+  const { tenantId, role } = await getTenantScopeOrRedirect();
+  const canEditGlobalLandingDefaults = role === "super_admin";
 
   const [s, tenant] = await Promise.all([
-    getOrCreateSiteSettings(),
+    canEditGlobalLandingDefaults ? getOrCreateSiteSettings() : Promise.resolve(null),
     prisma.tenant.findUnique({
       where: { id: tenantId },
       select: { id: true, name: true, slug: true, branding: true },
     }),
   ]);
 
-  const initial = {
-    heroTitle: s.heroTitle,
-    heroSubtitle: s.heroSubtitle,
-    heroCtaText: s.heroCtaText,
-    heroBannerUrl: s.heroBannerUrl,
-    whatsappNumber: s.whatsappNumber,
-    phoneNumber: s.phoneNumber,
-    deliveryChargeDefault: decimalToNumber(s.deliveryChargeDefault),
-    trustBadge1: s.trustBadge1,
-    trustBadge2: s.trustBadge2,
-    trustBadge3: s.trustBadge3,
-    footerNote: s.footerNote,
-    footerCompanyName: s.footerCompanyName,
-    footerAddress: s.footerAddress,
-    footerContactHeading: s.footerContactHeading,
-    footerStoreLabel: s.footerStoreLabel,
-    footerStoreUrl: s.footerStoreUrl,
-    footerStoreLinkText: s.footerStoreLinkText,
-    footerCopyrightLine: s.footerCopyrightLine,
-  };
+  const initial = s
+    ? {
+        heroTitle: s.heroTitle,
+        heroSubtitle: s.heroSubtitle,
+        heroCtaText: s.heroCtaText,
+        heroBannerUrl: s.heroBannerUrl,
+        whatsappNumber: s.whatsappNumber,
+        phoneNumber: s.phoneNumber,
+        deliveryChargeDefault: decimalToNumber(s.deliveryChargeDefault),
+        trustBadge1: s.trustBadge1,
+        trustBadge2: s.trustBadge2,
+        trustBadge3: s.trustBadge3,
+        footerNote: s.footerNote,
+        footerCompanyName: s.footerCompanyName,
+        footerAddress: s.footerAddress,
+        footerContactHeading: s.footerContactHeading,
+        footerStoreLabel: s.footerStoreLabel,
+        footerStoreUrl: s.footerStoreUrl,
+        footerStoreLinkText: s.footerStoreLinkText,
+        footerCopyrightLine: s.footerCopyrightLine,
+      }
+    : null;
 
   const branding = tenant ? parseBranding(tenant.branding) : {};
 
@@ -74,13 +77,24 @@ export default async function AdminSettingsPage() {
       ) : null}
 
       <section>
-        <h2 className="text-2xl font-bold text-neutral-900">Landing page settings</h2>
-        <p className="mt-1 text-neutral-600">
-          Hero content, contact numbers, delivery charge, and trust badges shown on the public page.
-        </p>
-        <div className="mt-8">
-          <SettingsForm initial={initial} />
-        </div>
+        <h2 className="text-2xl font-bold text-neutral-900">Landing page defaults</h2>
+        {canEditGlobalLandingDefaults ? (
+          <>
+            <p className="mt-1 text-neutral-600">
+              Platform-wide hero, contact numbers, delivery charge, and trust badges used as
+              defaults on public pages (super admin only).
+            </p>
+            <div className="mt-8">
+              {initial ? <SettingsForm initial={initial} /> : null}
+            </div>
+          </>
+        ) : (
+          <p className="mt-2 text-sm text-neutral-600">
+            Global landing defaults are managed by Sniporder. Use{" "}
+            <span className="font-medium text-neutral-800">Tenant branding</span> above and
+            per-landing content in the landing page editor for your workspace.
+          </p>
+        )}
       </section>
     </div>
   );

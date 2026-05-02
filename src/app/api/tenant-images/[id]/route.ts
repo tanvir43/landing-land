@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 
+import { tenantMayDelete } from "@/lib/api-helpers";
 import { deleteTenantImageById } from "@/server/images/image-delete.service";
 import { ImageHttpError } from "@/server/images/image-http-error";
 
@@ -34,6 +35,13 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
   const role = (token.role as string) ?? "tenant_admin";
   const tenantId = (token.tenantId as string | null | undefined) ?? null;
+
+  if (!tenantMayDelete(role)) {
+    return NextResponse.json(
+      { error: "Only the tenant super admin or platform admin can delete images" },
+      { status: 403 },
+    );
+  }
 
   try {
     await deleteTenantImageById(id, { tenantId, role });

@@ -4,7 +4,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import toast from "react-hot-toast";
 
-export function DeleteLeadButton({ leadId }: { leadId: string }) {
+export function DeleteLeadButton({
+  leadId,
+  allowDelete = true,
+}: {
+  leadId: string;
+  /** When false, destructive delete is hidden (tenant staff). */
+  allowDelete?: boolean;
+}) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
@@ -21,6 +28,14 @@ export function DeleteLeadButton({ leadId }: { leadId: string }) {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (!allowDelete) {
+    return (
+      <span className="text-xs text-neutral-400" title="Only the tenant super admin can delete leads">
+        —
+      </span>
+    );
   }
 
   return (
