@@ -16,14 +16,15 @@ export async function loadTemplateGateContext(
     }),
     prisma.tenant.findUnique({
       where: { id: tenantId },
-      select: { premiumThemesUnlocked: true, settings: true },
+      select: { premiumThemesUnlocked: true, settings: true, plan: true },
     }),
   ]);
   if (!tenant) return null;
   const platformOverrides = parseTemplateAccessOverrides(site?.templateAccessPlan);
   const tenantOverrides = extractTenantTemplateAccess(tenant.settings);
+  const tenantPlan = typeof tenant.plan === "string" && tenant.plan.trim() ? tenant.plan.trim() : "free";
   return {
-    gate: { platformOverrides, tenantOverrides },
+    gate: { tenantPlan, platformOverrides, tenantOverrides },
     tenant: { premiumThemesUnlocked: tenant.premiumThemesUnlocked === true },
   };
 }

@@ -4,7 +4,7 @@ import {
   type PremiumUnlockableTenant,
   type TemplateGateContext,
 } from "./access";
-import { resolveEffectiveTemplateTier } from "@/lib/template-access-plan";
+import { resolveTemplateAccess } from "@/lib/template-access-plan";
 import bdFoodEmerald from "./catalog/bd-food-emerald";
 import beautyBlush from "./catalog/beauty-blush";
 import beautyGlowPearl from "./catalog/beauty-glow-pearl";
@@ -88,29 +88,33 @@ export function getTemplatesByTier(tier: LandingTemplateTier): LandingTemplate[]
 /**
  * Produce the public summary list for a tenant (used by
  * `GET /api/landing-templates`). Attaches the `locked` flag per template
- * based on the tenant's unlock state.
+ * based on the tenant's unlock state. Templates marked `hidden` for this
+ * tenant are omitted entirely.
  */
 export function getCatalogForTenant(
   tenant: PremiumUnlockableTenant | null | undefined,
   gate?: TemplateGateContext | null,
 ): LandingTemplateSummary[] {
-  return ALL_TEMPLATES.map((t) => {
-    const effectiveTier = gate
-      ? resolveEffectiveTemplateTier(t, gate.tenantOverrides, gate.platformOverrides)
-      : t.tier;
-    return {
+  const list: LandingTemplateSummary[] = [];
+  for (const t of ALL_TEMPLATES) {
+    const resolved = gate
+      ? resolveTemplateAccess(t, gate.tenantPlan, gate.tenantOverrides, gate.platformOverrides)
+      : { hidden: false as const, effectiveTier: t.tier };
+    if (resolved.hidden) continue;
+    list.push({
       id: t.id,
       name: t.name,
       description: t.description,
       tier: t.tier,
-      effectiveTier,
+      effectiveTier: resolved.effectiveTier,
       category: t.category,
       previewImage: t.previewImage,
       locked: !canUseTemplate(tenant, t, gate),
       defaultLocale: t.defaultLocale,
       theme: t.theme,
-    };
-  });
+    });
+  }
+  return list;
 }
 
 /** Cheap unique-id generator used when copying a template's blocks. */

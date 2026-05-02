@@ -244,8 +244,9 @@ export function TenantsManager({ tenants }: { tenants: TenantRow[] }) {
                             <Link
                               href={`/admin/tenants/${t.id}/template-access`}
                               className="inline-flex rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
+                              title="Hide or unlock themes for this tenant only"
                             >
-                              Template plan
+                              Themes (this tenant)
                             </Link>
                           </div>
                         </td>

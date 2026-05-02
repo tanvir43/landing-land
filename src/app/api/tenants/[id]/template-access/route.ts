@@ -62,7 +62,7 @@ export async function PATCH(request: Request, context: Ctx) {
       : body;
 
   const parsed = parseTemplateAccessOverrides(raw);
-  const validated = validateTemplateAccessOverrides(parsed, TEMPLATE_IDS);
+  const validated = validateTemplateAccessOverrides(parsed, TEMPLATE_IDS, { allowPlans: false });
   if (!validated.ok) {
     return NextResponse.json({ error: validated.error }, { status: 400 });
   }

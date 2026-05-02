@@ -114,10 +114,10 @@ export async function POST(request: Request) {
         ctx.gate,
       );
       if (!check.ok) {
-        if (check.code === "TEMPLATE_NOT_FOUND") {
+        if (check.code === "TEMPLATE_NOT_FOUND" || check.code === "THEME_HIDDEN") {
           return NextResponse.json(
             { error: "Template not found", code: "TEMPLATE_NOT_FOUND" },
-            { status: 400 },
+            { status: 404 },
           );
         }
         return NextResponse.json(

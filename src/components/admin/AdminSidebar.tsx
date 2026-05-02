@@ -30,10 +30,10 @@ const corePart1 = [
   { href: "/admin/landing-pages", label: "Landing pages", icon: Megaphone },
 ];
 
-/** Per-tenant landing template tier overrides (not the platform-wide plan). */
+/** Per-tenant theme visibility / tiers only — does not change other tenants. */
 const templateOverridesLink = {
   href: "/admin/template-access",
-  label: "Template overrides",
+  label: "Tenant theme access",
   icon: Layers,
 };
 

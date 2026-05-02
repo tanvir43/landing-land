@@ -187,7 +187,7 @@ model SiteSettings {
   footerStoreLinkText   String   @default("maslama.shop")
   /// If set, replaces the default “© {year} {company}. All rights reserved.”
   footerCopyrightLine   String?  @db.Text
-  /// JSON: `{ "categories"?: { [LandingTemplateCategory]: "catalog"|"force_free"|"force_premium" }, "templates"?: { [templateId]: ... } }` — super-admin tier overrides.
+  /// JSON: `{ categories?, templates?, plans?: { [tenantPlan]: { categories?, templates? } } }` — modes: catalog | force_free | force_premium | hidden.
   templateAccessPlan    Json     @default("{}")
   updatedAt             DateTime @updatedAt
 }

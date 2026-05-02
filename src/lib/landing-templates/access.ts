@@ -1,7 +1,7 @@
 import { ALL_THEMES_FREE } from "@/lib/flags";
 import type { LandingTemplate } from "./types";
 import {
-  resolveEffectiveTemplateTier,
+  resolveTemplateAccess,
   type TemplateAccessOverrides,
 } from "@/lib/template-access-plan";
 
@@ -12,6 +12,8 @@ export type PremiumUnlockableTenant = {
 
 /** Optional overrides from `SiteSettings.templateAccessPlan` + `Tenant.settings.templateAccess`. */
 export type TemplateGateContext = {
+  /** Matches `Tenant.plan` for resolving `platformOverrides.plans[plan]`. */
+  tenantPlan: string;
   platformOverrides: TemplateAccessOverrides;
   tenantOverrides: TemplateAccessOverrides;
 };
@@ -44,16 +46,23 @@ export function canUseTemplate(
   template: LandingTemplate,
   gate?: TemplateGateContext | null,
 ): boolean {
-  const effective = gate
-    ? resolveEffectiveTemplateTier(template, gate.tenantOverrides, gate.platformOverrides)
-    : template.tier;
-  return canUseEffectiveTier(tenant, effective);
+  if (!gate) {
+    return canUseEffectiveTier(tenant, template.tier);
+  }
+  const resolved = resolveTemplateAccess(
+    template,
+    gate.tenantPlan,
+    gate.tenantOverrides,
+    gate.platformOverrides,
+  );
+  if (resolved.hidden) return false;
+  return canUseEffectiveTier(tenant, resolved.effectiveTier);
 }
 
 /** Discriminated result for server-side checks — lets the API route map to HTTP codes. */
 export type AssertTemplateResult =
   | { ok: true; template: LandingTemplate; effectiveTier: "free" | "premium" }
-  | { ok: false; code: "TEMPLATE_NOT_FOUND" | "THEME_LOCKED" };
+  | { ok: false; code: "TEMPLATE_NOT_FOUND" | "THEME_LOCKED" | "THEME_HIDDEN" };
 
 /**
  * Server-side guard: pass the resolved catalog template (or `undefined` if id unknown).
@@ -64,9 +73,17 @@ export function assertCanUseTemplate(
   gate?: TemplateGateContext | null,
 ): AssertTemplateResult {
   if (!template) return { ok: false, code: "TEMPLATE_NOT_FOUND" };
-  const effectiveTier = gate
-    ? resolveEffectiveTemplateTier(template, gate.tenantOverrides, gate.platformOverrides)
-    : template.tier;
-  if (!canUseEffectiveTier(tenant, effectiveTier)) return { ok: false, code: "THEME_LOCKED" };
-  return { ok: true, template, effectiveTier };
+  if (!gate) {
+    if (!canUseEffectiveTier(tenant, template.tier)) return { ok: false, code: "THEME_LOCKED" };
+    return { ok: true, template, effectiveTier: template.tier };
+  }
+  const resolved = resolveTemplateAccess(
+    template,
+    gate.tenantPlan,
+    gate.tenantOverrides,
+    gate.platformOverrides,
+  );
+  if (resolved.hidden) return { ok: false, code: "THEME_HIDDEN" };
+  if (!canUseEffectiveTier(tenant, resolved.effectiveTier)) return { ok: false, code: "THEME_LOCKED" };
+  return { ok: true, template, effectiveTier: resolved.effectiveTier };
 }
