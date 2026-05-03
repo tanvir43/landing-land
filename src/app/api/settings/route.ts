@@ -5,6 +5,55 @@ import { requireSuperAdmin } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { serializeSettings } from "@/lib/serialize";
 import { getOrCreateSiteSettings } from "@/lib/settings";
+import type { Prisma } from "@/generated/prisma/client";
+
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+async function validateShowcaseSelection(
+  tenantSlug: string,
+  landingSlug: string,
+): Promise<string | null> {
+  if (!SLUG_RE.test(tenantSlug)) {
+    return "Tenant slug must be lowercase letters, numbers, and hyphens only.";
+  }
+  if (!SLUG_RE.test(landingSlug)) {
+    return "Landing slug must be lowercase letters, numbers, and hyphens only.";
+  }
+  const tenant = await prisma.tenant.findUnique({ where: { slug: tenantSlug } });
+  if (!tenant) {
+    return `Tenant "${tenantSlug}" was not found.`;
+  }
+  const page = await prisma.landingPage.findFirst({
+    where: { tenantId: tenant.id, slug: landingSlug, isPublished: true },
+  });
+  if (!page) {
+    return `No published landing at /landing/${landingSlug} for that tenant. Publish a page or pick another slug.`;
+  }
+  return null;
+}
+
+function normalizeShowcaseMarketing(body: unknown): Prisma.InputJsonValue {
+  if (body == null || typeof body !== "object" || Array.isArray(body)) {
+    return {};
+  }
+  const src = body as Record<string, unknown>;
+  const out: Record<string, string> = {};
+  const keys = [
+    "sectionEyebrow",
+    "headline",
+    "body",
+    "heroExampleLinkText",
+    "visitStorefrontCta",
+    "cardEyebrow",
+    "cardTitle",
+    "cardSubtitle",
+  ] as const;
+  for (const k of keys) {
+    const v = src[k];
+    if (typeof v === "string" && v.trim() !== "") out[k] = v.trim();
+  }
+  return out;
+}
 
 export async function GET() {
   const settings = await getOrCreateSiteSettings();
@@ -17,6 +66,34 @@ export async function PUT(request: Request) {
 
   try {
     const body = await request.json();
+
+    const isShowcaseUpdate =
+      body.showcaseTenantSlug !== undefined ||
+      body.showcaseLandingSlug !== undefined ||
+      body.showcaseMarketing !== undefined;
+
+    if (isShowcaseUpdate) {
+      const current = await getOrCreateSiteSettings();
+      const nextTenant = (
+        body.showcaseTenantSlug !== undefined
+          ? String(body.showcaseTenantSlug)
+          : current.showcaseTenantSlug
+      )
+        .trim()
+        .toLowerCase();
+      const nextLanding = (
+        body.showcaseLandingSlug !== undefined
+          ? String(body.showcaseLandingSlug)
+          : current.showcaseLandingSlug
+      )
+        .trim()
+        .toLowerCase();
+      const vErr = await validateShowcaseSelection(nextTenant, nextLanding);
+      if (vErr) {
+        return NextResponse.json({ error: vErr }, { status: 400 });
+      }
+    }
+
     const settings = await prisma.siteSettings.upsert({
       where: { id: "site" },
       create: {
@@ -83,6 +160,15 @@ export async function PUT(request: Request) {
             body.footerCopyrightLine && String(body.footerCopyrightLine).trim() !== ""
               ? String(body.footerCopyrightLine)
               : null,
+        }),
+        ...(body.showcaseTenantSlug !== undefined && {
+          showcaseTenantSlug: String(body.showcaseTenantSlug).trim().toLowerCase() || "maslama",
+        }),
+        ...(body.showcaseLandingSlug !== undefined && {
+          showcaseLandingSlug: String(body.showcaseLandingSlug).trim().toLowerCase() || "chocolategur",
+        }),
+        ...(body.showcaseMarketing !== undefined && {
+          showcaseMarketing: normalizeShowcaseMarketing(body.showcaseMarketing),
         }),
       },
     });

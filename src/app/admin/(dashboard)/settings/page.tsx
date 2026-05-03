@@ -2,8 +2,10 @@ import { getOrCreateSiteSettings } from "@/lib/settings";
 import { decimalToNumber } from "@/lib/types";
 import { prisma } from "@/lib/prisma";
 import { getTenantScopeOrRedirect } from "@/lib/admin-scope";
+import { parseShowcaseMarketing } from "@/lib/showcase-featured";
 import { SettingsForm } from "@/components/admin/SettingsForm";
 import { TenantBrandingForm } from "@/components/admin/TenantBrandingForm";
+import { ShowcaseFeaturedStorefrontForm } from "@/components/admin/ShowcaseFeaturedStorefrontForm";
 
 export const metadata = {
   title: "Settings | Sniporder Admin",
@@ -96,6 +98,24 @@ export default async function AdminSettingsPage() {
           </p>
         )}
       </section>
+
+      {canEditGlobalLandingDefaults && s ? (
+        <section>
+          <h2 className="text-2xl font-bold text-neutral-900">Public homepage — featured storefront</h2>
+          <p className="mt-1 max-w-2xl text-neutral-600">
+            Controls the tenant demo linked from the Sniporder marketing site (<code className="rounded bg-neutral-100 px-1">/</code>
+            and <code className="rounded bg-neutral-100 px-1">/v0-landing</code>). Pick a published landing to showcase its template
+            and theme.
+          </p>
+          <div className="mt-8">
+            <ShowcaseFeaturedStorefrontForm
+              initialTenantSlug={s.showcaseTenantSlug}
+              initialLandingSlug={s.showcaseLandingSlug}
+              initialMarketing={parseShowcaseMarketing(s.showcaseMarketing)}
+            />
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

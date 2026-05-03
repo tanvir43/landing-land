@@ -189,6 +189,12 @@ model SiteSettings {
   footerCopyrightLine   String?  @db.Text
   /// JSON: `{ categories?, templates?, plans?: { [tenantPlan]: { categories?, templates? } } }` — modes: catalog | force_free | force_premium | hidden.
   templateAccessPlan    Json     @default("{}")
+  /// Public Sniporder homepage (`/`) featured storefront: tenant slug for `?tenant=`.
+  showcaseTenantSlug    String   @default("maslama")
+  /// Published landing page slug under that tenant (`/landing/{slug}`).
+  showcaseLandingSlug   String   @default("chocolategur")
+  /// Optional copy overrides: sectionEyebrow, headline, body, heroExampleLinkText, visitStorefrontCta, cardEyebrow, cardTitle, cardSubtitle.
+  showcaseMarketing     Json     @default("{}")
   updatedAt             DateTime @updatedAt
 }
 

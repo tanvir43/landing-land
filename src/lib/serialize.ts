@@ -81,6 +81,9 @@ export function serializeSettings(s: SiteSettings) {
     footerStoreUrl: s.footerStoreUrl,
     footerStoreLinkText: s.footerStoreLinkText,
     footerCopyrightLine: s.footerCopyrightLine,
+    showcaseTenantSlug: s.showcaseTenantSlug,
+    showcaseLandingSlug: s.showcaseLandingSlug,
+    showcaseMarketing: s.showcaseMarketing,
     updatedAt: s.updatedAt.toISOString(),
   };
 }

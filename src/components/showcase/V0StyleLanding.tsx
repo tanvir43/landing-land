@@ -9,6 +9,8 @@ import {
   Zap,
 } from "lucide-react";
 
+import type { ShowcaseFeaturedPublicConfig } from "@/lib/showcase-featured";
+
 const bento = [
   {
     icon: LayoutGrid,
@@ -42,7 +44,7 @@ const bento = [
   },
 ];
 
-export function V0StyleLanding() {
+export function V0StyleLanding({ featured }: { featured: ShowcaseFeaturedPublicConfig }) {
   const year = new Date().getFullYear();
 
   return (
@@ -121,7 +123,7 @@ export function V0StyleLanding() {
               <ArrowRight className="h-4 w-4" />
             </a>
             <Link
-              href="/landing/chocolategur?tenant=maslama&from=sniporder"
+              href={featured.exampleHref}
               className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-5 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/[0.08]"
             >
               Live tenant demo

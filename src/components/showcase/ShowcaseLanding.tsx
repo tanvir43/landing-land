@@ -9,6 +9,8 @@ import {
   CheckCircle2,
 } from "lucide-react";
 
+import type { ShowcaseFeaturedPublicConfig } from "@/lib/showcase-featured";
+
 const features = [
   {
     icon: LayoutTemplate,
@@ -32,8 +34,9 @@ const features = [
   },
 ];
 
-export function ShowcaseLanding() {
+export function ShowcaseLanding({ featured }: { featured: ShowcaseFeaturedPublicConfig }) {
   const year = new Date().getFullYear();
+  const exampleHref = featured.exampleHref;
 
   return (
     <div className="min-h-screen bg-[#fafdf9] text-neutral-900">
@@ -80,8 +83,7 @@ export function ShowcaseLanding() {
           </h1>
           <p className="mt-6 max-w-2xl text-lg text-emerald-50/95 [text-shadow:0_1px_18px_rgba(0,0,0,0.45)]">
             Sniporder is the commerce platform behind multi-brand merchants — spin up a tenant,
-            design a product landing, and start taking cash-on-delivery orders on WhatsApp in
-            minutes.
+            design a product landing, and start taking product orders in minutes.
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
             <a
@@ -92,10 +94,10 @@ export function ShowcaseLanding() {
               <ArrowRight className="h-4 w-4" />
             </a>
             <Link
-              href="/landing/chocolategur?tenant=maslama&from=sniporder"
+              href={exampleHref}
               className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20"
             >
-              See a live example
+              {featured.heroExampleLinkText}
             </Link>
           </div>
           <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-emerald-100/90">
@@ -146,22 +148,18 @@ export function ShowcaseLanding() {
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-20 lg:grid-cols-2">
           <div>
             <p className="text-sm font-semibold uppercase tracking-widest text-emerald-700">
-              A tenant already running on Sniporder
+              {featured.sectionEyebrow}
             </p>
             <h2 className="mt-3 text-3xl font-bold text-emerald-950 sm:text-4xl">
-              Meet Maslama — a live storefront powered by Sniporder
+              {featured.headline}
             </h2>
-            <p className="mt-4 text-neutral-600">
-              Maslama sells premium organic food in Bangladesh. The entire storefront — Bengali
-              hero, product grid, cash-on-delivery checkout, WhatsApp handoff — runs on a single
-              Sniporder tenant. You can preview it right now.
-            </p>
+            <p className="mt-4 text-neutral-600">{featured.body}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
-                href="/landing/chocolategur?tenant=maslama&from=sniporder"
+                href={exampleHref}
                 className="inline-flex items-center gap-2 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-emerald-900"
               >
-                Visit the Maslama storefront
+                {featured.visitStorefrontCta}
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
@@ -176,9 +174,11 @@ export function ShowcaseLanding() {
           <div className="relative">
             <div className="absolute -inset-4 -z-10 rounded-3xl bg-gradient-to-br from-emerald-100 to-amber-100 blur-xl" />
             <div className="rounded-2xl border border-emerald-900/10 bg-gradient-to-br from-emerald-950 to-emerald-800 p-8 text-emerald-50 shadow-xl">
-              <p className="text-xs uppercase tracking-widest text-amber-200/90">Sniporder tenant</p>
-              <p className="mt-3 text-2xl font-bold text-white">Maslama</p>
-              <p className="mt-1 text-sm text-emerald-100/90">Premium food, trusted quality</p>
+              <p className="text-xs uppercase tracking-widest text-amber-200/90">
+                {featured.cardEyebrow}
+              </p>
+              <p className="mt-3 text-2xl font-bold text-white">{featured.cardTitle}</p>
+              <p className="mt-1 text-sm text-emerald-100/90">{featured.cardSubtitle}</p>
               <dl className="mt-6 grid grid-cols-3 gap-4 text-center">
                 {[
                   { k: "Storefront", v: "Live" },
