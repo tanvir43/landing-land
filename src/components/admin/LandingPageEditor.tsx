@@ -9,6 +9,8 @@ import {
   ALLOWED_TYPES,
   type HeroLayoutMode,
   type HeroOverlayStrength,
+  type LandingImageObjectFit,
+  type LandingImageObjectPosition,
   type LandingBlock,
   type LandingBlockType,
   type SectionNavItem,
@@ -302,7 +304,9 @@ export function LandingPageEditor({
   // When selection originates from the preview, flip to the Blocks tab
   // first if needed, then align the matching card beside the preview
   // section on the next paint (once the card is mounted).
+  // Bespoke step funnels have no Blocks tab — skip tab switching.
   useEffect(() => {
+    if (fullBleedPreview) return;
     if (!selection.id || selection.source !== "right") return;
     if (tab !== "blocks") {
       setTab("blocks");
@@ -310,7 +314,13 @@ export function LandingPageEditor({
     }
     const id = selection.id;
     requestAnimationFrame(() => alignCounterpart(id, "right"));
-  }, [selection.id, selection.source, tab, alignCounterpart]);
+  }, [fullBleedPreview, selection.id, selection.source, tab, alignCounterpart]);
+
+  useEffect(() => {
+    if (fullBleedPreview && tab === "blocks") {
+      setTab("settings");
+    }
+  }, [fullBleedPreview, tab]);
 
   // Only pages cloned from a template have a counterpart blockset to swap
   // to. Standalone or legacy pages keep the switch hidden rather than
@@ -520,28 +530,30 @@ export function LandingPageEditor({
           </div>
         </div>
 
-        <div className="flex gap-2 border-b border-neutral-200">
-          {(["settings", "blocks"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setTab(t)}
-              className={`border-b-2 px-4 py-2 text-sm font-medium capitalize ${
-                tab === t
-                  ? "border-emerald-700 text-emerald-900"
-                  : "border-transparent text-neutral-500 hover:text-neutral-800"
-              }`}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
+        {fullBleedPreview ? null : (
+          <div className="flex gap-2 border-b border-neutral-200">
+            {(["settings", "blocks"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTab(t)}
+                className={`border-b-2 px-4 py-2 text-sm font-medium capitalize ${
+                  tab === t
+                    ? "border-emerald-700 text-emerald-900"
+                    : "border-transparent text-neutral-500 hover:text-neutral-800"
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div
           ref={blocksScrollRef}
           className="mt-4 min-h-0 flex-1 space-y-6 overflow-y-auto pb-8"
         >
-          {tab === "settings" ? (
+          {fullBleedPreview || tab === "settings" ? (
             <div className="max-w-2xl space-y-4">
               <div>
                 <label className="mb-1 block text-sm font-medium">Title</label>
@@ -1028,7 +1040,7 @@ export function LandingPageEditor({
               funnelEditorSection={
                 (initial.templateId === "bd-taal-patali-funnel" ||
                   initial.templateId === "bd-maslamas-loitta-shop-funnel") &&
-                tab === "settings"
+                (fullBleedPreview || tab === "settings")
                   ? funnelSectionFocus
                   : null
               }
@@ -1131,6 +1143,57 @@ function TranslateConfirmModal({
   );
 }
 
+
+function LandingImageDisplayPickers({
+  fit,
+  position,
+  onFit,
+  onPosition,
+  disabled,
+}: {
+  fit?: LandingImageObjectFit;
+  position?: LandingImageObjectPosition;
+  onFit: (next: LandingImageObjectFit | undefined) => void;
+  onPosition: (next: LandingImageObjectPosition | undefined) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className={disabled ? "pointer-events-none space-y-2 opacity-50" : "space-y-2"}>
+      <div>
+        <span className="mb-1 block text-xs font-medium text-neutral-600">Photo in frame</span>
+        <select
+          className="w-full rounded border border-neutral-300 px-2 py-1.5 text-sm"
+          value={fit ?? "cover"}
+          onChange={(e) => {
+            const v = e.target.value as LandingImageObjectFit;
+            onFit(v === "cover" ? undefined : v);
+          }}
+        >
+          <option value="cover">Fill frame (may crop)</option>
+          <option value="contain">Show full image (may letterbox)</option>
+        </select>
+      </div>
+      <div>
+        <span className="mb-1 block text-xs font-medium text-neutral-600">Focal point</span>
+        <select
+          className="w-full rounded border border-neutral-300 px-2 py-1.5 text-sm"
+          value={position ?? "center"}
+          onChange={(e) => {
+            const v = e.target.value as LandingImageObjectPosition;
+            onPosition(v === "center" ? undefined : v);
+          }}
+        >
+          <option value="center">Center</option>
+          <option value="top">Top</option>
+          <option value="bottom">Bottom</option>
+          <option value="left">Left</option>
+          <option value="right">Right</option>
+        </select>
+      </div>
+    </div>
+  );
+}
+
 function HeroEditorFields({
   block,
   onChange,
@@ -1146,14 +1209,24 @@ function HeroEditorFields({
     if (block.bannerTenantImageId && canPurgeTenantImages) {
       await deleteTenantImageClient(block.bannerTenantImageId);
     }
-    onChange({ bannerUrl: undefined, bannerTenantImageId: undefined });
+    onChange({
+      bannerUrl: undefined,
+      bannerTenantImageId: undefined,
+      bannerObjectFit: undefined,
+      bannerObjectPosition: undefined,
+    });
   }
 
   async function removeImageSection() {
     if (block.imageSectionTenantImageId && canPurgeTenantImages) {
       await deleteTenantImageClient(block.imageSectionTenantImageId);
     }
-    onChange({ imageSectionUrl: undefined, imageSectionTenantImageId: undefined });
+    onChange({
+      imageSectionUrl: undefined,
+      imageSectionTenantImageId: undefined,
+      imageSectionObjectFit: undefined,
+      imageSectionObjectPosition: undefined,
+    });
   }
 
   return (
@@ -1234,6 +1307,16 @@ function HeroEditorFields({
             Remove banner
           </button>
         ) : null}
+        {block.bannerUrl ? (
+          <div className="mt-3 rounded border border-neutral-200 bg-white p-3">
+            <LandingImageDisplayPickers
+              fit={block.bannerObjectFit}
+              position={block.bannerObjectPosition}
+              onFit={(bannerObjectFit) => onChange({ bannerObjectFit })}
+              onPosition={(bannerObjectPosition) => onChange({ bannerObjectPosition })}
+            />
+          </div>
+        ) : null}
       </div>
 
       {(block.layout ?? "overlay") === "overlay" ? (
@@ -1308,6 +1391,16 @@ function HeroEditorFields({
               >
                 Remove image
               </button>
+            ) : null}
+            {block.imageSectionUrl ? (
+              <div className="rounded border border-neutral-200 bg-white p-3">
+                <LandingImageDisplayPickers
+                  fit={block.imageSectionObjectFit}
+                  position={block.imageSectionObjectPosition}
+                  onFit={(imageSectionObjectFit) => onChange({ imageSectionObjectFit })}
+                  onPosition={(imageSectionObjectPosition) => onChange({ imageSectionObjectPosition })}
+                />
+              </div>
             ) : null}
           </div>
         ) : null}
@@ -1439,6 +1532,16 @@ function BlockFields({
             <option value="left">Image left</option>
             <option value="right">Image right</option>
           </select>
+          {block.imageUrl ? (
+            <div className="rounded border border-neutral-200 bg-neutral-50 p-3">
+              <LandingImageDisplayPickers
+                fit={block.imageObjectFit}
+                position={block.imageObjectPosition}
+                onFit={(imageObjectFit) => onChange({ imageObjectFit })}
+                onPosition={(imageObjectPosition) => onChange({ imageObjectPosition })}
+              />
+            </div>
+          ) : null}
         </div>
       );
     case "bullet-list":

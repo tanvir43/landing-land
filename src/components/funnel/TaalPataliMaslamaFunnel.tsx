@@ -11,6 +11,7 @@ import type {
 import { testimonialIsScreenshot } from "@/lib/taal-patali-funnel-config";
 import type { TaalPataliFunnelSectionId } from "@/lib/taal-patali-funnel-sections";
 import { isLikelyDirectVideoUrl, youtubeEmbedUrlFromInput } from "@/lib/taal-patali-funnel-config";
+import { landingImageObjectClassName } from "@/lib/landing-image-display";
 
 function formatMoney(n: number) {
   return `${n.toLocaleString("bn-BD")}৳`;
@@ -603,7 +604,7 @@ function FunnelSectionMedia({ media }: { media?: TaalPataliFunnelSectionMedia })
           ? "max-h-72 w-full overflow-hidden"
           : "aspect-video w-full max-h-[min(90vw,18rem)]";
 
-  const fit = media?.imageFit === "contain" ? "object-contain" : "object-cover";
+  const imgObjectClass = landingImageObjectClassName(media?.imageFit, media?.imagePosition);
   const yt = vid ? youtubeEmbedUrlFromInput(vid) : null;
   const directVid = Boolean(vid && !yt && isLikelyDirectVideoUrl(vid));
 
@@ -620,7 +621,7 @@ function FunnelSectionMedia({ media }: { media?: TaalPataliFunnelSectionMedia })
             src={img}
             alt={media?.imageAlt?.trim() ?? ""}
             className={
-              aspect === "auto" ? `max-h-72 w-full ${fit}` : `h-full min-h-[8rem] w-full ${fit}`
+              aspect === "auto" ? `max-h-72 w-full ${imgObjectClass}` : `h-full min-h-[8rem] w-full ${imgObjectClass}`
             }
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"

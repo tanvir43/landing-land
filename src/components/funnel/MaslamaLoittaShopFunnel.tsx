@@ -23,6 +23,7 @@ import type { MaslamasLoittaShopSectionMedia } from "@/lib/maslamas-loitta-shop-
 import { testimonialIsScreenshot } from "@/lib/taal-patali-funnel-config";
 import type { MaslamasLoittaShopFunnelSectionId } from "@/lib/maslamas-loitta-shop-sections";
 import { isLikelyDirectVideoUrl, youtubeEmbedUrlFromInput } from "@/lib/taal-patali-funnel-config";
+import { landingImageObjectClassName } from "@/lib/landing-image-display";
 
 /** Matches maslamas.maslama.shop style: `2,000.00৳` */
 function formatMoney(n: number) {
@@ -339,7 +340,10 @@ export function MaslamaLoittaShopFunnel({
               <img
                 src={heroBannerImageUrl}
                 alt={config.hero.media?.imageAlt?.trim() || config.hero.title}
-                className="absolute inset-0 h-full w-full object-cover"
+                className={`absolute inset-0 h-full w-full ${landingImageObjectClassName(
+                  config.hero.media?.imageFit,
+                  config.hero.media?.imagePosition,
+                )}`}
                 loading="eager"
                 decoding="async"
                 referrerPolicy="no-referrer-when-downgrade"
@@ -1266,7 +1270,7 @@ function FunnelSectionMedia({
           ? "max-h-72 w-full overflow-hidden"
           : "aspect-video w-full max-h-[min(90vw,18rem)]";
 
-  const fit = media?.imageFit === "contain" ? "object-contain" : "object-cover";
+  const imgObjectClass = landingImageObjectClassName(media?.imageFit, media?.imagePosition);
   const yt = vid ? youtubeEmbedUrlFromInput(vid) : null;
   const directVid = Boolean(vid && !yt && isLikelyDirectVideoUrl(vid));
 
@@ -1283,7 +1287,7 @@ function FunnelSectionMedia({
             src={img}
             alt={media?.imageAlt?.trim() ?? ""}
             className={
-              aspect === "auto" ? `max-h-72 w-full ${fit}` : `h-full min-h-[8rem] w-full ${fit}`
+              aspect === "auto" ? `max-h-72 w-full ${imgObjectClass}` : `h-full min-h-[8rem] w-full ${imgObjectClass}`
             }
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"

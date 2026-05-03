@@ -4,6 +4,7 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
+import { landingImageObjectClassName } from "@/lib/landing-image-display";
 import { blockCtaButtonStyle } from "@/lib/cta-button-style";
 import { useHeavyMotionEnabled } from "./_motion";
 
@@ -160,7 +161,7 @@ export function AuroraHero({
                     src={block.bannerUrl}
                     alt=""
                     fill
-                    className="object-cover"
+                    className={landingImageObjectClassName(block.bannerObjectFit, block.bannerObjectPosition)}
                     sizes="(max-width: 768px) 100vw, 480px"
                     priority
                   />

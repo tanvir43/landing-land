@@ -1,3 +1,13 @@
+import {
+  parseLandingImageObjectFit,
+  parseLandingImageObjectPosition,
+  type LandingImageObjectFit,
+  type LandingImageObjectPosition,
+} from "./landing-image-display";
+
+export type { LandingImageObjectFit, LandingImageObjectPosition } from "./landing-image-display";
+export { landingImageObjectClassName } from "./landing-image-display";
+
 /** Block types allowed in the builder (future plan gating hooks here). */
 export const ALLOWED_TYPES = [
   "hero",
@@ -60,6 +70,12 @@ export type LandingBlock =
       imageSectionEnabled?: boolean;
       imageSectionUrl?: string;
       imageSectionTenantImageId?: string;
+      /** How the banner fills its frame (`cover` = fill and crop; `contain` = full image, may letterbox). */
+      bannerObjectFit?: LandingImageObjectFit;
+      bannerObjectPosition?: LandingImageObjectPosition;
+      /** Same for the optional image strip above the hero when enabled. */
+      imageSectionObjectFit?: LandingImageObjectFit;
+      imageSectionObjectPosition?: LandingImageObjectPosition;
       /** Custom hero primary CTA background; omit to use template/theme defaults. */
       ctaButtonColor?: string;
       ctaButtonTextColor?: string;
@@ -92,6 +108,8 @@ export type LandingBlock =
       body: string;
       imageUrl?: string;
       imageTenantImageId?: string;
+      imageObjectFit?: LandingImageObjectFit;
+      imageObjectPosition?: LandingImageObjectPosition;
       side: "left" | "right";
     }
   | {
@@ -340,6 +358,10 @@ function validateHero(b: Record<string, unknown>, id: string): LandingBlock | nu
   const ctaButtonTextColor = parseOptionalBlockHex(b.ctaButtonTextColor);
   const bannerTenantImageId = parseOptionalAssetId(b.bannerTenantImageId);
   const imageSectionTenantImageId = parseOptionalAssetId(b.imageSectionTenantImageId);
+  const bannerObjectFit = parseLandingImageObjectFit(b.bannerObjectFit);
+  const bannerObjectPosition = parseLandingImageObjectPosition(b.bannerObjectPosition);
+  const imageSectionObjectFit = parseLandingImageObjectFit(b.imageSectionObjectFit);
+  const imageSectionObjectPosition = parseLandingImageObjectPosition(b.imageSectionObjectPosition);
   return {
     id,
     type: "hero",
@@ -359,6 +381,10 @@ function validateHero(b: Record<string, unknown>, id: string): LandingBlock | nu
     ...(imageSectionEnabled ? { imageSectionEnabled: true as const } : {}),
     ...(imageSectionUrl ? { imageSectionUrl } : {}),
     ...(imageSectionTenantImageId ? { imageSectionTenantImageId } : {}),
+    ...(bannerObjectFit ? { bannerObjectFit } : {}),
+    ...(bannerObjectPosition ? { bannerObjectPosition } : {}),
+    ...(imageSectionObjectFit ? { imageSectionObjectFit } : {}),
+    ...(imageSectionObjectPosition ? { imageSectionObjectPosition } : {}),
   };
 }
 
@@ -443,6 +469,8 @@ function validateImageText(b: Record<string, unknown>, id: string): LandingBlock
   const side = b.side === "right" ? "right" : "left";
   const sourceKey = parseSourceKey(b);
   const imageTenantImageId = parseOptionalAssetId(b.imageTenantImageId);
+  const imageObjectFit = parseLandingImageObjectFit(b.imageObjectFit);
+  const imageObjectPosition = parseLandingImageObjectPosition(b.imageObjectPosition);
   return {
     id,
     type: "image-text",
@@ -451,6 +479,8 @@ function validateImageText(b: Record<string, unknown>, id: string): LandingBlock
     body,
     imageUrl: typeof b.imageUrl === "string" ? b.imageUrl : undefined,
     ...(imageTenantImageId ? { imageTenantImageId } : {}),
+    ...(imageObjectFit ? { imageObjectFit } : {}),
+    ...(imageObjectPosition ? { imageObjectPosition } : {}),
     side,
   };
 }

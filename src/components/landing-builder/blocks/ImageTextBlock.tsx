@@ -1,14 +1,23 @@
 import { OptimizedImage } from "@/components/landing-builder/OptimizedImage";
 import type { LandingBlock } from "@/lib/landing-blocks";
+import { landingImageObjectClassName } from "@/lib/landing-image-display";
 
 export function ImageTextBlock({
   block,
 }: {
   block: Extract<LandingBlock, { type: "image-text" }>;
 }) {
+  const imgClass = landingImageObjectClassName(block.imageObjectFit, block.imageObjectPosition);
   const img = block.imageUrl ? (
     <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[var(--lp-surface-alt)]">
-      <OptimizedImage src={block.imageUrl} alt="" fill className="object-cover" sizes="(max-width:768px) 100vw, 50vw" loading="lazy" />
+      <OptimizedImage
+        src={block.imageUrl}
+        alt=""
+        fill
+        className={imgClass}
+        sizes="(max-width:768px) 100vw, 50vw"
+        loading="lazy"
+      />
     </div>
   ) : (
     <div className="flex aspect-[4/3] items-center justify-center rounded-2xl bg-[var(--lp-surface-alt)] text-[var(--lp-muted)]">

@@ -3,9 +3,9 @@
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, ChevronDown } from "lucide-react";
-import type { LandingBlock } from "@/lib/landing-blocks";
+import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import { blockCtaButtonStyle } from "@/lib/cta-button-style";
-import type { LandingThemeLocale } from "@/lib/landing-blocks";
+import { landingImageObjectClassName } from "@/lib/landing-image-display";
 import { useHeavyMotionEnabled } from "./_motion";
 
 /**
@@ -59,7 +59,7 @@ export function SpiceHero({
               priority
               quality={90}
               sizes="100vw"
-              className="object-cover"
+              className={landingImageObjectClassName(block.bannerObjectFit, block.bannerObjectPosition)}
             />
           </motion.div>
         ) : (

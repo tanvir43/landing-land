@@ -61,11 +61,19 @@ function SectionMediaFields({
       onChange(undefined);
       return;
     }
+    const imagePosition =
+      merged.imagePosition === "top" ||
+      merged.imagePosition === "bottom" ||
+      merged.imagePosition === "left" ||
+      merged.imagePosition === "right"
+        ? merged.imagePosition
+        : undefined;
     onChange({
       ...(imageUrl ? { imageUrl } : {}),
       ...(videoUrl ? { videoUrl } : {}),
       ...(imageAlt ? { imageAlt } : {}),
       imageFit: merged.imageFit === "contain" ? "contain" : "cover",
+      ...(imagePosition ? { imagePosition } : {}),
       width: merged.width === "sm" || merged.width === "full" ? merged.width : "md",
       aspect:
         merged.aspect === "square" || merged.aspect === "auto" || merged.aspect === "4/3"
@@ -114,7 +122,7 @@ function SectionMediaFields({
             onChange={(e) => commit({ videoUrl: e.target.value })}
           />
         </Field>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Image fit">
             <select
               className="w-full rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-sm"
@@ -123,6 +131,27 @@ function SectionMediaFields({
             >
               <option value="cover">Cover (fill)</option>
               <option value="contain">Contain (full image)</option>
+            </select>
+          </Field>
+          <Field label="Focal point">
+            <select
+              className="w-full rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-sm"
+              value={v.imagePosition ?? "center"}
+              onChange={(e) => {
+                const p = e.target.value;
+                commit({
+                  imagePosition:
+                    p === "top" || p === "bottom" || p === "left" || p === "right"
+                      ? p
+                      : undefined,
+                });
+              }}
+            >
+              <option value="center">Center</option>
+              <option value="top">Top</option>
+              <option value="bottom">Bottom</option>
+              <option value="left">Left</option>
+              <option value="right">Right</option>
             </select>
           </Field>
           <Field label="Width">

@@ -3,6 +3,7 @@
  * Stored on `LandingPage.funnelConfig` as JSON.
  */
 
+import { parseLandingImageObjectPosition } from "./landing-image-display";
 import type {
   TaalPataliFunnelProductLine,
   TaalPataliFunnelSectionMedia,
@@ -191,6 +192,7 @@ function mergeMedia(raw: unknown): MaslamasLoittaShopSectionMedia | undefined {
   const videoUrl = str(o.videoUrl, "").trim();
   const imageAlt = str(o.imageAlt, "").trim();
   const imageFit = o.imageFit === "contain" ? "contain" : "cover";
+  const imagePosition = parseLandingImageObjectPosition(o.imagePosition);
   const width = o.width === "sm" || o.width === "full" ? o.width : "md";
   const aspect =
     o.aspect === "square" || o.aspect === "auto" || o.aspect === "4/3" ? o.aspect : "video";
@@ -200,6 +202,7 @@ function mergeMedia(raw: unknown): MaslamasLoittaShopSectionMedia | undefined {
     ...(videoUrl ? { videoUrl } : {}),
     ...(imageAlt ? { imageAlt } : {}),
     imageFit,
+    ...(imagePosition ? { imagePosition } : {}),
     width,
     aspect,
   };

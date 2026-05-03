@@ -3,6 +3,8 @@
  * Stored on `LandingPage.funnelConfig` as JSON; unknown keys are ignored.
  */
 
+import type { LandingImageObjectPosition } from "./landing-image-display";
+import { parseLandingImageObjectPosition } from "./landing-image-display";
 import type { TaalPataliFunnelSectionId } from "./taal-patali-funnel-sections";
 import { TAAL_PATALI_FUNNEL_SECTION_ORDER } from "./taal-patali-funnel-sections";
 
@@ -14,6 +16,8 @@ export type TaalPataliFunnelSectionMedia = {
   videoUrl?: string;
   /** How the image fills its frame */
   imageFit?: "cover" | "contain";
+  /** Focal alignment when cropping (`cover`) or letterboxing (`contain`). */
+  imagePosition?: LandingImageObjectPosition;
   /** Max width of the media block */
   width?: "sm" | "md" | "full";
   /** Aspect ratio of the media frame */
@@ -292,6 +296,7 @@ function mergeMedia(raw: unknown): TaalPataliFunnelSectionMedia | undefined {
   const videoUrl = str(o.videoUrl, "").trim();
   const imageAlt = str(o.imageAlt, "").trim();
   const imageFit = o.imageFit === "contain" ? "contain" : "cover";
+  const imagePosition = parseLandingImageObjectPosition(o.imagePosition);
   const width = o.width === "sm" || o.width === "full" ? o.width : "md";
   const aspect =
     o.aspect === "square" || o.aspect === "auto" || o.aspect === "4/3" ? o.aspect : "video";
@@ -301,6 +306,7 @@ function mergeMedia(raw: unknown): TaalPataliFunnelSectionMedia | undefined {
     ...(videoUrl ? { videoUrl } : {}),
     ...(imageAlt ? { imageAlt } : {}),
     imageFit,
+    ...(imagePosition ? { imagePosition } : {}),
     width,
     aspect,
   };

@@ -1,6 +1,8 @@
 "use client";
 
 import type { LandingBlock } from "@/lib/landing-blocks";
+import type { LandingImageObjectFit, LandingImageObjectPosition } from "@/lib/landing-image-display";
+import { landingImageObjectClassName } from "@/lib/landing-image-display";
 import { OptimizedImage } from "@/components/landing-builder/OptimizedImage";
 import { blockCtaButtonStyle } from "@/lib/cta-button-style";
 import { heroBannerOverlayClass } from "@/lib/hero-banner";
@@ -57,13 +59,18 @@ function HeroImageSection({
   preview,
   imageSectionEnabled,
   imageSizes,
+  objectFit,
+  objectPosition,
 }: {
   imageUrl?: string;
   preview?: boolean;
   imageSectionEnabled?: boolean;
   imageSizes: string;
+  objectFit?: LandingImageObjectFit;
+  objectPosition?: LandingImageObjectPosition;
 }) {
   const trimmed = imageUrl?.trim();
+  const imgClass = landingImageObjectClassName(objectFit, objectPosition);
   if (trimmed) {
     return (
       <section className="border-y border-[var(--lp-border)] bg-[var(--lp-surface-alt)]">
@@ -73,7 +80,7 @@ function HeroImageSection({
               src={trimmed}
               alt=""
               fill
-              className="object-cover"
+              className={imgClass}
               sizes={imageSizes}
               quality={90}
               loading="lazy"
@@ -134,6 +141,8 @@ export function HeroBlock({
         preview={preview}
         imageSectionEnabled={block.imageSectionEnabled}
         imageSizes={imageSizes}
+        objectFit={block.imageSectionObjectFit}
+        objectPosition={block.imageSectionObjectPosition}
       />
     ) : null;
 
@@ -160,7 +169,7 @@ export function HeroBlock({
                 src={block.bannerUrl}
                 alt=""
                 fill
-                className="object-cover"
+                className={landingImageObjectClassName(block.bannerObjectFit, block.bannerObjectPosition)}
                 priority
                 sizes={imageSizes}
                 quality={90}
@@ -204,7 +213,7 @@ export function HeroBlock({
               src={block.bannerUrl}
               alt=""
               fill
-              className="object-cover"
+              className={landingImageObjectClassName(block.bannerObjectFit, block.bannerObjectPosition)}
               priority
               sizes={imageSizes}
               quality={90}
