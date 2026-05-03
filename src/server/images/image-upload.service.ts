@@ -19,6 +19,8 @@ export type UploadFormFields = {
   context: UploadContext;
   landingPageId?: string | null;
   productId?: string | null;
+  /** super_admin only: active admin tenant when no product/page id exists yet */
+  scopedTenantId?: string | null;
 };
 
 export type UploadSuccessPayload = {
@@ -40,7 +42,7 @@ async function resolveUploadScope(
   landingPageId: string | null;
   productId: string | null;
 }> {
-  const { context, landingPageId, productId } = form;
+  const { context, landingPageId, productId, scopedTenantId } = form;
 
   if (context === "site") {
     if (auth.role !== "super_admin") {
@@ -111,8 +113,22 @@ async function resolveUploadScope(
         productId,
       };
     }
+    const scoped =
+      scopedTenantId != null && String(scopedTenantId).trim() !== ""
+        ? String(scopedTenantId)
+        : null;
+    if (scoped) {
+      const tenant = await prisma.tenant.findUnique({
+        where: { id: scoped },
+        select: { id: true },
+      });
+      if (!tenant) {
+        throw new ImageHttpError("Tenant not found", 404);
+      }
+      return { tenantId: scoped, landingPageId: null, productId: null };
+    }
     throw new ImageHttpError(
-      "Specify landingPageId or productId for tenant-scoped uploads",
+      "Specify landingPageId, productId, or scopedTenantId (super admin) for tenant-scoped uploads",
       403,
     );
   }

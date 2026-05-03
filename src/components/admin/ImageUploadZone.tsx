@@ -16,6 +16,8 @@ type Props = {
   landingPageId?: string | null;
   /** Required for product-scoped uploads */
   productId?: string | null;
+  /** super_admin + new entity: active admin tenant from server (see getTenantScopeOrRedirect) */
+  scopedTenantId?: string | null;
   /** When replacing, delete this asset after successful new upload */
   previousImageId?: string | null;
   previewUrl?: string | null;
@@ -80,6 +82,7 @@ export function ImageUploadZone({
   context,
   landingPageId,
   productId,
+  scopedTenantId,
   previousImageId,
   previewUrl,
   onUploaded,
@@ -110,6 +113,7 @@ export function ImageUploadZone({
         fd.append("context", context);
         if (landingPageId) fd.append("landingPageId", landingPageId);
         if (productId) fd.append("productId", productId);
+        if (scopedTenantId) fd.append("scopedTenantId", scopedTenantId);
 
         const result = await uploadWithProgress(fd, setProgress);
         if (oldId && deletePreviousAfterReplace) {
@@ -126,7 +130,15 @@ export function ImageUploadZone({
         setProgress(null);
       }
     },
-    [context, landingPageId, productId, previousImageId, onUploaded, deletePreviousAfterReplace],
+    [
+      context,
+      landingPageId,
+      productId,
+      scopedTenantId,
+      previousImageId,
+      onUploaded,
+      deletePreviousAfterReplace,
+    ],
   );
 
   const onPick = (files: FileList | null) => {

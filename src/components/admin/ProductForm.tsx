@@ -39,10 +39,13 @@ const empty: ProductFormInitial = {
 
 export function ProductForm({
   initial,
+  uploadScopedTenantId,
   canDeleteProduct = true,
   canPurgeTenantImages = true,
 }: {
   initial?: ProductFormInitial;
+  /** Active admin tenant (required for super_admin uploads before a product id exists). */
+  uploadScopedTenantId?: string;
   /** When false, hide product DELETE (tenant staff without delete permission). */
   canDeleteProduct?: boolean;
   /** When false, skip Cloudinary row deletes when removing/replacing images. */
@@ -313,6 +316,7 @@ export function ProductForm({
             <ImageUploadZone
               context="product"
               productId={isEdit ? initial!.id : null}
+              scopedTenantId={uploadScopedTenantId ?? null}
               deletePreviousAfterReplace={canPurgeTenantImages}
               onUploaded={(r) => {
                 setForm((f) => ({ ...f, images: [...f.images, r.url] }));

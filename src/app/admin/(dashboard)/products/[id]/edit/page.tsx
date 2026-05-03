@@ -47,6 +47,7 @@ export default async function EditProductPage({ params }: Props) {
       <div className="mt-8">
         <ProductForm
           initial={initial}
+          uploadScopedTenantId={tenantId}
           canDeleteProduct={canPurge}
           canPurgeTenantImages={canPurge}
         />

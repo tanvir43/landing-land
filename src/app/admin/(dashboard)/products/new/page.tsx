@@ -8,7 +8,7 @@ export const metadata = {
 };
 
 export default async function NewProductPage() {
-  const { role } = await getTenantScopeOrRedirect();
+  const { role, tenantId } = await getTenantScopeOrRedirect();
   const canPurge = tenantMayDelete(role);
   return (
     <div>
@@ -18,7 +18,11 @@ export default async function NewProductPage() {
       <h1 className="mt-4 text-2xl font-bold text-neutral-900">New product</h1>
       <p className="mt-1 text-neutral-600">Add a product to the marketing landing page.</p>
       <div className="mt-8">
-        <ProductForm canDeleteProduct={canPurge} canPurgeTenantImages={canPurge} />
+        <ProductForm
+          uploadScopedTenantId={tenantId}
+          canDeleteProduct={canPurge}
+          canPurgeTenantImages={canPurge}
+        />
       </div>
     </div>
   );

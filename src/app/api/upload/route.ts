@@ -51,6 +51,11 @@ export async function POST(request: NextRequest) {
       productIdRaw != null && String(productIdRaw).trim() !== ""
         ? String(productIdRaw)
         : null;
+    const scopedTenantIdRaw = formData.get("scopedTenantId");
+    const scopedTenantId =
+      scopedTenantIdRaw != null && String(scopedTenantIdRaw).trim() !== ""
+        ? String(scopedTenantIdRaw)
+        : null;
 
     const buffer = Buffer.from(await file.arrayBuffer());
 
@@ -58,7 +63,7 @@ export async function POST(request: NextRequest) {
       buffer,
       file,
       auth: { userId, tenantId, role },
-      form: { context, landingPageId, productId },
+      form: { context, landingPageId, productId, scopedTenantId },
     });
 
     return NextResponse.json(payload);
