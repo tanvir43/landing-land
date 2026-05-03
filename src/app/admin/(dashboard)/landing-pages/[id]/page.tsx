@@ -84,6 +84,7 @@ export default async function EditLandingPagePage({ params }: Props) {
         }}
         products={productsJson}
         settings={settings}
+        uploadScopedTenantId={tenantId}
         canPurgeTenantImages={canPurgeTenantImages}
       />
     </div>

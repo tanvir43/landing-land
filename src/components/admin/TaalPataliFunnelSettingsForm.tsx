@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  type ReactNode,
+} from "react";
 import { ChevronDown } from "lucide-react";
 import type { TaalPataliFunnelConfig, TaalPataliFunnelSectionMedia } from "@/lib/taal-patali-funnel-config";
 import { parseTaalPataliFunnelConfig } from "@/lib/taal-patali-funnel-config";
@@ -10,6 +17,12 @@ import {
   TAAL_PATALI_FUNNEL_SECTION_ORDER,
 } from "@/lib/taal-patali-funnel-sections";
 import { ImageUploadZone } from "@/components/admin/ImageUploadZone";
+
+const FunnelImageUploadScopedTenantContext = createContext<string | null>(null);
+
+function useFunnelImageUploadScopedTenant() {
+  return useContext(FunnelImageUploadScopedTenantContext);
+}
 
 function Field({
   label,
@@ -37,6 +50,7 @@ function SectionMediaFields({
   value?: TaalPataliFunnelSectionMedia;
   onChange: (next: TaalPataliFunnelSectionMedia | undefined) => void;
 }) {
+  const uploadScopedTenantId = useFunnelImageUploadScopedTenant();
   const v = value ?? {};
   const commit = (patch: Partial<TaalPataliFunnelSectionMedia>) => {
     const merged = { imageFit: "cover" as const, width: "md" as const, aspect: "video" as const, ...v, ...patch };
@@ -75,6 +89,7 @@ function SectionMediaFields({
               />
               <ImageUploadZone
                 context="funnel"
+                scopedTenantId={uploadScopedTenantId}
                 previewUrl={v.imageUrl || null}
                 onUploaded={(r) => commit({ imageUrl: r.url })}
                 hint="JPEG, PNG, or WebP."
@@ -165,6 +180,7 @@ function TestimonialScreenshotRow({
   onAltChange: (next: string) => void;
   onCaptionChange: (next: string) => void;
 }) {
+  const uploadScopedTenantId = useFunnelImageUploadScopedTenant();
   return (
     <div className="mt-2 space-y-2">
       <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-600">
@@ -178,6 +194,7 @@ function TestimonialScreenshotRow({
       />
       <ImageUploadZone
         context="funnel"
+        scopedTenantId={uploadScopedTenantId}
         previewUrl={urlValue || null}
         onUploaded={(r) => onUrlChange(r.url)}
         hint="JPEG, PNG, or WebP."
@@ -206,6 +223,7 @@ function TestimonialAvatarRow({
   value: string;
   onChange: (next: string) => void;
 }) {
+  const uploadScopedTenantId = useFunnelImageUploadScopedTenant();
   return (
     <div className="mt-2 space-y-2">
       <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-600">
@@ -219,6 +237,7 @@ function TestimonialAvatarRow({
       />
       <ImageUploadZone
         context="funnel"
+        scopedTenantId={uploadScopedTenantId}
         previewUrl={value || null}
         onUploaded={(r) => onChange(r.url)}
         hint="Small square portrait works best."
@@ -282,11 +301,14 @@ function SettingsFunnelSection({
 export function TaalPataliFunnelSettingsForm({
   value,
   onChange,
+  uploadScopedTenantId = null,
   sectionFocus = null,
   onSectionFocusChange,
 }: {
   value: TaalPataliFunnelConfig;
   onChange: (next: TaalPataliFunnelConfig) => void;
+  /** Same tenant as admin scope — required for super_admin funnel image uploads. */
+  uploadScopedTenantId?: string | null;
   sectionFocus?: TaalPataliFunnelSectionId | null;
   onSectionFocusChange?: (id: TaalPataliFunnelSectionId | null) => void;
 }) {
@@ -349,6 +371,7 @@ export function TaalPataliFunnelSettingsForm({
   });
 
   return (
+    <FunnelImageUploadScopedTenantContext.Provider value={uploadScopedTenantId ?? null}>
     <div className="space-y-6 rounded-xl border border-amber-200 bg-amber-50/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-amber-950">BD step funnel content</h3>
@@ -1038,5 +1061,6 @@ export function TaalPataliFunnelSettingsForm({
       </Field>
       </SettingsFunnelSection>
     </div>
+    </FunnelImageUploadScopedTenantContext.Provider>
   );
 }

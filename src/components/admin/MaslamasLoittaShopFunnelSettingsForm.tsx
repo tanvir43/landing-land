@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  type ReactNode,
+} from "react";
 import { ChevronDown } from "lucide-react";
 import type { MaslamasLoittaShopFunnelConfig } from "@/lib/maslamas-loitta-shop-funnel-config";
 import { parseMaslamasLoittaShopFunnelConfig } from "@/lib/maslamas-loitta-shop-funnel-config";
@@ -11,6 +18,13 @@ import {
   MASLAMAS_LOITTA_SHOP_FUNNEL_SECTION_ORDER,
 } from "@/lib/maslamas-loitta-shop-sections";
 import { ImageUploadZone } from "@/components/admin/ImageUploadZone";
+
+/** Active admin tenant for `/api/upload` when JWT has no tenant (super_admin). */
+const FunnelImageUploadScopedTenantContext = createContext<string | null>(null);
+
+function useFunnelImageUploadScopedTenant() {
+  return useContext(FunnelImageUploadScopedTenantContext);
+}
 
 const NAV_SCROLL_TARGETS: { value: MaslamasLoittaShopFunnelSectionId; label: string }[] = [
   { value: "specialty", label: "বিশেষত্ব" },
@@ -43,6 +57,7 @@ function SectionMediaFields({
   value?: TaalPataliFunnelSectionMedia;
   onChange: (next: TaalPataliFunnelSectionMedia | undefined) => void;
 }) {
+  const uploadScopedTenantId = useFunnelImageUploadScopedTenant();
   const v = value ?? {};
   const commit = (patch: Partial<TaalPataliFunnelSectionMedia>) => {
     const merged = { imageFit: "cover" as const, width: "md" as const, aspect: "video" as const, ...v, ...patch };
@@ -81,6 +96,7 @@ function SectionMediaFields({
               />
               <ImageUploadZone
                 context="funnel"
+                scopedTenantId={uploadScopedTenantId}
                 previewUrl={v.imageUrl || null}
                 onUploaded={(r) => commit({ imageUrl: r.url })}
                 hint="JPEG, PNG, or WebP."
@@ -165,6 +181,7 @@ function ImageUrlFieldWithUpload({
   value: string;
   onCommitUrl: (url: string) => void;
 }) {
+  const uploadScopedTenantId = useFunnelImageUploadScopedTenant();
   return (
     <Field label={label}>
       <div className="flex flex-col gap-2">
@@ -176,6 +193,7 @@ function ImageUrlFieldWithUpload({
         />
         <ImageUploadZone
           context="funnel"
+          scopedTenantId={uploadScopedTenantId}
           previewUrl={value || null}
           onUploaded={(r) => onCommitUrl(r.url)}
           className="max-w-lg"
@@ -200,6 +218,7 @@ function TestimonialScreenshotRow({
   onAltChange: (next: string) => void;
   onCaptionChange: (next: string) => void;
 }) {
+  const uploadScopedTenantId = useFunnelImageUploadScopedTenant();
   return (
     <div className="mt-2 space-y-2">
       <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-600">
@@ -213,6 +232,7 @@ function TestimonialScreenshotRow({
       />
       <ImageUploadZone
         context="funnel"
+        scopedTenantId={uploadScopedTenantId}
         previewUrl={urlValue || null}
         onUploaded={(r) => onUrlChange(r.url)}
         className="max-w-lg"
@@ -234,6 +254,7 @@ function TestimonialScreenshotRow({
 }
 
 function TestimonialAvatarRow({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+  const uploadScopedTenantId = useFunnelImageUploadScopedTenant();
   return (
     <div className="mt-2 space-y-2">
       <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-600">
@@ -247,6 +268,7 @@ function TestimonialAvatarRow({ value, onChange }: { value: string; onChange: (n
       />
       <ImageUploadZone
         context="funnel"
+        scopedTenantId={uploadScopedTenantId}
         previewUrl={value || null}
         onUploaded={(r) => onChange(r.url)}
         chooseLabel="Upload photo"
@@ -309,11 +331,14 @@ function SettingsFunnelSection({
 export function MaslamasLoittaShopFunnelSettingsForm({
   value,
   onChange,
+  uploadScopedTenantId = null,
   sectionFocus = null,
   onSectionFocusChange,
 }: {
   value: MaslamasLoittaShopFunnelConfig;
   onChange: (next: MaslamasLoittaShopFunnelConfig) => void;
+  /** Same tenant as admin scope — required for super_admin funnel image uploads. */
+  uploadScopedTenantId?: string | null;
   sectionFocus?: MaslamasLoittaShopFunnelSectionId | null;
   onSectionFocusChange?: (id: MaslamasLoittaShopFunnelSectionId | null) => void;
 }) {
@@ -376,6 +401,7 @@ export function MaslamasLoittaShopFunnelSettingsForm({
   });
 
   return (
+    <FunnelImageUploadScopedTenantContext.Provider value={uploadScopedTenantId ?? null}>
     <div className="space-y-6 rounded-xl border border-sky-200 bg-sky-50/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-sky-950">Maslama loitta shop funnel</h3>
@@ -1708,5 +1734,6 @@ export function MaslamasLoittaShopFunnelSettingsForm({
         </Field>
       </SettingsFunnelSection>
     </div>
+    </FunnelImageUploadScopedTenantContext.Provider>
   );
 }

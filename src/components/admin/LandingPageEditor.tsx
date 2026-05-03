@@ -85,12 +85,15 @@ export function LandingPageEditor({
   initial,
   products,
   settings,
+  uploadScopedTenantId,
   allowSwap = false,
   canPurgeTenantImages = true,
 }: {
   initial: LandingPageEditorInitial;
   products: LandingProduct[];
   settings: LandingSettings;
+  /** Admin tenant scope — super_admin funnel uploads need this on the client. */
+  uploadScopedTenantId: string;
   /**
    * When true, shows a "Change theme" button in the Settings tab that opens
    * the template gallery in a modal and replaces the current blocks + theme
@@ -576,6 +579,7 @@ export function LandingPageEditor({
                 <TaalPataliFunnelSettingsForm
                   value={taalFunnelCfg}
                   onChange={setTaalFunnelCfg}
+                  uploadScopedTenantId={uploadScopedTenantId}
                   sectionFocus={funnelSectionFocus as TaalPataliFunnelSectionId | null}
                   onSectionFocusChange={(id) => setFunnelSectionFocus(id)}
                 />
@@ -584,6 +588,7 @@ export function LandingPageEditor({
                 <MaslamasLoittaShopFunnelSettingsForm
                   value={maslamasFunnelCfg}
                   onChange={setMaslamasFunnelCfg}
+                  uploadScopedTenantId={uploadScopedTenantId}
                   sectionFocus={funnelSectionFocus as MaslamasLoittaShopFunnelSectionId | null}
                   onSectionFocusChange={(id) => setFunnelSectionFocus(id)}
                 />
