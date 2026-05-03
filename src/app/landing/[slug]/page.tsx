@@ -22,9 +22,10 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const tenantId = await resolveTenantId();
+  const sp = await searchParams;
+  const tenantId = await resolveTenantId(undefined, sp.tenant);
   const page = await prisma.landingPage.findFirst({
     where: { slug, tenantId, isPublished: true },
     include: { product: true },
@@ -54,7 +55,7 @@ export default async function LandingSlugPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const sp = await searchParams;
   const fromShowcase = sp.from === "sniporder";
-  const tenantId = await resolveTenantId();
+  const tenantId = await resolveTenantId(undefined, sp.tenant);
 
   const page = await prisma.landingPage.findFirst({
     where: { slug, tenantId, isPublished: true },

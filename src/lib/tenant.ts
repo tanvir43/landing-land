@@ -19,6 +19,14 @@ function extractHost(request?: Request): string | null {
   }
 }
 
+/** Next.js `searchParams.tenant` or a single query value coerced to a slug. */
+function coalesceTenantQueryParam(value: string | string[] | undefined | null): string | null {
+  if (value == null) return null;
+  const raw = Array.isArray(value) ? value[0] : value;
+  const t = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  return t || null;
+}
+
 function extractDevTenantHint(request?: Request): string | null {
   const h = request ? new Headers(request.headers) : headersSafe();
   if (!h) return null;
@@ -68,14 +76,19 @@ function slugFromHost(host: string): string | null {
 
 /**
  * Resolves the public tenant for the incoming request. Looks up by:
- *   1. `?tenant=<slug>` query param (dev convenience)
- *   2. `x-maslama-tenant` header (dev / reverse proxy)
+ *   1. `tenantSearchParam` when passed (App Router pages pass `searchParams.tenant`
+ *      so showcase links like `/landing/x?tenant=…` work without a `Request`)
+ *   2. `?tenant=<slug>` on the request URL, or `x-maslama-tenant` header
  *   3. Subdomain of `MASLAMA_ROOT_DOMAIN` (production)
  *   4. Falls back to the default tenant slug (`MASLAMA_DEFAULT_TENANT_SLUG`,
  *      default `"maslama"`) so the existing storefront keeps working.
  */
-export async function resolveTenantId(request?: Request): Promise<string | null> {
-  const hint = extractDevTenantHint(request);
+export async function resolveTenantId(
+  request?: Request,
+  tenantSearchParam?: string | string[] | undefined,
+): Promise<string | null> {
+  const fromPage = coalesceTenantQueryParam(tenantSearchParam);
+  const hint = fromPage ?? extractDevTenantHint(request);
   let slug = hint;
 
   if (!slug) {
