@@ -62,6 +62,12 @@ export function ShowcaseLanding({ featured }: { featured: ShowcaseFeaturedPublic
               Live example
             </a>
             <Link
+              href="/template-plans"
+              className="hidden rounded-lg px-3 py-2 font-medium text-neutral-700 hover:text-emerald-800 sm:inline-block"
+            >
+              Template plans
+            </Link>
+            <Link
               href="/admin/login"
               className="rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white shadow-sm transition hover:bg-emerald-900"
             >

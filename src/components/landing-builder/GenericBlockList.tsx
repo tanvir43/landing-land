@@ -21,7 +21,7 @@ import { SectionNavBlock } from "./blocks/SectionNavBlock";
 import { BlockHighlightWrap, type BlockHighlight } from "./BlockHighlightWrap";
 
 /** Stable in-page anchors for blocks with `sourceKey` (not checkout / section-nav). */
-function wrapLpScrollAnchor(block: LandingBlock, node: ReactNode): ReactNode {
+export function wrapLpScrollAnchor(block: LandingBlock, node: ReactNode): ReactNode {
   if (node == null) return null;
   if (block.type === "checkout" || block.type === "section-nav") return node;
   const sk =

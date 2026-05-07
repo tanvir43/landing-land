@@ -19,6 +19,7 @@ import {
   PanelLeftOpen,
   LayoutTemplate,
   Layers,
+  ClipboardList,
 } from "lucide-react";
 import { TenantPicker } from "@/components/admin/TenantPicker";
 
@@ -28,6 +29,11 @@ const corePart1 = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/landing-pages", label: "Landing pages", icon: Megaphone },
+  {
+    href: "/admin/landing-templates/by-plan",
+    label: "Templates by plan",
+    icon: ClipboardList,
+  },
 ];
 
 /** Per-tenant theme visibility / tiers only — does not change other tenants. */

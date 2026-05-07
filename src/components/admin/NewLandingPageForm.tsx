@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import type { LandingProduct } from "@/components/landing/types";
 import { TemplateGallery } from "@/components/admin/TemplateGallery";
@@ -28,7 +28,14 @@ const LOCALE_LABELS: Record<LandingLocale, string> = {
   bn: "Bangla",
 };
 
-export function NewLandingPageForm({ products }: { products: LandingProduct[] }) {
+export function NewLandingPageForm({
+  products,
+  initialTemplateId,
+}: {
+  products: LandingProduct[];
+  /** Deep-link from `/admin/landing-templates/by-plan` (`?template=` on new page). */
+  initialTemplateId?: string;
+}) {
   const router = useRouter();
 
   const [step, setStep] = useState<Step>("theme");
@@ -51,6 +58,7 @@ export function NewLandingPageForm({ products }: { products: LandingProduct[] })
   // default; once the user interacts with the radio, we stop clobbering it.
   const [localeTouched, setLocaleTouched] = useState(false);
   const [locale, setLocale] = useState<LandingLocale>("en");
+  const presetFromCatalog = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -70,6 +78,16 @@ export function NewLandingPageForm({ products }: { products: LandingProduct[] })
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!templates || !initialTemplateId?.trim() || presetFromCatalog.current) return;
+    const id = initialTemplateId.trim();
+    if (!templates.some((t) => t.id === id)) return;
+    presetFromCatalog.current = true;
+    setTemplateId(id);
+    const tp = templates.find((t) => t.id === id);
+    if (tp && !localeTouched) setLocale(tp.defaultLocale);
+  }, [templates, initialTemplateId, localeTouched]);
 
   const selectedTemplate = useMemo(() => {
     if (typeof templateId !== "string" || !templates) return null;

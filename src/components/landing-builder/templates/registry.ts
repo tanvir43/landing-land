@@ -12,6 +12,7 @@ import type {
   LandingSettings,
 } from "@/components/landing/types";
 import type { BlockHighlight } from "../BlockHighlightWrap";
+import { MinimalFastCommerceRenderer } from "./minimal-fast-commerce/MinimalFastCommerceRenderer";
 import { SpiceMarketRenderer } from "./spice-market/SpiceMarketRenderer";
 import { SaasAuroraRenderer } from "./saas-aurora/SaasAuroraRenderer";
 import { MaslamaStandardRenderer } from "./maslama-standard/MaslamaStandardRenderer";
@@ -82,6 +83,7 @@ export type BespokeRenderer = ComponentType<BespokeRendererProps>;
  * registered by importing them in this module without any other wiring.
  */
 export const bespokeRenderers: Record<string, BespokeRenderer> = {
+  "minimal-fast-commerce": MinimalFastCommerceRenderer,
   "food-spice-market": SpiceMarketRenderer,
   "saas-aurora-product-led": SaasAuroraRenderer,
   "food-maslama-standard": MaslamaStandardRenderer,

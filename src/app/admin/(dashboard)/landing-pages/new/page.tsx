@@ -8,8 +8,13 @@ export const metadata = {
   title: "New landing page | Sniporder Admin",
 };
 
-export default async function NewLandingPagePage() {
+export default async function NewLandingPagePage({
+  searchParams,
+}: {
+  searchParams: { template?: string };
+}) {
   const { tenantId } = await getTenantScopeOrRedirect();
+  const initialTemplateId = searchParams.template?.trim() || undefined;
 
   const products = await prisma.product.findMany({
     where: { tenantId },
@@ -27,7 +32,7 @@ export default async function NewLandingPagePage() {
         Pick a theme, then give the page a title, URL slug, and primary product.
       </p>
       <div className="mt-8">
-        <NewLandingPageForm products={productsJson} />
+        <NewLandingPageForm products={productsJson} initialTemplateId={initialTemplateId} />
       </div>
     </div>
   );

@@ -85,6 +85,12 @@ export function V0StyleLanding({ featured }: { featured: ShowcaseFeaturedPublicC
               Pricing
             </a>
             <Link
+              href="/template-plans"
+              className="hidden rounded-lg px-3 py-2 text-zinc-400 transition hover:text-white sm:inline-block"
+            >
+              Template plans
+            </Link>
+            <Link
               href="/admin/login"
               className="rounded-lg bg-white px-4 py-2 font-semibold text-zinc-950 shadow transition hover:bg-zinc-100"
             >

@@ -2,7 +2,6 @@
 
 import { useCallback, useRef, useState } from "react";
 import imageCompression from "browser-image-compression";
-import Image from "next/image";
 import toast from "react-hot-toast";
 
 import type { TenantUploadApiError, TenantUploadApiSuccess } from "@/lib/api/upload-types";
@@ -22,6 +21,8 @@ type Props = {
   previousImageId?: string | null;
   previewUrl?: string | null;
   onUploaded: (result: TenantUploadApiSuccess) => void;
+  /** Clears the current image URL in the parent (input + preview). Shown when `previewUrl` is set. */
+  onRemoveImage?: () => void;
   disabled?: boolean;
   /** Helper text under the drop zone */
   hint?: string;
@@ -86,6 +87,7 @@ export function ImageUploadZone({
   previousImageId,
   previewUrl,
   onUploaded,
+  onRemoveImage,
   disabled,
   hint = "JPEG, PNG, or WebP — compressed in the browser before upload.",
   chooseLabel = "Choose image",
@@ -150,19 +152,27 @@ export function ImageUploadZone({
   return (
     <div className={`space-y-2 ${className}`}>
       {previewUrl ? (
-        <div className="relative mb-1 h-36 w-full overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100">
-          <Image
-            src={previewUrl}
-            alt=""
-            fill
-            className="object-cover"
-            sizes="400px"
-            unoptimized={
-              previewUrl.startsWith("/") ||
-              previewUrl.startsWith("data:") ||
-              (previewUrl.startsWith("http") && !previewUrl.includes("res.cloudinary.com"))
-            }
-          />
+        <div className="space-y-1.5">
+          <div className="relative mb-1 h-36 w-full overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100">
+            {/* eslint-disable-next-line @next/next/no-img-element -- Admin preview: arbitrary tenant URLs; next/image is brittle here. */}
+            <img
+              key={previewUrl}
+              src={previewUrl}
+              alt=""
+              className="h-full w-full object-cover"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+          {onRemoveImage ? (
+            <button
+              type="button"
+              onClick={() => onRemoveImage()}
+              disabled={disabled || busy}
+              className="text-xs font-medium text-red-600 hover:underline disabled:opacity-50"
+            >
+              Remove image
+            </button>
+          ) : null}
         </div>
       ) : null}
 

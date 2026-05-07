@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useState,
   type ReactNode,
 } from "react";
 import { ChevronDown } from "lucide-react";
@@ -59,6 +60,15 @@ function SectionMediaFields({
 }) {
   const uploadScopedTenantId = useFunnelImageUploadScopedTenant();
   const v = value ?? {};
+  const hasSavedMedia = Boolean(
+    String(v.imageUrl ?? "").trim() || String(v.videoUrl ?? "").trim(),
+  );
+  const [detailsOpen, setDetailsOpen] = useState(hasSavedMedia);
+
+  useEffect(() => {
+    if (hasSavedMedia) setDetailsOpen(true);
+  }, [hasSavedMedia]);
+
   const commit = (patch: Partial<TaalPataliFunnelSectionMedia>) => {
     const merged = { imageFit: "cover" as const, width: "md" as const, aspect: "video" as const, ...v, ...patch };
     const imageUrl = String(merged.imageUrl ?? "").trim();
@@ -90,7 +100,13 @@ function SectionMediaFields({
   };
 
   return (
-    <details className="rounded-lg border border-sky-200/80 bg-white/80 p-3">
+    <details
+      className="rounded-lg border border-sky-200/80 bg-white/80 p-3"
+      open={detailsOpen}
+      onToggle={(e) => {
+        setDetailsOpen((e.target as HTMLDetailsElement).open);
+      }}
+    >
       <summary className="cursor-pointer select-none text-xs font-semibold text-sky-950">{summary}</summary>
       <div className="mt-3 space-y-3">
         <div className="grid gap-2 sm:grid-cols-2">
@@ -107,6 +123,13 @@ function SectionMediaFields({
                 scopedTenantId={uploadScopedTenantId}
                 previewUrl={v.imageUrl || null}
                 onUploaded={(r) => commit({ imageUrl: r.url })}
+                onRemoveImage={
+                  String(v.imageUrl ?? "").trim()
+                    ? () => {
+                        commit({ imageUrl: "" });
+                      }
+                    : undefined
+                }
                 hint="JPEG, PNG, or WebP."
                 className="max-w-lg"
               />
@@ -225,6 +248,7 @@ function ImageUrlFieldWithUpload({
           scopedTenantId={uploadScopedTenantId}
           previewUrl={value || null}
           onUploaded={(r) => onCommitUrl(r.url)}
+          onRemoveImage={value.trim() ? () => onCommitUrl("") : undefined}
           className="max-w-lg"
         />
       </div>
@@ -264,6 +288,7 @@ function TestimonialScreenshotRow({
         scopedTenantId={uploadScopedTenantId}
         previewUrl={urlValue || null}
         onUploaded={(r) => onUrlChange(r.url)}
+        onRemoveImage={urlValue.trim() ? () => onUrlChange("") : undefined}
         className="max-w-lg"
       />
       <input
@@ -300,6 +325,8 @@ function TestimonialAvatarRow({ value, onChange }: { value: string; onChange: (n
         scopedTenantId={uploadScopedTenantId}
         previewUrl={value || null}
         onUploaded={(r) => onChange(r.url)}
+        onRemoveImage={value.trim() ? () => onChange("") : undefined}
+        hint="Small square portrait works best."
         chooseLabel="Upload photo"
         className="max-w-sm"
       />

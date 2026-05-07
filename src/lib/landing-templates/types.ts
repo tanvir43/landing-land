@@ -9,6 +9,13 @@ import type { LandingBlock, LandingTheme } from "@/lib/landing-blocks";
 export type LandingTemplateTier = "free" | "premium";
 
 /**
+ * Commercial plan line for the admin "templates by plan" view (Regular /
+ * Standard / Premium). Optional on each catalog entry — when omitted,
+ * `getTemplateProductPlan` in `product-plan.ts` resolves from the registry.
+ */
+export type LandingTemplateProductPlan = "regular" | "standard" | "premium";
+
+/**
  * Layout / product-line bucket for the admin gallery (not industry vertical).
  * - `funnel-offer` … `bd-dtc-sectioned`: premium archetypes (one line per sample family).
  * - `bd-funnel-step`: long-scroll BD step funnels (bespoke renderer, not block-driven body).
@@ -51,6 +58,11 @@ export type LandingTemplate = {
   /** One-line pitch under the name on cards (English only). */
   description: string;
   tier: LandingTemplateTier;
+  /**
+   * Optional override for which plan row (Regular / Standard / Premium)
+   * this template appears under on `/admin/landing-templates/by-plan`.
+   */
+  productPlan?: LandingTemplateProductPlan;
   category: LandingTemplateCategory;
   /**
    * Public URL for a thumbnail/preview (served from `/public`). The
@@ -89,6 +101,8 @@ export type LandingTemplateSummary = {
   tier: LandingTemplateTier;
   /** Tier after platform + tenant template plan overrides (used for locking). */
   effectiveTier: LandingTemplateTier;
+  /** Regular / Standard / Premium — catalog packaging row for admins. */
+  productPlan: LandingTemplateProductPlan;
   category: LandingTemplateCategory;
   previewImage: string;
   /** True when this tenant cannot apply the template without unlocking. */

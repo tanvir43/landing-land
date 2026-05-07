@@ -19,6 +19,7 @@ import bdMaslamasLoittaShopFunnel from "./catalog/bd-maslamas-loitta-shop-funnel
 import archetypeFunnelOffer from "./catalog/archetype-funnel-offer";
 import archetypeStoreCampaign from "./catalog/archetype-store-campaign";
 import archetypeStoryFaq from "./catalog/archetype-story-faq";
+import minimalFastCommerce from "./catalog/minimal-fast-commerce";
 import minimalMono from "./catalog/minimal-mono";
 import servicesAzure from "./catalog/services-azure";
 import saasAuroraProductLed from "./catalog/saas-aurora-product-led";
@@ -30,6 +31,7 @@ import type {
   LandingTemplateSummary,
   LandingTemplateTier,
 } from "./types";
+import { getTemplateProductPlan } from "./product-plan";
 
 export { defaultCheckoutBlockForLocale };
 
@@ -40,6 +42,7 @@ export { defaultCheckoutBlockForLocale };
  * from the database via `LandingPage.templateId`).
  */
 export const ALL_TEMPLATES: readonly LandingTemplate[] = [
+  minimalFastCommerce,
   bdTaalPataliFunnel,
   bdMaslamasLoittaShopFunnel,
   foodMaslamaStandard,
@@ -107,6 +110,7 @@ export function getCatalogForTenant(
       description: t.description,
       tier: t.tier,
       effectiveTier: resolved.effectiveTier,
+      productPlan: getTemplateProductPlan(t),
       category: t.category,
       previewImage: t.previewImage,
       locked: !canUseTemplate(tenant, t, gate),
@@ -205,9 +209,15 @@ export type {
   LandingLocale,
   LandingTemplate,
   LandingTemplateCategory,
+  LandingTemplateProductPlan,
   LandingTemplateSummary,
   LandingTemplateTier,
 } from "./types";
+export {
+  getTemplateProductPlan,
+  LANDING_TEMPLATE_PRODUCT_PLAN_ORDER,
+  landingTemplateProductPlanLabel,
+} from "./product-plan";
 export {
   assertCanUseTemplate,
   canUseTemplate,
