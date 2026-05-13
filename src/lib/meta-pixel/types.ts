@@ -9,7 +9,7 @@ export type MetaStandardEvent =
   | "Purchase";
 
 export type ResolvedLandingMetaPixel = {
-  /** True when tenant allows Meta and a non-empty pixel id was resolved. */
+  /** True when a valid pixel id resolved (page custom id, or tenant default when Meta Pixel is enabled). */
   active: boolean;
   pixelId: string | null;
 };

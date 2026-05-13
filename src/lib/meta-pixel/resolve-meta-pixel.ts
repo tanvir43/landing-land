@@ -11,18 +11,14 @@ function trimId(s: string | undefined | null): string | null {
 
 /**
  * Resolves the Meta Pixel id for a published landing:
- * - Tenant `metaPixelEnabled` must be true for any browser pixel.
- * - If the page uses a custom pixel id, that wins when non-empty; otherwise tenant default.
+ * - Tenant `metaPixelEnabled` gates the **default** pixel only. A page-level custom id still loads when set.
+ * - If the page uses a custom pixel id, that wins when non-empty; otherwise tenant default (when enabled).
  * - Legacy `fbPixelId` on the page is treated like a custom id when `useCustomMetaPixel` was never set.
  */
 export function resolveLandingMetaPixel(
   tenant: TenantTrackingSettings,
   page: LandingTracking,
 ): ResolvedLandingMetaPixel {
-  if (tenant.metaPixelEnabled !== true) {
-    return { active: false, pixelId: null };
-  }
-
   const tenantDefault = trimId(tenant.defaultMetaPixelId ?? null);
   const legacyFb = trimId(page.fbPixelId ?? null);
   const explicitCustom = trimId(page.customMetaPixelId ?? null);
@@ -37,7 +33,7 @@ export function resolveLandingMetaPixel(
   let pixelId: string | null = null;
   if (useCustom && customId) {
     pixelId = customId;
-  } else {
+  } else if (tenant.metaPixelEnabled === true) {
     pixelId = tenantDefault;
   }
 

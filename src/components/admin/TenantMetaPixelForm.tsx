@@ -77,7 +77,8 @@ export function TenantMetaPixelForm({
         <span>
           <span className="font-medium text-neutral-800">Enable Meta Pixel</span>
           <span className="mt-0.5 block text-xs font-normal text-neutral-600">
-            When off, no Meta script runs on your landings, even if a page sets a custom pixel id.
+            When off, the tenant default pixel is not used. Landings that set a custom pixel in the page editor still
+            load the Meta script for that id.
           </span>
         </span>
       </label>
