@@ -72,6 +72,7 @@ export default async function EditLandingPagePage({ params }: Props) {
         ) : null}
       </div>
       <LandingPageEditor
+        canPersistGlobalSiteSettings={role === "super_admin"}
         initial={{
           id: page.id,
           slug: page.slug,

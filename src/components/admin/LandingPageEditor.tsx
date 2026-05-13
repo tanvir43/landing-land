@@ -111,6 +111,7 @@ export function LandingPageEditor({
   products,
   settings,
   uploadScopedTenantId,
+  canPersistGlobalSiteSettings,
   allowSwap = false,
   canPurgeTenantImages = true,
   tenantTracking = {} as TenantTrackingSettings,
@@ -118,6 +119,11 @@ export function LandingPageEditor({
   initial: LandingPageEditorInitial;
   products: LandingProduct[];
   settings: LandingSettings;
+  /**
+   * Footer fields in this editor map to global `SiteSettings` (one row for the whole platform).
+   * Only `super_admin` may PUT `/api/settings`; tenant admins see read-only values.
+   */
+  canPersistGlobalSiteSettings: boolean;
   /** Admin tenant scope — super_admin funnel uploads need this on the client. */
   uploadScopedTenantId: string;
   /** Tenant default Meta Pixel (Marketing → Meta Pixel); drives preview resolution with page overrides. */
@@ -417,13 +423,15 @@ export function LandingPageEditor({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Save failed");
 
-      const resSettings = await fetch("/api/settings", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...settings, ...footerForm }),
-      });
-      const dataSettings = await resSettings.json();
-      if (!resSettings.ok) throw new Error(dataSettings.error || "Footer settings save failed");
+      if (canPersistGlobalSiteSettings) {
+        const resSettings = await fetch("/api/settings", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...settings, ...footerForm }),
+        });
+        const dataSettings = await resSettings.json();
+        if (!resSettings.ok) throw new Error(dataSettings.error || "Footer settings save failed");
+      }
 
       toast.success("Saved");
       setThemePaletteUndo(null);
@@ -452,6 +460,7 @@ export function LandingPageEditor({
     settings,
     footerForm,
     router,
+    canPersistGlobalSiteSettings,
   ]);
 
   const translate = useCallback(async () => {
@@ -957,14 +966,25 @@ export function LandingPageEditor({
               <h3 className="border-t border-neutral-200 pt-4 text-sm font-semibold text-neutral-800">
                 Footer
               </h3>
-              <p className="text-xs text-neutral-600">
-                Company name, address, and main store link below the template blocks. Phone and WhatsApp use
-                the numbers in{" "}
-                <Link href="/admin/settings" className="font-medium text-emerald-700 hover:underline">
-                  Site settings
-                </Link>
-                .
-              </p>
+              {canPersistGlobalSiteSettings ? (
+                <p className="text-xs text-neutral-600">
+                  Company name, address, and main store link below the template blocks. Phone and WhatsApp use
+                  the numbers in{" "}
+                  <Link href="/admin/settings" className="font-medium text-emerald-700 hover:underline">
+                    Site settings
+                  </Link>
+                  .
+                </p>
+              ) : (
+                <p className="text-xs text-neutral-600">
+                  These values come from platform-wide site settings (same footer on every tenant storefront).
+                  Only a super admin can change them under{" "}
+                  <Link href="/admin/settings" className="font-medium text-emerald-700 hover:underline">
+                    Settings → Landing page defaults
+                  </Link>
+                  .
+                </p>
+              )}
               <div>
                 <label className="mb-1 block text-sm font-medium">Company / brand name</label>
                 <input
@@ -972,7 +992,10 @@ export function LandingPageEditor({
                   onChange={(e) =>
                     setFooterForm((f) => ({ ...f, footerCompanyName: e.target.value }))
                   }
-                  className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+                  readOnly={!canPersistGlobalSiteSettings}
+                  className={`w-full rounded-lg border border-neutral-300 px-3 py-2 ${
+                    !canPersistGlobalSiteSettings ? "cursor-not-allowed bg-neutral-50 text-neutral-600" : ""
+                  }`}
                 />
               </div>
               <div>
@@ -981,7 +1004,10 @@ export function LandingPageEditor({
                   rows={2}
                   value={footerForm.footerAddress}
                   onChange={(e) => setFooterForm((f) => ({ ...f, footerAddress: e.target.value }))}
-                  className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+                  readOnly={!canPersistGlobalSiteSettings}
+                  className={`w-full rounded-lg border border-neutral-300 px-3 py-2 ${
+                    !canPersistGlobalSiteSettings ? "cursor-not-allowed bg-neutral-50 text-neutral-600" : ""
+                  }`}
                 />
               </div>
               <div>
@@ -991,7 +1017,10 @@ export function LandingPageEditor({
                   onChange={(e) =>
                     setFooterForm((f) => ({ ...f, footerContactHeading: e.target.value }))
                   }
-                  className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+                  readOnly={!canPersistGlobalSiteSettings}
+                  className={`w-full rounded-lg border border-neutral-300 px-3 py-2 ${
+                    !canPersistGlobalSiteSettings ? "cursor-not-allowed bg-neutral-50 text-neutral-600" : ""
+                  }`}
                 />
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -1002,7 +1031,10 @@ export function LandingPageEditor({
                     onChange={(e) =>
                       setFooterForm((f) => ({ ...f, footerStoreLabel: e.target.value }))
                     }
-                    className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+                    readOnly={!canPersistGlobalSiteSettings}
+                    className={`w-full rounded-lg border border-neutral-300 px-3 py-2 ${
+                      !canPersistGlobalSiteSettings ? "cursor-not-allowed bg-neutral-50 text-neutral-600" : ""
+                    }`}
                   />
                 </div>
                 <div>
@@ -1012,7 +1044,10 @@ export function LandingPageEditor({
                     onChange={(e) =>
                       setFooterForm((f) => ({ ...f, footerStoreLinkText: e.target.value }))
                     }
-                    className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+                    readOnly={!canPersistGlobalSiteSettings}
+                    className={`w-full rounded-lg border border-neutral-300 px-3 py-2 ${
+                      !canPersistGlobalSiteSettings ? "cursor-not-allowed bg-neutral-50 text-neutral-600" : ""
+                    }`}
                   />
                 </div>
               </div>
@@ -1021,7 +1056,10 @@ export function LandingPageEditor({
                 <input
                   value={footerForm.footerStoreUrl}
                   onChange={(e) => setFooterForm((f) => ({ ...f, footerStoreUrl: e.target.value }))}
-                  className="w-full rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm"
+                  readOnly={!canPersistGlobalSiteSettings}
+                  className={`w-full rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm ${
+                    !canPersistGlobalSiteSettings ? "cursor-not-allowed bg-neutral-50 text-neutral-600" : ""
+                  }`}
                 />
                 <p className="mt-0.5 text-xs text-neutral-500">Empty hides the main store line.</p>
               </div>
@@ -1035,7 +1073,10 @@ export function LandingPageEditor({
                       footerCopyrightLine: e.target.value ? e.target.value : null,
                     }))
                   }
-                  className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+                  readOnly={!canPersistGlobalSiteSettings}
+                  className={`w-full rounded-lg border border-neutral-300 px-3 py-2 ${
+                    !canPersistGlobalSiteSettings ? "cursor-not-allowed bg-neutral-50 text-neutral-600" : ""
+                  }`}
                 />
               </div>
             </div>
