@@ -49,7 +49,7 @@ export function addToCartPayloadForLine(line: CartLine) {
 export function purchasePayloadFromCart(
   lines: CartLine[],
   deliveryCharge: number,
-  _orderNumber?: string | null,
+  orderNumber?: string | null,
 ) {
   const content_ids = lines.map((l) => l.productId);
   const subtotal = lines.reduce(
@@ -57,12 +57,15 @@ export function purchasePayloadFromCart(
     0,
   );
   const value = pixelMoney(subtotal + Number(deliveryCharge));
+  const order_id =
+    typeof orderNumber === "string" && orderNumber.trim() ? orderNumber.trim() : undefined;
   return {
     content_ids,
     content_type: "product",
     value,
     currency: META_PIXEL_CURRENCY,
     num_items: lines.reduce((n, l) => n + l.quantity, 0),
+    ...(order_id ? { order_id } : {}),
   };
 }
 
@@ -71,10 +74,12 @@ export function purchasePayloadSingleProduct(
   variantLabel: string | null,
   quantity: number,
   deliveryCharge: number,
-  _orderNumber?: string | null,
+  orderNumber?: string | null,
 ) {
   const unit = unitPriceForVariant(product, variantLabel);
   const value = pixelMoney(unit * Number(quantity) + Number(deliveryCharge));
+  const order_id =
+    typeof orderNumber === "string" && orderNumber.trim() ? orderNumber.trim() : undefined;
   return {
     content_ids: [product.id],
     content_type: "product",
@@ -82,5 +87,6 @@ export function purchasePayloadSingleProduct(
     value,
     currency: META_PIXEL_CURRENCY,
     num_items: Math.max(0, Math.floor(Number(quantity)) || 0),
+    ...(order_id ? { order_id } : {}),
   };
 }
