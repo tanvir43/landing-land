@@ -13,6 +13,8 @@ import type {
 } from "@/components/landing/types";
 import type { BlockHighlight } from "../BlockHighlightWrap";
 import { MinimalFastCommerceRenderer } from "./minimal-fast-commerce/MinimalFastCommerceRenderer";
+import { FlashDealFunnelRenderer } from "./flash-deal-funnel/FlashDealFunnelRenderer";
+import { StoryLedTrustCommerceRenderer } from "./story-led-trust-commerce/StoryLedTrustCommerceRenderer";
 import { SpiceMarketRenderer } from "./spice-market/SpiceMarketRenderer";
 import { SaasAuroraRenderer } from "./saas-aurora/SaasAuroraRenderer";
 import { MaslamaStandardRenderer } from "./maslama-standard/MaslamaStandardRenderer";
@@ -84,6 +86,8 @@ export type BespokeRenderer = ComponentType<BespokeRendererProps>;
  */
 export const bespokeRenderers: Record<string, BespokeRenderer> = {
   "minimal-fast-commerce": MinimalFastCommerceRenderer,
+  "flash-deal-funnel": FlashDealFunnelRenderer,
+  "story-led-trust-commerce": StoryLedTrustCommerceRenderer,
   "food-spice-market": SpiceMarketRenderer,
   "saas-aurora-product-led": SaasAuroraRenderer,
   "food-maslama-standard": MaslamaStandardRenderer,

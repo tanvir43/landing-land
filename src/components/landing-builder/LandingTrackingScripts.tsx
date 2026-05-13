@@ -3,41 +3,26 @@
 import Script from "next/script";
 import type { LandingTracking } from "@/lib/landing-blocks";
 
+/**
+ * Third-party scripts for landing pages. Meta Pixel is loaded client-side via
+ * `MetaPixelProvider` (tenant default + optional page override) to avoid duplicate
+ * `fbq` injection and to keep GA isolated here for future TikTok / other pixels.
+ */
 export function LandingTrackingScripts({ tracking }: { tracking: LandingTracking }) {
-  const { gaId, fbPixelId } = tracking;
-  if (!gaId && !fbPixelId) return null;
+  const { gaId } = tracking;
+  if (!gaId) return null;
 
   return (
     <>
-      {gaId ? (
-        <>
-          <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />
-          <Script id="lp-ga" strategy="afterInteractive">
-            {`
+      <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />
+      <Script id="lp-ga" strategy="afterInteractive">
+        {`
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
               gtag('js', new Date());
               gtag('config', '${gaId}');
             `}
-          </Script>
-        </>
-      ) : null}
-      {fbPixelId ? (
-        <Script id="lp-fb" strategy="afterInteractive">
-          {`
-            !function(f,b,e,v,n,t,s)
-            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-            n.queue=[];t=b.createElement(e);t.async=!0;
-            t.src=v;s=b.getElementsByTagName(e)[0];
-            s.parentNode.insertBefore(t,s)}(window, document,'script',
-            'https://connect.facebook.net/en_US/fbevents.js');
-            fbq('init', '${fbPixelId}');
-            fbq('track', 'PageView');
-          `}
-        </Script>
-      ) : null}
+      </Script>
     </>
   );
 }

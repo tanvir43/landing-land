@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="lpph-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#e9ecf2"/>
+      <stop offset="1" stop-color="#dfe4ec"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#lpph-bg)"/>
+  <rect x="72" y="72" width="1056" height="656" rx="28" stroke="#b8c0cf" stroke-width="4" stroke-dasharray="18 14" fill="none" opacity="0.85"/>
+  <path d="M380 520 L520 360 L660 470 L820 300 L940 520 Z" fill="#b8c0cf" opacity="0.35"/>
+  <circle cx="780" cy="280" r="56" fill="#b8c0cf" opacity="0.4"/>
+</svg>

@@ -5,6 +5,8 @@ import { getTenantScopeOrRedirect } from "@/lib/admin-scope";
 import { parseShowcaseMarketing } from "@/lib/showcase-featured";
 import { SettingsForm } from "@/components/admin/SettingsForm";
 import { TenantBrandingForm } from "@/components/admin/TenantBrandingForm";
+import { TenantMetaPixelForm } from "@/components/admin/TenantMetaPixelForm";
+import { parseTenantTrackingSettings } from "@/lib/tenant-tracking-settings";
 import { ShowcaseFeaturedStorefrontForm } from "@/components/admin/ShowcaseFeaturedStorefrontForm";
 
 export const metadata = {
@@ -26,7 +28,7 @@ export default async function AdminSettingsPage() {
     canEditGlobalLandingDefaults ? getOrCreateSiteSettings() : Promise.resolve(null),
     prisma.tenant.findUnique({
       where: { id: tenantId },
-      select: { id: true, name: true, slug: true, branding: true },
+      select: { id: true, name: true, slug: true, branding: true, trackingSettings: true },
     }),
   ]);
 
@@ -54,6 +56,7 @@ export default async function AdminSettingsPage() {
     : null;
 
   const branding = tenant ? parseBranding(tenant.branding) : {};
+  const tenantTracking = tenant ? parseTenantTrackingSettings(tenant.trackingSettings) : {};
 
   return (
     <div className="space-y-10">
@@ -75,6 +78,12 @@ export default async function AdminSettingsPage() {
               }}
             />
           </div>
+        </section>
+      ) : null}
+
+      {tenant ? (
+        <section>
+          <TenantMetaPixelForm tenantId={tenant.id} slug={tenant.slug} initial={tenantTracking} />
         </section>
       ) : null}
 

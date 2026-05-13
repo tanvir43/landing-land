@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import { landingImageObjectClassName } from "@/lib/landing-image-display";
+import { LANDING_MEDIA_PLACEHOLDER_PATH } from "@/lib/landing-media-placeholder";
 import { blockCtaButtonStyle } from "@/lib/cta-button-style";
 import { useHeavyMotionEnabled } from "./_motion";
 
@@ -35,7 +36,7 @@ export function AuroraHero({
   const h1Weight = locale === "bn" ? 600 : 700;
 
   return (
-    <header className="relative isolate overflow-hidden">
+    <header className="relative isolate overflow-hidden" data-maslama-vc="hero">
       <div className="absolute inset-0 bg-[var(--lp-bg)]" aria-hidden />
       <motion.div
         className="pointer-events-none absolute -left-1/4 top-[-20%] h-[70%] w-[90%] rounded-full opacity-50 blur-3xl"
@@ -166,17 +167,14 @@ export function AuroraHero({
                     priority
                   />
                 ) : (
-                  <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-[var(--lp-muted)]">
-                    <div
-                      className="rounded-[var(--lp-radius-md)] border border-dashed border-[var(--lp-primary-200)] bg-[var(--lp-surface)]/80 px-4 py-3 font-medium text-[var(--lp-primary-700)]"
-                      style={{ fontSize: "var(--lp-text-sm)" }}
-                    >
-                      {locale === "bn" ? "প্রোডাক্ট স্ক্রিনশট যোগ করুন" : "Add a product screenshot"}
-                    </div>
-                    <span style={{ fontSize: "var(--lp-text-xs)" }}>
-                      {locale === "bn" ? "হিরো ব্লকে ব্যানার ইমেজ সেট করুন" : "Set banner image on the hero block"}
-                    </span>
-                  </div>
+                  <Image
+                    src={LANDING_MEDIA_PLACEHOLDER_PATH}
+                    alt=""
+                    fill
+                    className="object-cover object-center opacity-[0.72]"
+                    sizes="(max-width: 768px) 100vw, 480px"
+                    priority
+                  />
                 )}
               </div>
             </div>

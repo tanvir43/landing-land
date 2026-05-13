@@ -4,6 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import toast from "react-hot-toast";
 import { checkoutPrimaryCtaCoreClassName } from "@/lib/cta-button-style";
+import { emitMetaPixel } from "@/lib/meta-pixel/emit-meta-pixel";
+import { postMetaConversionFromBrowser } from "@/lib/meta-capi/post-conversion-from-browser";
+import { purchasePayloadFromCart } from "@/lib/meta-pixel/product-payload";
 import { submitAbandonedCheckoutLead } from "@/lib/submit-abandoned-checkout-lead";
 import type { CartLine, LandingProduct, LandingSettings } from "./types";
 
@@ -58,6 +61,7 @@ export function CheckoutDrawer({
     items: { productName: string; variantName: string | null; quantity: number }[];
   } | null>(null);
   const abandonSentForOpenCycleRef = useRef(false);
+  const initiateCheckoutEmittedRef = useRef(false);
 
   useEffect(() => {
     if (open && step === "details") {
@@ -99,8 +103,13 @@ export function CheckoutDrawer({
     if (open) {
       abandonSentForOpenCycleRef.current = false;
       orderSucceededRef.current = false;
+      if (!initiateCheckoutEmittedRef.current && cart.length > 0) {
+        initiateCheckoutEmittedRef.current = true;
+        emitMetaPixel("InitiateCheckout", purchasePayloadFromCart(cart, 0, undefined));
+      }
       return;
     }
+    initiateCheckoutEmittedRef.current = false;
     flushAbandonedCheckoutLead();
     setStep("cart");
     setOrderNumber(null);
@@ -108,7 +117,7 @@ export function CheckoutDrawer({
     setCustomerPhone("");
     setCustomerAddress("");
     setNotes("");
-  }, [open, flushAbandonedCheckoutLead]);
+  }, [open, flushAbandonedCheckoutLead, cart]);
 
   useEffect(() => {
     return () => {
@@ -166,7 +175,28 @@ export function CheckoutDrawer({
       orderSucceededRef.current = true;
       setOrderNumber(data.orderNumber);
       setStep("done");
+      const cartSnapshot = cart.map((c) => ({ ...c }));
       setCart([]);
+      const purchaseBase = purchasePayloadFromCart(
+        cartSnapshot,
+        delivery,
+        typeof data.orderNumber === "string" ? data.orderNumber : undefined,
+      );
+      const metaEventId = crypto.randomUUID();
+      emitMetaPixel("Purchase", { ...purchaseBase, eventID: metaEventId });
+      const lpId = landingPageId?.trim();
+      if (lpId) {
+        void postMetaConversionFromBrowser({
+          landingPageId: lpId,
+          eventName: "Purchase",
+          eventId: metaEventId,
+          phone: customerPhone.trim(),
+          value: purchaseBase.value,
+          currency: purchaseBase.currency,
+          contentIds: purchaseBase.content_ids,
+          numItems: purchaseBase.num_items,
+        });
+      }
       toast.success("Order placed!");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Order failed");

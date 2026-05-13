@@ -4,6 +4,7 @@ import type { LandingBlock } from "@/lib/landing-blocks";
 import type { LandingImageObjectFit, LandingImageObjectPosition } from "@/lib/landing-image-display";
 import { landingImageObjectClassName } from "@/lib/landing-image-display";
 import { OptimizedImage } from "@/components/landing-builder/OptimizedImage";
+import { LANDING_MEDIA_PLACEHOLDER_PATH } from "@/lib/landing-media-placeholder";
 import { blockCtaButtonStyle } from "@/lib/cta-button-style";
 import { heroBannerOverlayClass } from "@/lib/hero-banner";
 import { toVideoEmbedSrc } from "@/lib/video-embed";
@@ -56,14 +57,12 @@ function HeroVideoSection({
 
 function HeroImageSection({
   imageUrl,
-  preview,
   imageSectionEnabled,
   imageSizes,
   objectFit,
   objectPosition,
 }: {
   imageUrl?: string;
-  preview?: boolean;
   imageSectionEnabled?: boolean;
   imageSizes: string;
   objectFit?: LandingImageObjectFit;
@@ -90,10 +89,22 @@ function HeroImageSection({
       </section>
     );
   }
-  if (preview && imageSectionEnabled) {
+  if (imageSectionEnabled) {
     return (
-      <section className="border-y border-[var(--lp-border)] bg-[var(--lp-surface-alt)] px-4 py-3 text-center text-xs text-[var(--lp-muted)]">
-        Upload or paste an image URL to show the image section above the hero text.
+      <section className="border-y border-[var(--lp-border)] bg-[var(--lp-surface-alt)]">
+        <div className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
+          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[var(--lp-surface-alt)] shadow-lg">
+            <OptimizedImage
+              src={LANDING_MEDIA_PLACEHOLDER_PATH}
+              alt=""
+              fill
+              className="object-cover object-center opacity-[0.68]"
+              sizes={imageSizes}
+              quality={85}
+              loading="lazy"
+            />
+          </div>
+        </div>
       </section>
     );
   }
@@ -138,21 +149,12 @@ export function HeroBlock({
     block.imageSectionEnabled === true ? (
       <HeroImageSection
         imageUrl={block.imageSectionUrl}
-        preview={preview}
         imageSectionEnabled={block.imageSectionEnabled}
         imageSizes={imageSizes}
         objectFit={block.imageSectionObjectFit}
         objectPosition={block.imageSectionObjectPosition}
       />
     ) : null;
-
-  // Gradient fallback derived from theme tokens so an unbannered hero
-  // reflects the current template's primary/accent colors instead of
-  // the old hardcoded emerald/amber fade.
-  const bannerFallbackStyle: React.CSSProperties = {
-    backgroundImage:
-      "linear-gradient(135deg, var(--lp-primary) 0%, color-mix(in srgb, var(--lp-primary) 70%, #000) 55%, var(--lp-accent) 100%)",
-  };
 
   const ctaBtnStyle = blockCtaButtonStyle(block);
   const ctaClass = `inline-block rounded-xl px-6 py-3 text-sm font-bold shadow-lg transition hover:opacity-90 ${
@@ -175,7 +177,19 @@ export function HeroBlock({
                 quality={90}
               />
             </div>
-          ) : null}
+          ) : (
+            <div className="relative aspect-[21/9] max-h-[min(52vh,420px)] min-h-[160px] w-full sm:min-h-[200px]">
+              <OptimizedImage
+                src={LANDING_MEDIA_PLACEHOLDER_PATH}
+                alt=""
+                fill
+                className="object-cover object-center opacity-[0.72]"
+                priority
+                sizes={imageSizes}
+                quality={85}
+              />
+            </div>
+          )}
           {imageSection}
           <div className="border-b border-[var(--lp-border)] bg-[var(--lp-surface)]">
             <div className="relative mx-auto max-w-5xl px-4 py-10 sm:py-14">
@@ -221,7 +235,18 @@ export function HeroBlock({
             <div className={`absolute inset-0 ${heroBannerOverlayClass(block.overlay)}`} />
           </div>
         ) : (
-          <div className="absolute inset-0" style={bannerFallbackStyle} />
+          <div className="absolute inset-0">
+            <OptimizedImage
+              src={LANDING_MEDIA_PLACEHOLDER_PATH}
+              alt=""
+              fill
+              className="object-cover object-center opacity-[0.72]"
+              priority
+              sizes={imageSizes}
+              quality={85}
+            />
+            <div className={`absolute inset-0 ${heroBannerOverlayClass(block.overlay)}`} />
+          </div>
         )}
         <div className="relative mx-auto max-w-5xl px-4 py-16 sm:py-24 lg:py-28">
           {block.eyebrow ? (

@@ -68,21 +68,26 @@ export function renderGenericBlock(block: LandingBlock, ctx: GenericBlockContext
   switch (block.type) {
     case "hero":
       inner = (
-        <HeroBlock
-          key={block.id}
-          block={block}
-          checkoutAnchorId={ctx.checkoutAnchorId}
-          preview={ctx.preview}
-          previewViewport={ctx.previewViewport}
-          isDark={ctx.isDark}
-        />
+        <div key={block.id} className="min-w-0 w-full" data-maslama-vc="hero">
+          <HeroBlock
+            block={block}
+            checkoutAnchorId={ctx.checkoutAnchorId}
+            preview={ctx.preview}
+            previewViewport={ctx.previewViewport}
+            isDark={ctx.isDark}
+          />
+        </div>
       );
       break;
     case "feature-grid":
       inner = <FeatureGridBlock key={block.id} block={block} />;
       break;
     case "package-grid":
-      inner = <PackageGridBlock key={block.id} block={block} />;
+      inner = (
+        <div key={block.id} className="min-w-0 w-full" data-maslama-vc="package-grid">
+          <PackageGridBlock block={block} />
+        </div>
+      );
       break;
     case "section-nav":
       inner = (

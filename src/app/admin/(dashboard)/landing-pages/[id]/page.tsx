@@ -5,6 +5,7 @@ import { getTenantScopeOrRedirect } from "@/lib/admin-scope";
 import { tenantMayDelete } from "@/lib/api-helpers";
 import { serializeProduct, serializeSettings } from "@/lib/serialize";
 import { getOrCreateSiteSettings } from "@/lib/settings";
+import { parseTenantTrackingSettings } from "@/lib/tenant-tracking-settings";
 import { LandingPageEditor } from "@/components/admin/LandingPageEditor";
 
 type Props = { params: Promise<{ id: string }> };
@@ -23,16 +24,21 @@ export default async function EditLandingPagePage({ params }: Props) {
   });
   if (!page) notFound();
 
-  const [products, settingsRow] = await Promise.all([
+  const [products, settingsRow, tenantRow] = await Promise.all([
     prisma.product.findMany({
       where: { tenantId },
       orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
     }),
     getOrCreateSiteSettings(),
+    prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { trackingSettings: true },
+    }),
   ]);
 
   const productsJson = products.map(serializeProduct);
   const settings = serializeSettings(settingsRow);
+  const tenantTracking = parseTenantTrackingSettings(tenantRow?.trackingSettings ?? {});
 
   return (
     <div>
@@ -86,6 +92,7 @@ export default async function EditLandingPagePage({ params }: Props) {
         settings={settings}
         uploadScopedTenantId={tenantId}
         canPurgeTenantImages={canPurgeTenantImages}
+        tenantTracking={tenantTracking}
       />
     </div>
   );

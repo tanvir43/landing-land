@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { LandingBlock } from "@/lib/landing-blocks";
+import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 
 /**
  * Integration logo grid with optional category tabs. When `categories`
@@ -91,23 +92,12 @@ export function IntegrationsBlock({
             className="group flex min-w-0 aspect-square flex-col items-center justify-center gap-1.5 rounded-[var(--lp-radius-md)] border border-[var(--lp-border)] bg-[var(--lp-surface)] p-2 text-center transition-[transform,box-shadow,border-color] duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:-translate-y-0.5 hover:border-[var(--lp-primary-300)] sm:gap-2 sm:p-4"
             style={{ boxShadow: "var(--lp-shadow-sm)" }}
           >
-            {item.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={item.imageUrl}
-                alt={item.name}
-                loading="lazy"
-                className="h-10 w-10 object-contain"
-              />
-            ) : (
-              <div
-                className="flex h-10 w-10 items-center justify-center rounded-[var(--lp-radius-sm)] bg-[var(--lp-primary-50)] font-bold text-[var(--lp-primary-700)]"
-                style={{ fontSize: "var(--lp-text-lg)" }}
-                aria-hidden
-              >
-                {item.name.charAt(0).toUpperCase()}
-              </div>
-            )}
+            <LandingMediaSlot
+              slot="commerce.integrationTile"
+              src={item.imageUrl?.trim() || null}
+              alt={item.name}
+              loading="lazy"
+            />
             <div className="line-clamp-2 w-full min-w-0 break-words px-0.5 text-xs font-medium text-[var(--lp-text)] sm:text-sm">
               {item.name}
             </div>

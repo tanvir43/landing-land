@@ -1,6 +1,7 @@
 "use client";
 
 import type { LandingBlock } from "@/lib/landing-blocks";
+import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 
 type MetricsBlock = Extract<LandingBlock, { type: "metrics" }>;
 type LogoStripBlock = Extract<LandingBlock, { type: "logo-strip" }>;
@@ -52,18 +53,22 @@ export function MfcTrustRail({ block }: { block: MetricsBlock | LogoStripBlock }
       ) : null}
       <div className="flex min-w-0 items-center gap-6 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {block.items.map((item, i) => {
-          const inner = item.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={item.imageUrl}
-              alt={item.name}
-              loading="lazy"
-              className="h-7 w-auto max-w-[120px] object-contain opacity-65 grayscale transition-[opacity,filter] duration-200 hover:opacity-100 hover:grayscale-0"
-            />
-          ) : (
-            <span className="whitespace-nowrap text-sm font-semibold tracking-wide text-[var(--lp-muted)]">
-              {item.name}
-            </span>
+          const hasLogo = Boolean(item.imageUrl?.trim());
+          const inner = (
+            <div className="flex flex-col items-center gap-1.5">
+              <LandingMediaSlot
+                slot="trust.logo"
+                src={item.imageUrl?.trim() || null}
+                alt={item.name}
+                loading="lazy"
+                className={`opacity-65 grayscale transition-[opacity,filter] duration-200 hover:opacity-100 hover:grayscale-0 ${hasLogo ? "" : "opacity-90"}`}
+              />
+              {!hasLogo ? (
+                <span className="max-w-[120px] text-center text-[11px] font-semibold tracking-wide text-[var(--lp-muted)]">
+                  {item.name}
+                </span>
+              ) : null}
+            </div>
           );
           return (
             <div key={i} className="shrink-0">

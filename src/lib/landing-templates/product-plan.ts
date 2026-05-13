@@ -33,6 +33,8 @@ export const TEMPLATE_PRODUCT_PLAN_BY_ID: Readonly<Record<string, LandingTemplat
   Object.freeze({
     /** Regular line: fast / starter presets we ship with the Regular story */
     "minimal-fast-commerce": "regular",
+    "flash-deal-funnel": "regular",
+    "story-led-trust-commerce": "regular",
     "minimal-mono": "regular",
     "generic-aurora": "regular",
     /** Standard line: solid defaults + BD funnels + campaign skins */

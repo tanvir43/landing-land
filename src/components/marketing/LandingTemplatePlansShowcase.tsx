@@ -21,7 +21,7 @@ const PLANS: PlanCard[] = [
     id: "regular",
     title: "Regular",
     titleBn: "রেগুলার",
-    templateCount: 3,
+    templateCount: 5,
     tone: "pink",
     crossedPrice: "৳৯,৯৯৯",
     price: "৳৪,৯৯৯",

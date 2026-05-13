@@ -51,7 +51,9 @@ function themesMatch(a: LandingTheme, b: LandingTheme): boolean {
     (a.primary ?? "") === (b.primary ?? "") &&
     (a.accent ?? "") === (b.accent ?? "") &&
     aBg === bBg &&
-    (a.fontDisplay ?? "sans") === (b.fontDisplay ?? "sans")
+    (a.fontDisplay ?? "sans") === (b.fontDisplay ?? "sans") &&
+    (a.themeVariant ?? "") === (b.themeVariant ?? "") &&
+    (a.commerceCategorySkin ?? "") === (b.commerceCategorySkin ?? "")
   );
 }
 

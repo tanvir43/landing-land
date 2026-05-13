@@ -1,4 +1,5 @@
 import type { LandingBlock } from "@/lib/landing-blocks";
+import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 
 // 8% tint of the primary brand color — gives the testimonials strip a
 // subtle on-brand backdrop without requiring a separate token.
@@ -37,24 +38,43 @@ export function TestimonialsBlock({
               key={i}
               className="flex min-h-0 min-w-0 flex-col rounded-2xl border border-[var(--lp-border)] bg-[var(--lp-surface)] p-4 shadow-sm sm:p-5"
             >
-              {item.rating != null ? (
-                <p
-                  className="flex flex-nowrap gap-0.5 text-[0.95rem] leading-none text-[var(--lp-accent)] sm:text-base"
-                  aria-label={`Rating ${Math.round(item.rating)} of 5`}
-                >
-                  {Array.from({ length: Math.round(item.rating) }, (_, j) => (
-                    <span key={j} aria-hidden>
-                      ★
-                    </span>
-                  ))}
-                </p>
-              ) : null}
-              <p className="mt-2 min-w-0 flex-1 text-sm leading-snug text-[var(--lp-text)] [overflow-wrap:anywhere] sm:leading-relaxed">
-                &ldquo;{item.body}&rdquo;
-              </p>
-              <footer className="mt-2 min-w-0 text-sm font-semibold leading-snug text-[var(--lp-muted)] [overflow-wrap:anywhere]">
-                — {item.name}
-              </footer>
+              {item.imageUrl?.trim() ? (
+                <>
+                  <LandingMediaSlot
+                    slot="commerce.socialProof"
+                    src={item.imageUrl.trim()}
+                    alt=""
+                    className="w-full"
+                  />
+                  {item.name.trim() ? (
+                    <footer className="mt-3 min-w-0 text-sm font-semibold leading-snug text-[var(--lp-muted)] [overflow-wrap:anywhere]">
+                      — {item.name}
+                    </footer>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <LandingMediaSlot slot="commerce.socialProof" src={null} alt="" className="mb-3 w-full" />
+                  {item.rating != null ? (
+                    <p
+                      className="flex flex-nowrap gap-0.5 text-[0.95rem] leading-none text-[var(--lp-accent)] sm:text-base"
+                      aria-label={`Rating ${Math.round(item.rating)} of 5`}
+                    >
+                      {Array.from({ length: Math.round(item.rating) }, (_, j) => (
+                        <span key={j} aria-hidden>
+                          ★
+                        </span>
+                      ))}
+                    </p>
+                  ) : null}
+                  <p className="mt-2 min-w-0 flex-1 text-sm leading-snug text-[var(--lp-text)] [overflow-wrap:anywhere] sm:leading-relaxed">
+                    &ldquo;{item.body}&rdquo;
+                  </p>
+                  <footer className="mt-2 min-w-0 text-sm font-semibold leading-snug text-[var(--lp-muted)] [overflow-wrap:anywhere]">
+                    — {item.name}
+                  </footer>
+                </>
+              )}
             </blockquote>
           ))}
         </div>

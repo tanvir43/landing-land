@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
 import { normalizeThemeHex, type LandingTheme } from "@/lib/landing-blocks";
+import { getCategorySkinPreset } from "@/lib/landing-category-skins";
+import { getLandingThemeVariantById } from "@/lib/landing-theme-variants";
 
 /**
  * Resolved defaults for every token, split between light and dark page
@@ -155,7 +157,7 @@ function bestCheckoutFillFromAccentHue(
 
 function resolveOrderCtaFromAccent(
   accentHex: string,
-  defaults: typeof LIGHT_DEFAULTS | typeof DARK_DEFAULTS,
+  defaults: { bg: string; surface: string; surfaceAlt: string },
   primaryHex: string,
   bgStyleDark: boolean,
 ): { bg: string; ink: string } {
@@ -317,10 +319,15 @@ function buildPrimaryGlow(primary: string): string {
  *
  * Core brand tokens:
  * - `--lp-primary` / `--lp-primary-ink`: brand color + contrasting text
- * - `--lp-order-cta-bg`: checkout primary button fill (accent hue when it
- *   reads as a clear saturated CTA; **very dark warm mud** falls back to
- *   `--lp-primary` for a standard green commerce button)
+ * - `--lp-conversion-cta-bg` / `--lp-conversion-cta-text`: hero / sticky /
+ *   closing-band primary action fills (curated category `surfaces.cta`
+ *   when present; otherwise same as primary)
+ * - `--lp-order-cta-bg`: checkout primary button fill (explicit
+ *   `surfaces.cta` when present; else accent hue sweep; **very dark warm
+ *   mud** falls back to `--lp-primary`)
  * - `--lp-order-cta-text`: contrasting label color on `--lp-order-cta-bg`
+ * - `--lp-topbar` / `--lp-topbar-ink`: optional strip chrome when the
+ *   surface pack defines `topbar` (announcement / contact bar)
  * - `--lp-primary-50..900`: auto-derived tonal scale (see
  *   `buildPrimaryScale`) for subtle backgrounds, borders, pressed
  *   states, and dark ink variants
@@ -334,7 +341,8 @@ function buildPrimaryGlow(primary: string): string {
  *   avoid raw `--lp-primary` on those surfaces — a dark brand hex can
  *   disappear on dark mode while it still works on buttons.)
  * - `--lp-border`: low-emphasis separators and card outlines
- *
+ * - `--lp-highlight`: optional soft band tint (`var(--lp-highlight, …)` in
+ *   section shells; omitted when the surface pack has no `highlight`)
  * Typography:
  * - `--lp-font-sans-en` / `--lp-font-sans-bn`: locale-aware body sans
  *   stacks. The root layout registers Inter (EN) and Noto Sans Bengali
@@ -373,14 +381,81 @@ function buildPrimaryGlow(primary: string): string {
  *   (`clamp(48px, 8vw, 112px)`) so hero / feature / cta sections
  *   breathe consistently across viewport widths.
  */
-export function landingThemeStyle(theme: LandingTheme): CSSProperties {
-  const dark = theme.bgStyle === "dark";
+export function landingThemeStyle(
+  theme: LandingTheme,
+  templateId?: string | null,
+): CSSProperties {
+  const categoryPreset =
+    templateId?.trim() && theme.commerceCategorySkin?.trim()
+      ? getCategorySkinPreset(templateId.trim(), theme.commerceCategorySkin.trim())
+      : undefined;
+
+  const variantPreset =
+    categoryPreset != null
+      ? undefined
+      : theme.themeVariant
+        ? getLandingThemeVariantById(theme.themeVariant)
+        : undefined;
+
+  const skinTheme = categoryPreset?.theme;
+  const skinSurfaces = categoryPreset?.surfaces;
+
+  const dark =
+    theme.bgStyle === "dark" ||
+    (!theme.bgStyle && skinTheme?.bgStyle === "dark") ||
+    (!theme.bgStyle && !skinTheme && variantPreset?.theme.bgStyle === "dark");
   const defaults = dark ? DARK_DEFAULTS : LIGHT_DEFAULTS;
 
-  const primary = normalizeThemeHex(theme.primary) ?? defaults.primary;
-  const accent = normalizeThemeHex(theme.accent) ?? defaults.accent;
-  const fontDisplay =
+  const surf = skinSurfaces ?? variantPreset?.surfaces;
+  const surfacesResolved = surf
+    ? {
+        bg: surf.bg,
+        surface: surf.surface,
+        surfaceAlt: surf.surfaceAlt,
+        text: surf.text,
+        muted: surf.muted,
+        border: surf.border,
+        cta: surf.cta,
+        topbar: surf.topbar,
+        highlight: surf.highlight,
+      }
+    : {
+        bg: defaults.bg,
+        surface: defaults.surface,
+        surfaceAlt: defaults.surfaceAlt,
+        text: defaults.text,
+        muted: defaults.muted,
+        border: defaults.border,
+        cta: undefined as string | undefined,
+        topbar: undefined as string | undefined,
+        highlight: undefined as string | undefined,
+      };
+
+  const primary =
+    normalizeThemeHex(theme.primary) ??
+    normalizeThemeHex(skinTheme?.primary) ??
+    normalizeThemeHex(variantPreset?.theme.primary) ??
+    defaults.primary;
+  const accent =
+    normalizeThemeHex(theme.accent) ??
+    normalizeThemeHex(skinTheme?.accent) ??
+    normalizeThemeHex(variantPreset?.theme.accent) ??
+    defaults.accent;
+
+  const fontDisplayResolved =
     theme.fontDisplay === "serif"
+      ? "serif"
+      : theme.fontDisplay === "sans"
+        ? "sans"
+        : skinTheme?.fontDisplay === "serif"
+          ? "serif"
+          : skinTheme?.fontDisplay === "sans"
+            ? "sans"
+            : variantPreset?.theme.fontDisplay === "serif"
+              ? "serif"
+              : "sans";
+  const fontDisplay =
+    fontDisplayResolved === "serif"
       ? "var(--font-display-en), var(--font-display-bn), serif"
       : "inherit";
 
@@ -388,23 +463,46 @@ export function landingThemeStyle(theme: LandingTheme): CSSProperties {
   const shadowGlow = buildPrimaryGlow(primary);
   const primaryInk = pickContrastingInkForHex(primary, "#ffffff");
 
-  const orderResolved = resolveOrderCtaFromAccent(accent, defaults, primary, dark);
+  const explicitCtaFill = normalizeThemeHex(surfacesResolved.cta);
+  const orderResolved = explicitCtaFill
+    ? { bg: explicitCtaFill, ink: pickOrderCtaInk(explicitCtaFill) }
+    : resolveOrderCtaFromAccent(
+        accent,
+        {
+          bg: surfacesResolved.bg,
+          surface: surfacesResolved.surface,
+          surfaceAlt: surfacesResolved.surfaceAlt,
+        },
+        primary,
+        dark,
+      );
   const orderCtaBg = orderResolved.bg;
   const orderCtaText = orderResolved.ink;
+
+  const conversionCtaBg = explicitCtaFill ?? primary;
+  const conversionCtaText = explicitCtaFill ? pickOrderCtaInk(explicitCtaFill) : primaryInk;
+
+  const topbarFill = normalizeThemeHex(surfacesResolved.topbar);
+  const topbarInk = topbarFill ? pickContrastingInkForHex(topbarFill, "#ffffff") : undefined;
+  const highlightFill = normalizeThemeHex(surfacesResolved.highlight);
 
   return {
     "--lp-primary": primary,
     "--lp-primary-ink": primaryInk,
     "--lp-order-cta-bg": orderCtaBg,
     "--lp-order-cta-text": orderCtaText,
+    "--lp-conversion-cta-bg": conversionCtaBg,
+    "--lp-conversion-cta-text": conversionCtaText,
+    ...(topbarFill ? { "--lp-topbar": topbarFill, "--lp-topbar-ink": topbarInk } : {}),
+    ...(highlightFill ? { "--lp-highlight": highlightFill } : {}),
     "--lp-accent": accent,
     "--lp-accent-ink": pickContrastingInkForHex(accent, "#0a0a0a"),
-    "--lp-bg": defaults.bg,
-    "--lp-surface": defaults.surface,
-    "--lp-surface-alt": defaults.surfaceAlt,
-    "--lp-text": defaults.text,
-    "--lp-muted": defaults.muted,
-    "--lp-border": defaults.border,
+    "--lp-bg": surfacesResolved.bg,
+    "--lp-surface": surfacesResolved.surface,
+    "--lp-surface-alt": surfacesResolved.surfaceAlt,
+    "--lp-text": surfacesResolved.text,
+    "--lp-muted": surfacesResolved.muted,
+    "--lp-border": surfacesResolved.border,
     "--lp-font-display": fontDisplay,
     "--lp-font-sans-en":
       "var(--font-sans-en), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",

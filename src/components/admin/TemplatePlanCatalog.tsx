@@ -13,7 +13,7 @@ import type {
 } from "@/lib/landing-templates/types";
 
 /** This page only lists templates we have shipped for the plan catalog (expand later). */
-const PLAN_CATALOG_TEMPLATE_IDS = new Set<string>(["minimal-fast-commerce"]);
+const PLAN_CATALOG_TEMPLATE_IDS = new Set<string>(["minimal-fast-commerce", "flash-deal-funnel"]);
 
 /**
  * Plan catalog: filtered list, grouped by product plan. Empty plan rows are omitted.

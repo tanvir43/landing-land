@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { canonicalPublicHostname } from "@/lib/custom-domain";
 import { prisma } from "@/lib/prisma";
 
 const ROOT_DOMAIN = (process.env.MASLAMA_ROOT_DOMAIN ?? "").toLowerCase();
@@ -74,13 +75,26 @@ function slugFromHost(host: string): string | null {
   return null;
 }
 
+/** When the browser `Host` matches `Tenant.customDomain`, returns that tenant id. */
+export async function findTenantIdByCustomDomainHost(hostHeader: string | null): Promise<string | null> {
+  if (!hostHeader) return null;
+  const canonical = canonicalPublicHostname(hostHeader);
+  if (!canonical) return null;
+  const tenant = await prisma.tenant.findFirst({
+    where: { isActive: true, customDomain: canonical },
+    select: { id: true },
+  });
+  return tenant?.id ?? null;
+}
+
 /**
  * Resolves the public tenant for the incoming request. Looks up by:
  *   1. `tenantSearchParam` when passed (App Router pages pass `searchParams.tenant`
  *      so showcase links like `/landing/x?tenant=…` work without a `Request`)
  *   2. `?tenant=<slug>` on the request URL, or `x-maslama-tenant` header
- *   3. Subdomain of `MASLAMA_ROOT_DOMAIN` (production)
- *   4. Falls back to the default tenant slug (`MASLAMA_DEFAULT_TENANT_SLUG`,
+ *   3. `Host` matching `Tenant.customDomain` (apex or bare hostname; `www.` ignored)
+ *   4. Subdomain of `MASLAMA_ROOT_DOMAIN` (production)
+ *   5. Falls back to the default tenant slug (`MASLAMA_DEFAULT_TENANT_SLUG`,
  *      default `"maslama"`) so the existing storefront keeps working.
  */
 export async function resolveTenantId(
@@ -93,7 +107,11 @@ export async function resolveTenantId(
 
   if (!slug) {
     const host = extractHost(request);
-    if (host) slug = slugFromHost(host);
+    if (host) {
+      const byDomain = await findTenantIdByCustomDomainHost(host);
+      if (byDomain) return byDomain;
+      slug = slugFromHost(host);
+    }
   }
 
   if (!slug) slug = DEFAULT_TENANT_SLUG;

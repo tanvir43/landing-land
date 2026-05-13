@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import toast from "react-hot-toast";
 import type { LandingProduct, LandingSettings } from "@/components/landing/types";
 import { checkoutPrimaryCtaCoreClassName } from "@/lib/cta-button-style";
+import { emitMetaPixel } from "@/lib/meta-pixel/emit-meta-pixel";
+import { postMetaConversionFromBrowser } from "@/lib/meta-capi/post-conversion-from-browser";
+import { purchasePayloadSingleProduct, viewContentPayloadForProduct } from "@/lib/meta-pixel/product-payload";
 import { submitAbandonedCheckoutLead } from "@/lib/submit-abandoned-checkout-lead";
+import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 
 function digitCount(s: string): number {
   return (s.match(/\d/g) ?? []).length;
@@ -45,6 +48,7 @@ export function LandingCheckoutInline({
   previewRef.current = preview;
   const orderSucceededRef = useRef(false);
   const abandonSentRef = useRef(false);
+  const initiateCheckoutTrackedRef = useRef(false);
   const formRef = useRef({
     customerName,
     customerPhone,
@@ -136,6 +140,26 @@ export function LandingCheckoutInline({
       if (!res.ok) throw new Error(data.error || "Order failed");
       orderSucceededRef.current = true;
       setOrderNumber(data.orderNumber);
+      const purchaseBase = purchasePayloadSingleProduct(
+        product,
+        variantLabel,
+        quantity,
+        delivery,
+        typeof data.orderNumber === "string" ? data.orderNumber : undefined,
+      );
+      const metaEventId = crypto.randomUUID();
+      emitMetaPixel("Purchase", { ...purchaseBase, eventID: metaEventId });
+      void postMetaConversionFromBrowser({
+        landingPageId,
+        eventName: "Purchase",
+        eventId: metaEventId,
+        phone: customerPhone.trim(),
+        value: purchaseBase.value,
+        currency: purchaseBase.currency,
+        contentIds: purchaseBase.content_ids,
+        numItems: purchaseBase.num_items,
+        contentName: purchaseBase.content_name,
+      });
       toast.success("Order placed!");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Order failed");
@@ -160,11 +184,7 @@ export function LandingCheckoutInline({
     <div className="space-y-6 text-[var(--lp-text)]">
       <div className="flex flex-col gap-3 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)] p-4 shadow-sm sm:flex-row sm:items-start sm:gap-4">
         <div className="flex min-w-0 flex-1 gap-4">
-        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-[var(--lp-surface-alt)]">
-          {product.images[0] ? (
-            <Image src={product.images[0]} alt="" fill className="object-cover" sizes="80px" />
-          ) : null}
-        </div>
+        <LandingMediaSlot slot="checkout.productThumb" src={product.images[0] ?? null} alt="" />
         <div className="min-w-0 flex-1">
           <p className="break-words font-bengali font-semibold text-[var(--lp-text)]">{product.name}</p>
           {product.variants.length > 0 ? (
@@ -204,7 +224,22 @@ export function LandingCheckoutInline({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div
+        className="space-y-4"
+        onFocusCapture={() => {
+          if (previewRef.current) return;
+          if (initiateCheckoutTrackedRef.current) return;
+          initiateCheckoutTrackedRef.current = true;
+          const vc = viewContentPayloadForProduct(product);
+          emitMetaPixel("InitiateCheckout", {
+            content_ids: [product.id],
+            value: subtotal,
+            currency: vc.currency,
+            num_items: quantity,
+          });
+        }}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="mb-1 block text-sm font-medium text-[var(--lp-text)]">Full name</label>
           <input
@@ -243,6 +278,7 @@ export function LandingCheckoutInline({
           className="w-full rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface-alt)] px-3 py-2 text-[var(--lp-text)] placeholder:text-[var(--lp-muted)]"
           disabled={preview}
         />
+      </div>
       </div>
 
       <div className="rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface-alt)] p-4 text-sm text-[var(--lp-text)]">

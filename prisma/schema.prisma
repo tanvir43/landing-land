@@ -37,6 +37,10 @@ model Tenant {
   branding  Json     @default("{}")
   /// Reserved for per-tenant overrides of SiteSettings in a later slice.
   settings  Json     @default("{}")
+  /// Per-tenant analytics / pixel JSON (see `src/lib/tenant-tracking-settings.ts`).
+  trackingSettings Json @default("{}")
+  /// Canonical public hostname without `www.` (e.g. `maslama.com`). Unique when set.
+  customDomain String? @unique
   /// When true, this tenant has unlocked all premium landing-page templates.
   premiumThemesUnlocked Boolean @default(false)
   /// Timestamp of premium themes unlock (null if never unlocked).

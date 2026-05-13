@@ -24,8 +24,9 @@ Defined in `src/lib/landing-blocks.ts`. All fields are **optional**; missing val
 | `bgStyle` | `"light"` \| `"dark"` | Picks built-in neutral palette defaults (background, surface, text, border) |
 | `defaultLocale` | `"en"` \| `"bn"` | Hint for theme-level typography defaults; **page copy locale** is `LandingPage.locale` (separate field in DB) |
 | `fontDisplay` | `"sans"` \| `"serif"` | `"serif"` sets `--lp-font-display` to editorial serif stacks (e.g. Fraunces + Noto Serif Bengali) |
+| `themeVariant` | slug string (`^[a-z0-9-]{2,48}$`) | **R1 / R2 / R3 only:** selects a curated palette from `src/lib/landing-theme-variants.ts` — merges `primary` / `accent` / `bgStyle` / `fontDisplay` and optional **surface pack** (`--lp-bg`, `--lp-surface`, …) while keeping layout code unchanged |
 
-**Parsing:** `parseTheme(raw)` normalizes hex (`normalizeThemeHex`), drops unknown enum values, and maps legacy `bengaliFirst: true|false` → `defaultLocale: "bn"|"en"`.
+**Parsing:** `parseTheme(raw)` normalizes hex (`normalizeThemeHex`), drops unknown enum values, maps legacy `bengaliFirst: true|false` → `defaultLocale: "bn"|"en"`, and accepts `themeVariant` when it matches the slug pattern.
 
 **Minimal valid examples:**
 
@@ -57,14 +58,15 @@ Defined in `src/lib/landing-blocks.ts`. All fields are **optional**; missing val
 ## 3. Where theme lives (data flow)
 
 1. **Database:** `LandingPage.theme` — JSON column, default `{}`.
-2. **API:** `POST/PATCH` `/api/landing-pages` accepts `theme` object; template creation overwrites with the template’s preset theme when `templateId` is used.
-3. **Admin UI:** `LandingPageEditor` holds React state from `parseTheme(initial.theme)`; Settings tab edits colors / light-dark / fonts; **Theme preset strip** loads `/api/landing-templates` and applies another template’s `theme` **without replacing blocks**.
+2. **API:** `POST/PATCH` `/api/landing-pages` accepts `theme` object; template creation merges the template’s preset theme with an optional `themeVariant` body field (defaults to the family’s first palette for R1/R2/R3).
+3. **Admin UI:** `LandingPageEditor` holds React state from `parseTheme(initial.theme)`; Settings tab edits colors / light-dark / fonts; **Brand palette** chips (R1/R2/R3) re-apply curated mixes; **Theme preset strip** loads `/api/landing-templates` and applies another template’s `theme` **without replacing blocks** (R1/R2/R3 picks receive a default variant merge on apply).
 4. **Public / preview:** `LandingPageView` merges `landingThemeStyle(theme)` onto the root `<div style={...}>` and sets `fontFamily` from **page** `locale` (`en` → `--lp-font-sans-en`, `bn` → `--lp-font-sans-bn`).
 
 Key files:
 
 - `src/lib/landing-blocks.ts` — types, `parseTheme`, `normalizeThemeHex`
-- `src/lib/landing-theme.ts` — `landingThemeStyle`, contrast helpers, primary scale, checkout CTA resolution
+- `src/lib/landing-theme.ts` — `landingThemeStyle`, contrast helpers, primary scale, checkout CTA resolution, **curated surface packs** when `themeVariant` resolves
+- `src/lib/landing-theme-variants.ts` — R1/R2/R3 palette registry + `mergeTemplateThemeWithVariant`
 - `src/components/landing-builder/LandingPageView.tsx` — applies CSS variables to shell
 - `src/lib/landing-templates/types.ts` — `LandingTemplate.theme` is `LandingTheme`
 - `src/components/admin/ThemePresetStrip.tsx` — quick-apply presets from catalog
@@ -82,9 +84,7 @@ Components should prefer **`var(--lp-…)`** instead of hard-coded Tailwind pale
 - `--lp-accent`, `--lp-accent-ink`
 - `--lp-order-cta-bg`, `--lp-order-cta-text` — checkout button; **derived from accent hue** with WCAG-ish contrast checks against page surfaces; very dark warm “mud” fills fall back to `--lp-primary`
 
-**Surfaces (from `bgStyle`):**
-
-- `--lp-bg`, `--lp-surface`, `--lp-surface-alt`, `--lp-text`, `--lp-muted`, `--lp-border`
+**Surfaces:** defaults from `bgStyle` (`light` / `dark`), **unless** a valid `themeVariant` supplies a curated surface pack (R1/R2/R3).
 
 **Typography & layout:**
 

@@ -23,6 +23,7 @@ export async function GET() {
       name: t.name,
       plan: t.plan,
       isActive: t.isActive,
+      customDomain: t.customDomain,
       branding: t.branding,
       createdAt: t.createdAt.toISOString(),
       updatedAt: t.updatedAt.toISOString(),

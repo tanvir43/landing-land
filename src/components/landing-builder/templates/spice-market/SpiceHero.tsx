@@ -6,6 +6,7 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import { blockCtaButtonStyle } from "@/lib/cta-button-style";
 import { landingImageObjectClassName } from "@/lib/landing-image-display";
+import { LANDING_MEDIA_PLACEHOLDER_PATH } from "@/lib/landing-media-placeholder";
 import { useHeavyMotionEnabled } from "./_motion";
 
 /**
@@ -39,7 +40,7 @@ export function SpiceHero({
   const heroCtaStyle = blockCtaButtonStyle(block);
 
   return (
-    <header className="relative isolate overflow-hidden">
+    <header className="relative isolate overflow-hidden" data-maslama-vc="hero">
       <div className="absolute inset-0">
         {block.bannerUrl ? (
           <motion.div
@@ -63,13 +64,17 @@ export function SpiceHero({
             />
           </motion.div>
         ) : (
-          <div
-            className="absolute inset-0"
-            style={{
-              backgroundImage:
-                "linear-gradient(135deg, var(--lp-primary) 0%, color-mix(in srgb, var(--lp-primary) 55%, #1a0a05) 60%, var(--lp-accent) 100%)",
-            }}
-          />
+          <div className="absolute inset-0">
+            <Image
+              src={LANDING_MEDIA_PLACEHOLDER_PATH}
+              alt=""
+              fill
+              priority
+              quality={85}
+              sizes="100vw"
+              className="object-cover object-center opacity-[0.72]"
+            />
+          </div>
         )}
         <div
           className="absolute inset-0"

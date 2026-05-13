@@ -71,7 +71,7 @@ export function StickyCommerceRail({
             </div>
             <a
               href={href}
-              className="inline-flex flex-none items-center justify-center rounded-full bg-[var(--lp-primary)] px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-[var(--lp-primary-ink)]"
+              className="inline-flex flex-none items-center justify-center rounded-full bg-[var(--lp-conversion-cta-bg)] px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-[var(--lp-conversion-cta-text)]"
             >
               {label}
             </a>

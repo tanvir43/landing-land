@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Star } from "lucide-react";
 import type { LandingBlock } from "@/lib/landing-blocks";
+import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 
 /**
  * Single centered pull-quote rotator. Auto-advances every 7s (unless
@@ -75,14 +76,33 @@ export function SpiceTestimonials({
               transition={{ duration: 0.5 }}
               className="break-words px-1 font-display text-[clamp(1.25rem,2vw,1.75rem)] font-medium leading-snug text-[var(--lp-text)]"
             >
-              {current.body}
-              <footer className="mt-8 flex flex-col items-center gap-3">
+              <LandingMediaSlot
+                slot="commerce.socialProof"
+                src={current.imageUrl?.trim() || null}
+                alt=""
+                loading="lazy"
+                className="mx-auto w-full max-w-2xl shadow-inner"
+              />
+              {current.body.trim() ? (
+                <p className="mt-6 px-1 font-display text-[clamp(1.05rem,1.6vw,1.35rem)] font-medium leading-snug text-[var(--lp-text)]">
+                  {current.body}
+                </p>
+              ) : null}
+              <footer
+                className={
+                  current.imageUrl?.trim() && !current.name.trim()
+                    ? "hidden"
+                    : "mt-8 flex flex-col items-center gap-3"
+                }
+              >
                 <span className="inline-flex items-center gap-3 rounded-full border border-[var(--lp-accent)]/40 bg-[var(--lp-surface)] px-4 py-2 text-sm font-semibold text-[var(--lp-text)] shadow-sm">
-                  <span className="flex text-[var(--lp-accent)]">
-                    {Array.from({ length: rating }).map((_, i) => (
-                      <Star key={i} className="h-3.5 w-3.5 fill-current" />
-                    ))}
-                  </span>
+                  {current.imageUrl?.trim() ? null : (
+                    <span className="flex text-[var(--lp-accent)]">
+                      {Array.from({ length: rating }).map((_, i) => (
+                        <Star key={i} className="h-3.5 w-3.5 fill-current" />
+                      ))}
+                    </span>
+                  )}
                   <span>{current.name}</span>
                 </span>
               </footer>

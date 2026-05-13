@@ -9,6 +9,8 @@ import {
   cloneTemplateBlocks,
   getTemplateById,
 } from "@/lib/landing-templates";
+import { mergeTemplateThemeWithVariant } from "@/lib/landing-theme-variants";
+import { mergeTemplateThemeWithCategorySkin } from "@/lib/landing-category-skins";
 import { loadTemplateGateContext } from "@/lib/load-template-gate";
 import type { LandingLocale } from "@/lib/landing-templates";
 
@@ -130,7 +132,23 @@ export async function POST(request: Request) {
         check.template,
         localePayload,
       ) as unknown as Prisma.InputJsonValue;
-      themePayload = check.template.theme as unknown as Prisma.InputJsonValue;
+      const requestedSkin =
+        typeof body.commerceCategorySkin === "string"
+          ? body.commerceCategorySkin.trim()
+          : "";
+      if (requestedSkin) {
+        themePayload = mergeTemplateThemeWithCategorySkin(
+          check.template.theme,
+          templateId,
+          requestedSkin,
+        ) as unknown as Prisma.InputJsonValue;
+      } else {
+        themePayload = mergeTemplateThemeWithVariant(
+          check.template.theme,
+          templateId,
+          typeof body.themeVariant === "string" ? body.themeVariant : undefined,
+        ) as unknown as Prisma.InputJsonValue;
+      }
     } else if (body.blocks !== undefined) {
       const v = validateBlocksArray(body.blocks);
       if (!v.ok) return NextResponse.json({ error: v.error }, { status: 400 });

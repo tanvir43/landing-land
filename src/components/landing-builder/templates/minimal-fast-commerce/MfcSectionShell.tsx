@@ -17,7 +17,7 @@ export function MfcSectionShell({ toneIndex, className = "", children }: MfcSect
     mod === 0
       ? "bg-[var(--lp-surface)]"
       : mod === 1
-        ? "bg-[var(--lp-bg)]"
+        ? "bg-[var(--lp-highlight,var(--lp-bg))]"
         : "border-y border-[var(--lp-border)] bg-[var(--lp-surface)]";
 
   return (

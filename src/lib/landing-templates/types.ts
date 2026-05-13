@@ -1,4 +1,5 @@
 import type { LandingBlock, LandingTheme } from "@/lib/landing-blocks";
+import type { CommerceCategorySkinSummary } from "@/lib/landing-category-skins";
 
 /**
  * Tier gates whether a tenant must unlock premium themes before using it.
@@ -115,4 +116,19 @@ export type LandingTemplateSummary = {
    * existing blocks without copying the template's block presets.
    */
   theme: LandingTheme;
+  /**
+   * Curated brand palettes for R1 / R2 / R3 — empty for other templates.
+   */
+  themeVariants: ThemeVariantSummary[];
+  /**
+   * Curated commerce vertical skins for R1 / R2 / R3 — same layout, category atmosphere.
+   */
+  commerceCategorySkins: CommerceCategorySkinSummary[];
+};
+
+export type ThemeVariantSummary = {
+  id: string;
+  label: string;
+  labelBn: string;
+  mood: string;
 };

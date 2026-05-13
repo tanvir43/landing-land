@@ -1,4 +1,5 @@
 import type { LandingBlock } from "@/lib/landing-blocks";
+import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 
 /**
  * "Trusted by" logo row. Renders a muted grayscale rail of partner /
@@ -6,9 +7,8 @@ import type { LandingBlock } from "@/lib/landing-blocks";
  * premium trust signal without visually competing with the hero above
  * it.
  *
- * Items without an `imageUrl` fall back to a typographic wordmark so
- * templates can ship placeholder names and still render cleanly before
- * a merchant uploads real assets.
+ * Items without an `imageUrl` show the shared media placeholder under the
+ * partner name until a merchant uploads a real logo.
  */
 export function LogoStripBlock({
   block,
@@ -30,21 +30,25 @@ export function LogoStripBlock({
       ) : null}
       <div className="grid min-w-0 grid-cols-2 items-center gap-x-6 gap-y-5 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-6 md:grid-cols-4 lg:grid-cols-6">
         {block.items.map((item, i) => {
-          const inner = item.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={item.imageUrl}
-              alt={item.name}
-              loading="lazy"
-              className="h-8 w-auto max-w-[140px] object-contain opacity-70 grayscale transition-[opacity,filter] duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:opacity-100 hover:grayscale-0"
-            />
-          ) : (
-            <span
-              className="font-semibold tracking-wide text-[var(--lp-muted)] opacity-80 transition-opacity duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:opacity-100"
-              style={{ fontSize: "var(--lp-text-base)" }}
-            >
-              {item.name}
-            </span>
+          const hasLogo = Boolean(item.imageUrl?.trim());
+          const inner = (
+            <div className="flex flex-col items-center gap-2">
+              <LandingMediaSlot
+                slot="commerce.trust.logoGrid"
+                src={item.imageUrl?.trim() || null}
+                alt={item.name}
+                loading="lazy"
+                className={`opacity-70 grayscale transition-[opacity,filter] duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:opacity-100 hover:grayscale-0 ${hasLogo ? "" : "opacity-90"}`}
+              />
+              {!hasLogo && item.name.trim() ? (
+                <span
+                  className="max-w-[140px] text-center font-semibold tracking-wide text-[var(--lp-muted)] transition-opacity duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:opacity-100"
+                  style={{ fontSize: "var(--lp-text-xs)" }}
+                >
+                  {item.name}
+                </span>
+              ) : null}
+            </div>
           );
           return (
             <div key={i} className="flex items-center justify-center">

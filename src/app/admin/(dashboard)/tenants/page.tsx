@@ -35,6 +35,7 @@ export default async function TenantsPage() {
     name: t.name,
     plan: t.plan,
     isActive: t.isActive,
+    customDomain: t.customDomain,
     branding: parseBranding(t.branding),
     counts: t._count,
     createdAt: t.createdAt.toISOString(),

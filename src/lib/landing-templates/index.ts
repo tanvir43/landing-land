@@ -20,6 +20,8 @@ import archetypeFunnelOffer from "./catalog/archetype-funnel-offer";
 import archetypeStoreCampaign from "./catalog/archetype-store-campaign";
 import archetypeStoryFaq from "./catalog/archetype-story-faq";
 import minimalFastCommerce from "./catalog/minimal-fast-commerce";
+import flashDealFunnel from "./catalog/flash-deal-funnel";
+import storyLedTrustCommerce from "./catalog/story-led-trust-commerce";
 import minimalMono from "./catalog/minimal-mono";
 import servicesAzure from "./catalog/services-azure";
 import saasAuroraProductLed from "./catalog/saas-aurora-product-led";
@@ -32,6 +34,8 @@ import type {
   LandingTemplateTier,
 } from "./types";
 import { getTemplateProductPlan } from "./product-plan";
+import { themeVariantSummariesForApi } from "@/lib/landing-theme-variants";
+import { commerceCategorySkinsForTemplate } from "@/lib/landing-category-skins";
 
 export { defaultCheckoutBlockForLocale };
 
@@ -43,6 +47,8 @@ export { defaultCheckoutBlockForLocale };
  */
 export const ALL_TEMPLATES: readonly LandingTemplate[] = [
   minimalFastCommerce,
+  flashDealFunnel,
+  storyLedTrustCommerce,
   bdTaalPataliFunnel,
   bdMaslamasLoittaShopFunnel,
   foodMaslamaStandard,
@@ -116,6 +122,8 @@ export function getCatalogForTenant(
       locked: !canUseTemplate(tenant, t, gate),
       defaultLocale: t.defaultLocale,
       theme: t.theme,
+      themeVariants: themeVariantSummariesForApi(t.id),
+      commerceCategorySkins: commerceCategorySkinsForTemplate(t.id),
     });
   }
   return list;
@@ -212,6 +220,7 @@ export type {
   LandingTemplateProductPlan,
   LandingTemplateSummary,
   LandingTemplateTier,
+  ThemeVariantSummary,
 } from "./types";
 export {
   getTemplateProductPlan,

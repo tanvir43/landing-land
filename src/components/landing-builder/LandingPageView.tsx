@@ -12,6 +12,8 @@ import type { MaslamasLoittaShopFunnelConfig } from "@/lib/maslamas-loitta-shop-
 import { parseTaalPataliFunnelConfig } from "@/lib/taal-patali-funnel-config";
 import { parseMaslamasLoittaShopFunnelConfig } from "@/lib/maslamas-loitta-shop-funnel-config";
 import type { BlockHighlight } from "./BlockHighlightWrap";
+import { MetaPixelProvider } from "@/lib/meta-pixel/MetaPixelProvider";
+import type { ResolvedLandingMetaPixel } from "@/lib/meta-pixel/types";
 import { Phone } from "lucide-react";
 
 const LP_VIEW_SENT = "__maslama_lp_view_sent" as const;
@@ -47,6 +49,7 @@ export function LandingPageView({
   highlight,
   funnelConfig,
   funnelEditorSection,
+  metaPixel,
 }: {
   blocks: LandingBlock[];
   product: LandingProduct;
@@ -82,6 +85,8 @@ export function LandingPageView({
   funnelConfig?: unknown;
   /** Admin: highlight matching region in bespoke funnel preview. */
   funnelEditorSection?: string | null;
+  /** Resolved Meta Pixel for this page (tenant default + optional page override). */
+  metaPixel?: ResolvedLandingMetaPixel;
 }) {
   const [cartOpen, setCartOpen] = useState(false);
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -120,7 +125,7 @@ export function LandingPageView({
 
   const pageLocale: "en" | "bn" = locale ?? "en";
   const style = useMemo(() => {
-    const base = landingThemeStyle(theme);
+    const base = landingThemeStyle(theme, templateId);
     return {
       ...base,
       fontFamily:
@@ -128,7 +133,7 @@ export function LandingPageView({
           ? "var(--lp-font-sans-bn)"
           : "var(--lp-font-sans-en)",
     };
-  }, [theme, pageLocale]);
+  }, [theme, pageLocale, templateId]);
 
   const isDark = theme.bgStyle === "dark";
   const waDigits = settings.whatsappNumber.replace(/\D/g, "");
@@ -143,6 +148,10 @@ export function LandingPageView({
   const BespokeRenderer = getBespokeRenderer(templateId);
   const fullBleedBespoke =
     Boolean(templateId) && FULL_BLEED_BESPOKE_TEMPLATE_IDS.has(String(templateId));
+
+  /** Mobile sticky bottom rails (< md) — extra footer inset so legal/footer isn’t hidden */
+  const stickyMobileFooterPad =
+    templateId === "minimal-fast-commerce" || templateId === "flash-deal-funnel";
 
   const parsedFunnel: TaalPataliFunnelConfig | MaslamasLoittaShopFunnelConfig | null =
     templateId === "bd-taal-patali-funnel"
@@ -167,7 +176,7 @@ export function LandingPageView({
     highlight,
   };
 
-  return (
+  const inner = (
     <div
       lang={pageLocale}
       className={
@@ -178,11 +187,11 @@ export function LandingPageView({
       style={style}
     >
       {fullBleedBespoke ? null : announcementBar?.hidden === true ? null : announcementBar?.enabled !== false && announcementBar?.text ? (
-        <div className="sticky top-0 z-40 border-b border-[var(--lp-border)] bg-[var(--lp-primary)] px-3 py-2 text-center text-xs text-[var(--lp-primary-ink)] backdrop-blur break-words sm:px-4 sm:text-sm">
+        <div className="sticky top-0 z-40 border-b border-[var(--lp-border)] bg-[var(--lp-topbar,var(--lp-primary))] px-3 py-2 text-center text-xs text-[var(--lp-topbar-ink,var(--lp-primary-ink))] backdrop-blur break-words sm:px-4 sm:text-sm">
           {announcementBar.text}
         </div>
       ) : (
-        <div className="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-b border-[var(--lp-border)] bg-[var(--lp-primary)] px-3 py-2 text-center text-xs text-[var(--lp-primary-ink)] backdrop-blur sm:gap-x-3 sm:px-4 sm:text-sm">
+        <div className="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-b border-[var(--lp-border)] bg-[var(--lp-topbar,var(--lp-primary))] px-3 py-2 text-center text-xs text-[var(--lp-topbar-ink,var(--lp-primary-ink))] backdrop-blur sm:gap-x-3 sm:px-4 sm:text-sm">
           <span className="hidden sm:inline">Order on WhatsApp </span>
           <a
             href={waHref}
@@ -238,7 +247,13 @@ export function LandingPageView({
       </div>
 
       {fullBleedBespoke ? null : (
-        <footer className="border-t border-[var(--lp-border)] bg-[var(--lp-surface)] py-10 text-[var(--lp-text)]">
+        <footer
+          className={
+            stickyMobileFooterPad
+              ? "border-t border-[var(--lp-border)] bg-[var(--lp-surface)] pt-10 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] text-[var(--lp-text)] md:py-10"
+              : "border-t border-[var(--lp-border)] bg-[var(--lp-surface)] py-10 text-[var(--lp-text)]"
+          }
+        >
           <div className="mx-auto flex min-w-0 max-w-5xl flex-col gap-6 px-4 sm:flex-row sm:justify-between">
             <div className="min-w-0">
               <p className="text-lg font-bold text-[var(--lp-text)]">{settings.footerCompanyName}</p>
@@ -282,5 +297,17 @@ export function LandingPageView({
         </footer>
       )}
     </div>
+  );
+
+  return (
+    <MetaPixelProvider
+      active={metaPixel?.active === true}
+      pixelId={metaPixel?.pixelId ?? null}
+      preview={preview}
+      product={product}
+      deliveryCharge={settings.deliveryChargeDefault}
+    >
+      {inner}
+    </MetaPixelProvider>
   );
 }

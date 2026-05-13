@@ -192,7 +192,7 @@ export function ImageUploadZone({
           drag ? "border-emerald-500 bg-emerald-50/70" : "border-neutral-300 bg-neutral-50/80"
         } ${disabled ? "opacity-60" : ""}`}
       >
-        <p className="text-xs leading-snug text-neutral-600">{hint}</p>
+        <p className="whitespace-pre-line text-xs leading-snug text-neutral-600">{hint}</p>
         {progress !== null ? (
           <div className="mt-2">
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-200">

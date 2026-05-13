@@ -3,12 +3,28 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import type { LandingProduct } from "@/components/landing/types";
+import type { LandingProduct, LandingSettings } from "@/components/landing/types";
+import { LandingPageView } from "@/components/landing-builder/LandingPageView";
 import { TemplateGallery } from "@/components/admin/TemplateGallery";
+import {
+  parseBlocks,
+  parseTheme,
+  type LandingBlock,
+  type LandingTheme,
+} from "@/lib/landing-blocks";
 import type {
   LandingLocale,
   LandingTemplateSummary,
 } from "@/lib/landing-templates/types";
+import {
+  mergeTemplateThemeWithVariant,
+  templateSupportsThemeVariants,
+} from "@/lib/landing-theme-variants";
+import {
+  mergeTemplateThemeWithCategorySkin,
+  templateSupportsCategorySkins,
+  getDefaultCommerceCategorySkinId,
+} from "@/lib/landing-category-skins";
 
 /**
  * Two-step wizard:
@@ -28,11 +44,15 @@ const LOCALE_LABELS: Record<LandingLocale, string> = {
   bn: "Bangla",
 };
 
+const PREVIEW_PAGE_ID = "new-landing-preview";
+
 export function NewLandingPageForm({
   products,
+  settings,
   initialTemplateId,
 }: {
   products: LandingProduct[];
+  settings: LandingSettings;
   /** Deep-link from `/admin/landing-templates/by-plan` (`?template=` on new page). */
   initialTemplateId?: string;
 }) {
@@ -60,6 +80,14 @@ export function NewLandingPageForm({
   const [locale, setLocale] = useState<LandingLocale>("en");
   const presetFromCatalog = useRef(false);
 
+  /** Fetched template blocks + base theme for live preview on step 2. */
+  const [templatePreview, setTemplatePreview] = useState<{
+    blocks: LandingBlock[];
+    theme: LandingTheme;
+  } | null>(null);
+  const [previewLoadError, setPreviewLoadError] = useState<string | null>(null);
+  const [previewViewport, setPreviewViewport] = useState<"mobile" | "desktop">("mobile");
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -69,9 +97,7 @@ export function NewLandingPageForm({
         if (!res.ok) throw new Error(data?.error ?? "Failed to load templates");
         if (!cancelled) setTemplates(data as LandingTemplateSummary[]);
       } catch {
-        // Gallery already surfaces a toast for the same failure; no need
-        // to double up. Leaving `templates` null falls the language
-        // picker back to its current value.
+        if (!cancelled) setTemplates(null);
       }
     })();
     return () => {
@@ -94,11 +120,85 @@ export function NewLandingPageForm({
     return templates.find((t) => t.id === templateId) ?? null;
   }, [templateId, templates]);
 
+  const [commerceCategorySkin, setCommerceCategorySkin] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!selectedTemplate?.commerceCategorySkins?.length) {
+      setCommerceCategorySkin(null);
+      return;
+    }
+    setCommerceCategorySkin(getDefaultCommerceCategorySkinId());
+  }, [selectedTemplate]);
+
+  useEffect(() => {
+    if (step !== "details" || typeof templateId !== "string") {
+      setTemplatePreview(null);
+      setPreviewLoadError(null);
+      return;
+    }
+
+    let cancelled = false;
+    setPreviewLoadError(null);
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/landing-templates/${encodeURIComponent(templateId)}?locale=${encodeURIComponent(locale)}`,
+          { cache: "no-store" },
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          if (data?.code === "THEME_LOCKED") {
+            throw new Error("This theme is locked.");
+          }
+          throw new Error(data?.error ?? "Failed to load template preview");
+        }
+        if (!cancelled) {
+          setTemplatePreview({
+            blocks: parseBlocks(data.blocks),
+            theme: parseTheme(data.theme),
+          });
+        }
+      } catch (e) {
+        if (!cancelled) {
+          setTemplatePreview(null);
+          setPreviewLoadError(e instanceof Error ? e.message : "Preview failed");
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [step, templateId, locale]);
+
+  const previewMergedTheme = useMemo(() => {
+    if (!templatePreview || typeof templateId !== "string") {
+      return parseTheme({});
+    }
+    if (templateSupportsCategorySkins(templateId)) {
+      return mergeTemplateThemeWithCategorySkin(
+        templatePreview.theme,
+        templateId,
+        commerceCategorySkin ?? getDefaultCommerceCategorySkinId(),
+      );
+    }
+    if (templateSupportsThemeVariants(templateId)) {
+      return mergeTemplateThemeWithVariant(
+        templatePreview.theme,
+        templateId,
+        undefined,
+      );
+    }
+    return templatePreview.theme;
+  }, [templatePreview, templateId, commerceCategorySkin]);
+
+  const previewProduct = useMemo(
+    () => products.find((p) => p.id === productId) ?? products[0],
+    [products, productId],
+  );
+
   function handleTemplatePicked(id: string | null) {
     setTemplateId(id);
-    // If the user hasn't overridden the language yet, sync it to the newly
-    // picked template's default. "Start blank" (id === null) leaves the
-    // current value alone — there's no template default to follow.
     if (!localeTouched && id !== null && templates) {
       const next = templates.find((t) => t.id === id);
       if (next?.defaultLocale) setLocale(next.defaultLocale);
@@ -135,7 +235,17 @@ export function NewLandingPageForm({
           productId,
           isPublished: false,
           locale,
-          ...(templateId ? { templateId } : {}),
+          ...(templateId
+            ? {
+                templateId,
+                ...(templateId && templateSupportsCategorySkins(templateId)
+            ? {
+                commerceCategorySkin:
+                  commerceCategorySkin ?? getDefaultCommerceCategorySkinId(),
+              }
+            : {}),
+              }
+            : {}),
         }),
       });
       const data = await res.json();
@@ -154,6 +264,9 @@ export function NewLandingPageForm({
       setLoading(false);
     }
   }
+
+  const showLivePreview =
+    step === "details" && typeof templateId === "string" && Boolean(previewProduct);
 
   return (
     <div className="space-y-6">
@@ -181,69 +294,203 @@ export function NewLandingPageForm({
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="max-w-lg space-y-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-neutral-700">Title</label>
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-lg border border-neutral-300 px-3 py-2"
-              placeholder="e.g. Special chocolate gur"
-              required
+        <div className="lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-8 xl:gap-10">
+          <form onSubmit={handleSubmit} className="max-w-lg space-y-4">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-neutral-700">Title</label>
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+                placeholder="e.g. Special chocolate gur"
+                required
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-neutral-700">URL slug</label>
+              <input
+                value={slug}
+                onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
+                className="w-full rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm"
+                placeholder="chocolategur"
+                required
+              />
+              <p className="mt-1 text-xs text-neutral-500">Public URL: /landing/{slug || "…"}</p>
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-neutral-700">Primary product</label>
+              <select
+                value={productId}
+                onChange={(e) => setProductId(e.target.value)}
+                className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+                required
+              >
+                {products.length === 0 ? (
+                  <option value="">No products — create one first</option>
+                ) : (
+                  products.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.nameEn})
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+            {selectedTemplate && selectedTemplate.commerceCategorySkins.length > 0 ? (
+              <fieldset>
+                <legend className="mb-1 block text-sm font-medium text-neutral-700">
+                  {locale === "bn" ? "ব্যবসার ধরন" : "Business category"}
+                </legend>
+                <p className="mb-2 text-xs text-neutral-500">
+                  {locale === "bn"
+                    ? "একই লেআউট — শিল্প অনুযায়ী রং ও বাতাস। ডানদিকের প্রিভিউ সাথে সাথে আপডেট হয়।"
+                    : "Same layout — curated palette for your vertical. Preview updates instantly."}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {selectedTemplate.commerceCategorySkins.map((s) => (
+                    <label
+                      key={s.id}
+                      className={
+                        "flex min-w-[8.5rem] max-w-full cursor-pointer flex-col rounded-lg border px-2.5 py-2 text-xs font-medium transition " +
+                        ((commerceCategorySkin ?? getDefaultCommerceCategorySkinId()) === s.id
+                          ? "border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-500/40"
+                          : "border-neutral-200 bg-white text-neutral-800 hover:border-emerald-300")
+                      }
+                    >
+                      <input
+                        type="radio"
+                        name="commerceCategorySkin"
+                        value={s.id}
+                        checked={(commerceCategorySkin ?? getDefaultCommerceCategorySkinId()) === s.id}
+                        onChange={() => setCommerceCategorySkin(s.id)}
+                        className="sr-only"
+                      />
+                      <span className="flex items-center gap-1.5 leading-tight">
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full border border-neutral-200"
+                          style={{ backgroundColor: s.swatches[0] }}
+                          aria-hidden
+                        />
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full border border-neutral-200"
+                          style={{ backgroundColor: s.swatches[1] }}
+                          aria-hidden
+                        />
+                        {locale === "bn" ? s.labelBn : s.label}
+                      </span>
+                      <span className="mt-1 line-clamp-2 text-[10px] font-normal text-neutral-500">
+                        {s.mood}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
+            <LanguagePicker
+              value={locale}
+              onChange={handleLocaleChange}
+              selectedTemplate={selectedTemplate}
             />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-neutral-700">URL slug</label>
-            <input
-              value={slug}
-              onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
-              className="w-full rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm"
-              placeholder="chocolategur"
-              required
-            />
-            <p className="mt-1 text-xs text-neutral-500">Public URL: /landing/{slug || "…"}</p>
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-neutral-700">Primary product</label>
-            <select
-              value={productId}
-              onChange={(e) => setProductId(e.target.value)}
-              className="w-full rounded-lg border border-neutral-300 px-3 py-2"
-              required
-            >
-              {products.length === 0 ? (
-                <option value="">No products — create one first</option>
-              ) : (
-                products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.nameEn})
-                  </option>
-                ))
-              )}
-            </select>
-          </div>
-          <LanguagePicker
-            value={locale}
-            onChange={handleLocaleChange}
-            selectedTemplate={selectedTemplate}
-          />
-          <div className="flex items-center justify-between gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setStep("theme")}
-              className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 hover:border-neutral-400"
-            >
-              ← Back to themes
-            </button>
-            <button
-              type="submit"
-              disabled={loading || products.length === 0}
-              className="rounded-lg bg-emerald-700 px-6 py-2.5 font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
-            >
-              {loading ? "Creating…" : "Create & edit"}
-            </button>
-          </div>
-        </form>
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setStep("theme")}
+                className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 hover:border-neutral-400"
+              >
+                ← Back to themes
+              </button>
+              <button
+                type="submit"
+                disabled={loading || products.length === 0}
+                className="rounded-lg bg-emerald-700 px-6 py-2.5 font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+              >
+                {loading ? "Creating…" : "Create & edit"}
+              </button>
+            </div>
+          </form>
+
+          {showLivePreview ? (
+            <aside className="mt-8 min-w-0 border-t border-neutral-200 pt-6 lg:mt-0 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0 xl:pl-10">
+              <div className="sticky top-6 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-semibold text-neutral-800">
+                      {locale === "bn" ? "টেমপ্লেট প্রিভিউ" : "Template preview"}
+                    </h2>
+                    <p className="text-xs text-neutral-500">
+                      {locale === "bn"
+                        ? "পণ্য ও ভাষা বদলালেও প্রিভিউ আপডেট হবে।"
+                        : "Preview also updates when you change product or language."}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 rounded-lg border border-neutral-200 bg-white p-0.5 text-xs font-medium">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewViewport("mobile")}
+                      className={
+                        previewViewport === "mobile"
+                          ? "rounded-md bg-emerald-100 px-2.5 py-1 text-emerald-900"
+                          : "rounded-md px-2.5 py-1 text-neutral-600 hover:text-neutral-900"
+                      }
+                    >
+                      Mobile
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewViewport("desktop")}
+                      className={
+                        previewViewport === "desktop"
+                          ? "rounded-md bg-emerald-100 px-2.5 py-1 text-emerald-900"
+                          : "rounded-md px-2.5 py-1 text-neutral-600 hover:text-neutral-900"
+                      }
+                    >
+                      Desktop
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  className={`rounded-lg border border-neutral-300 bg-neutral-100 shadow-inner ${
+                    previewViewport === "mobile"
+                      ? "mx-auto max-w-full overflow-hidden sm:max-w-[360px]"
+                      : "overflow-x-auto"
+                  }`}
+                >
+                  {previewLoadError ? (
+                    <p className="p-4 text-sm text-red-700">{previewLoadError}</p>
+                  ) : !templatePreview ? (
+                    <div className="space-y-2 p-6">
+                      <div className="h-4 w-[75%] animate-pulse rounded bg-neutral-300" />
+                      <div className="h-24 animate-pulse rounded bg-neutral-200" />
+                      <div className="h-4 w-1/2 animate-pulse rounded bg-neutral-300" />
+                    </div>
+                  ) : (
+                    <div
+                      className={
+                        previewViewport === "mobile"
+                          ? "max-h-[min(78vh,720px)] overflow-y-auto overflow-x-hidden"
+                          : "max-h-[min(78vh,900px)] min-w-[min(100%,768px)] overflow-y-auto"
+                      }
+                    >
+                      <LandingPageView
+                        blocks={templatePreview.blocks}
+                        product={previewProduct}
+                        settings={settings}
+                        landingPageId={PREVIEW_PAGE_ID}
+                        theme={previewMergedTheme}
+                        announcementBar={null}
+                        preview
+                        previewViewport={previewViewport}
+                        templateId={templateId}
+                        locale={locale}
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            </aside>
+          ) : null}
+        </div>
       )}
     </div>
   );
@@ -316,40 +563,32 @@ function StepIndicator({
     <ol className="flex items-center gap-3 text-sm">
       <li
         className={
-          "flex items-center gap-2 " +
-          (step === "theme" ? "text-emerald-700" : "text-neutral-500")
+          "flex items-center gap-2 " + (step === "theme" ? "text-emerald-700" : "text-neutral-500")
         }
       >
         <span
           className={
             "flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold " +
-            (step === "theme"
-              ? "bg-emerald-700 text-white"
-              : "bg-emerald-100 text-emerald-700")
+            (step === "theme" ? "bg-emerald-700 text-white" : "bg-emerald-100 text-emerald-700")
           }
         >
           {step === "theme" ? "1" : "✓"}
         </span>
         <span className="font-medium">Pick theme</span>
         {step !== "theme" ? (
-          <span className="ml-1 max-w-[180px] truncate text-xs text-neutral-500">
-            ({themeLabel})
-          </span>
+          <span className="ml-1 max-w-[180px] truncate text-xs text-neutral-500">({themeLabel})</span>
         ) : null}
       </li>
       <span className="h-px w-6 bg-neutral-300" aria-hidden="true" />
       <li
         className={
-          "flex items-center gap-2 " +
-          (step === "details" ? "text-emerald-700" : "text-neutral-400")
+          "flex items-center gap-2 " + (step === "details" ? "text-emerald-700" : "text-neutral-400")
         }
       >
         <span
           className={
             "flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold " +
-            (step === "details"
-              ? "bg-emerald-700 text-white"
-              : "bg-neutral-200 text-neutral-500")
+            (step === "details" ? "bg-emerald-700 text-white" : "bg-neutral-200 text-neutral-500")
           }
         >
           2

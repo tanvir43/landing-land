@@ -79,6 +79,18 @@ export type LandingBlock =
       /** Custom hero primary CTA background; omit to use template/theme defaults. */
       ctaButtonColor?: string;
       ctaButtonTextColor?: string;
+      /** Custom secondary CTA label (e.g. Flash Deal hero “View bundles” link). */
+      secondaryCtaLabel?: string;
+      /**
+       * Flash Deal promo hero — right-hand “offer summary” card copy.
+       * Omitted fields fall back to template defaults by page locale.
+       */
+      fdfDealPanel?: {
+        eyebrow?: string;
+        title?: string;
+        compareLine?: string;
+        footer?: string;
+      };
     }
   | {
       id: string;
@@ -92,7 +104,17 @@ export type LandingBlock =
       type: "package-grid";
       sourceKey?: LandingBlockSourceKey;
       heading?: string;
-      items: { icon?: string; title: string; body: string }[];
+      /** Shown under the heading on bundle rails (e.g. Flash Deal “scroll for more”). */
+      subheading?: string;
+      items: {
+        icon?: string;
+        title: string;
+        body: string;
+        imageUrl?: string;
+        imageTenantImageId?: string;
+        imageObjectFit?: LandingImageObjectFit;
+        imageObjectPosition?: LandingImageObjectPosition;
+      }[];
     }
   | {
       id: string;
@@ -131,7 +153,16 @@ export type LandingBlock =
       type: "testimonials";
       sourceKey?: LandingBlockSourceKey;
       heading?: string;
-      items: { name: string; body: string; rating?: number }[];
+      /** Small label beside section heading (e.g. Flash Deal social proof “Verified buyers”). */
+      asideCaption?: string;
+      items: {
+        name: string;
+        body: string;
+        rating?: number;
+        /** Review screenshot — when set, storefront hides quoted text for this item (caption/name optional). */
+        imageUrl?: string;
+        imageTenantImageId?: string;
+      }[];
     }
   | {
       id: string;
@@ -156,6 +187,11 @@ export type LandingBlock =
       sourceKey?: LandingBlockSourceKey;
       heading?: string;
       layout: "inline" | "drawer";
+      /** Flash Deal checkout frame — ribbon above the form (default “Secure checkout”). */
+      ribbonHeading?: string;
+      /** Overrides catalog `product.images[0]` for checkout UI and cart line snapshot. */
+      productImageUrl?: string;
+      productImageTenantImageId?: string;
     }
   | {
       id: string;
@@ -184,6 +220,10 @@ export type LandingBlock =
       type: "comparison";
       sourceKey?: LandingBlockSourceKey;
       heading?: string;
+      /** Intro line under heading (e.g. Flash Deal comparison subtitle). */
+      subheading?: string;
+      /** Table header for the feature column (default “Criteria”). */
+      criteriaColumnLabel?: string;
       columns: { label: string; isUs?: boolean }[];
       rows: { feature: string; values: boolean[] }[];
     };
@@ -216,6 +256,17 @@ export type LandingTheme = {
   bgStyle?: "light" | "dark";
   defaultLocale?: LandingThemeLocale;
   fontDisplay?: LandingThemeFontDisplay;
+  /**
+   * Curated brand palette within R1 / R2 / R3 template families.
+   * See `landing-theme-variants.ts` — unknown ids are ignored at render time.
+   */
+  themeVariant?: string;
+  /**
+   * Curated commerce vertical skin (same layout, different palette).
+   * See `landing-category-skins.ts`. When set for R1/R2/R3, it takes
+   * precedence over `themeVariant` at render time.
+   */
+  commerceCategorySkin?: string;
 };
 
 export type LandingSeo = {
@@ -225,8 +276,12 @@ export type LandingSeo = {
 };
 
 export type LandingTracking = {
-  fbPixelId?: string;
   gaId?: string;
+  /** @deprecated Prefer `useCustomMetaPixel` + `customMetaPixelId`. Still read for migration. */
+  fbPixelId?: string;
+  /** When true, use `customMetaPixelId` when set; otherwise inherit tenant default. */
+  useCustomMetaPixel?: boolean;
+  customMetaPixelId?: string;
 };
 
 export type AnnouncementBar = {
@@ -281,12 +336,24 @@ export function parseTheme(raw: unknown): LandingTheme {
   }
   const fontDisplay: LandingThemeFontDisplay | undefined =
     raw.fontDisplay === "sans" || raw.fontDisplay === "serif" ? raw.fontDisplay : undefined;
+  let themeVariant: string | undefined;
+  if (typeof raw.themeVariant === "string") {
+    const tv = raw.themeVariant.trim();
+    if (/^[a-z0-9-]{2,48}$/.test(tv)) themeVariant = tv;
+  }
+  let commerceCategorySkin: string | undefined;
+  if (typeof raw.commerceCategorySkin === "string") {
+    const cs = raw.commerceCategorySkin.trim();
+    if (/^[a-z0-9-]{2,48}$/.test(cs)) commerceCategorySkin = cs;
+  }
   return {
     primary: normalizeThemeHex(raw.primary),
     accent: normalizeThemeHex(raw.accent),
     bgStyle: raw.bgStyle === "light" || raw.bgStyle === "dark" ? raw.bgStyle : undefined,
     defaultLocale,
     fontDisplay,
+    themeVariant,
+    commerceCategorySkin,
   };
 }
 
@@ -301,10 +368,36 @@ export function parseSeo(raw: unknown): LandingSeo {
 
 export function parseTracking(raw: unknown): LandingTracking {
   if (!isRecord(raw)) return {};
+  const gaId = typeof raw.gaId === "string" ? raw.gaId : undefined;
+  const fbPixelId = typeof raw.fbPixelId === "string" ? raw.fbPixelId : undefined;
+  const customMetaPixelId =
+    typeof raw.customMetaPixelId === "string" ? raw.customMetaPixelId : undefined;
+  let useCustomMetaPixel: boolean | undefined;
+  if (raw.useCustomMetaPixel === true) useCustomMetaPixel = true;
+  else if (raw.useCustomMetaPixel === false) useCustomMetaPixel = false;
+  else if (fbPixelId && fbPixelId.trim()) {
+    useCustomMetaPixel = true;
+  }
   return {
-    fbPixelId: typeof raw.fbPixelId === "string" ? raw.fbPixelId : undefined,
-    gaId: typeof raw.gaId === "string" ? raw.gaId : undefined,
+    gaId,
+    fbPixelId,
+    useCustomMetaPixel,
+    customMetaPixelId,
   };
+}
+
+/** Shapes `tracking` JSON for API persistence (drops page pixel ids when not using custom). */
+export function serializeLandingTrackingForPersist(t: LandingTracking): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (t.gaId?.trim()) out.gaId = t.gaId.trim();
+  if (t.useCustomMetaPixel === true) {
+    out.useCustomMetaPixel = true;
+    const id = (t.customMetaPixelId ?? t.fbPixelId)?.trim();
+    if (id) out.customMetaPixelId = id;
+  } else {
+    out.useCustomMetaPixel = false;
+  }
+  return out;
 }
 
 export function parseAnnouncementBar(raw: unknown): AnnouncementBar | null {
@@ -332,6 +425,35 @@ function parseOptionalAssetId(raw: unknown): string | undefined {
   if (typeof raw !== "string") return undefined;
   const t = raw.trim();
   return t.length > 0 ? t : undefined;
+}
+
+function parseOptionalTrimmedString(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const t = raw.trim();
+  return t.length > 0 ? t : undefined;
+}
+
+/** Flash Deal hero deal-sidebar JSON from persisted blocks. */
+function parseFdfDealPanel(raw: unknown):
+  | {
+      eyebrow?: string;
+      title?: string;
+      compareLine?: string;
+      footer?: string;
+    }
+  | undefined {
+  if (!isRecord(raw)) return undefined;
+  const eyebrow = parseOptionalTrimmedString(raw.eyebrow);
+  const title = parseOptionalTrimmedString(raw.title);
+  const compareLine = parseOptionalTrimmedString(raw.compareLine);
+  const footer = parseOptionalTrimmedString(raw.footer);
+  if (!eyebrow && !title && !compareLine && !footer) return undefined;
+  return {
+    ...(eyebrow ? { eyebrow } : {}),
+    ...(title ? { title } : {}),
+    ...(compareLine ? { compareLine } : {}),
+    ...(footer ? { footer } : {}),
+  };
 }
 
 function validateHero(b: Record<string, unknown>, id: string): LandingBlock | null {
@@ -362,6 +484,8 @@ function validateHero(b: Record<string, unknown>, id: string): LandingBlock | nu
   const bannerObjectPosition = parseLandingImageObjectPosition(b.bannerObjectPosition);
   const imageSectionObjectFit = parseLandingImageObjectFit(b.imageSectionObjectFit);
   const imageSectionObjectPosition = parseLandingImageObjectPosition(b.imageSectionObjectPosition);
+  const secondaryCtaLabel = parseOptionalTrimmedString(b.secondaryCtaLabel);
+  const fdfDealPanel = parseFdfDealPanel(b.fdfDealPanel);
   return {
     id,
     type: "hero",
@@ -385,6 +509,8 @@ function validateHero(b: Record<string, unknown>, id: string): LandingBlock | nu
     ...(bannerObjectPosition ? { bannerObjectPosition } : {}),
     ...(imageSectionObjectFit ? { imageSectionObjectFit } : {}),
     ...(imageSectionObjectPosition ? { imageSectionObjectPosition } : {}),
+    ...(secondaryCtaLabel ? { secondaryCtaLabel } : {}),
+    ...(fdfDealPanel ? { fdfDealPanel } : {}),
   };
 }
 
@@ -416,24 +542,41 @@ function validateFeatureGrid(b: Record<string, unknown>, id: string): LandingBlo
 function validatePackageGrid(b: Record<string, unknown>, id: string): LandingBlock | null {
   const itemsRaw = b.items;
   if (!Array.isArray(itemsRaw)) return null;
-  const items: { icon?: string; title: string; body: string }[] = [];
+  const items: {
+    icon?: string;
+    title: string;
+    body: string;
+    imageUrl?: string;
+    imageTenantImageId?: string;
+    imageObjectFit?: LandingImageObjectFit;
+    imageObjectPosition?: LandingImageObjectPosition;
+  }[] = [];
   for (const it of itemsRaw) {
     if (!isRecord(it)) continue;
     const title = typeof it.title === "string" ? it.title.trim() : "";
     const body = typeof it.body === "string" ? it.body : "";
     if (!title) continue;
+    const imageTenantImageId = parseOptionalAssetId(it.imageTenantImageId);
+    const imageObjectFit = parseLandingImageObjectFit(it.imageObjectFit);
+    const imageObjectPosition = parseLandingImageObjectPosition(it.imageObjectPosition);
     items.push({
       icon: typeof it.icon === "string" ? it.icon : undefined,
       title,
       body,
+      imageUrl: typeof it.imageUrl === "string" ? it.imageUrl : undefined,
+      ...(imageTenantImageId ? { imageTenantImageId } : {}),
+      ...(imageObjectFit ? { imageObjectFit } : {}),
+      ...(imageObjectPosition ? { imageObjectPosition } : {}),
     });
   }
   const sourceKey = parseSourceKey(b);
+  const subheading = parseOptionalTrimmedString(b.subheading);
   return {
     id,
     type: "package-grid",
     ...(sourceKey ? { sourceKey } : {}),
     heading: typeof b.heading === "string" ? b.heading : undefined,
+    ...(subheading ? { subheading } : {}),
     items,
   };
 }
@@ -522,20 +665,49 @@ function validateUsecases(b: Record<string, unknown>, id: string): LandingBlock 
 function validateTestimonials(b: Record<string, unknown>, id: string): LandingBlock | null {
   const itemsRaw = b.items;
   if (!Array.isArray(itemsRaw)) return null;
-  const items: { name: string; body: string; rating?: number }[] = [];
+  const items: {
+    name: string;
+    body: string;
+    rating?: number;
+    imageUrl?: string;
+    imageTenantImageId?: string;
+  }[] = [];
   for (const it of itemsRaw) {
     if (!isRecord(it)) continue;
+    const imageUrlRaw = typeof it.imageUrl === "string" ? it.imageUrl.trim() : "";
+    const imageTenantImageId =
+      typeof it.imageTenantImageId === "string" && it.imageTenantImageId.trim()
+        ? it.imageTenantImageId.trim()
+        : undefined;
     const name = typeof it.name === "string" ? it.name.trim() : "";
-    if (!name) continue;
+    const body = typeof it.body === "string" ? it.body : "";
     const rating = typeof it.rating === "number" ? Math.min(5, Math.max(0, it.rating)) : undefined;
-    items.push({ name, body: typeof it.body === "string" ? it.body : "", rating });
+
+    if (imageUrlRaw) {
+      items.push({
+        name,
+        body,
+        ...(rating !== undefined ? { rating } : {}),
+        imageUrl: imageUrlRaw,
+        ...(imageTenantImageId ? { imageTenantImageId } : {}),
+      });
+      continue;
+    }
+    if (!name.trim() && !body.trim()) continue;
+    items.push({
+      name: name.trim(),
+      body,
+      ...(rating !== undefined ? { rating } : {}),
+    });
   }
   const sourceKey = parseSourceKey(b);
+  const asideCaption = parseOptionalTrimmedString(b.asideCaption);
   return {
     id,
     type: "testimonials",
     ...(sourceKey ? { sourceKey } : {}),
     heading: typeof b.heading === "string" ? b.heading : undefined,
+    ...(asideCaption ? { asideCaption } : {}),
     items,
   };
 }
@@ -582,12 +754,19 @@ function validateCta(b: Record<string, unknown>, id: string): LandingBlock | nul
 function validateCheckout(b: Record<string, unknown>, id: string): LandingBlock | null {
   const layout = b.layout === "drawer" ? "drawer" : "inline";
   const sourceKey = parseSourceKey(b);
+  const productImageUrlRaw = typeof b.productImageUrl === "string" ? b.productImageUrl.trim() : "";
+  const productImageTenantImageIdRaw =
+    typeof b.productImageTenantImageId === "string" ? b.productImageTenantImageId.trim() : "";
+  const ribbonHeading = parseOptionalTrimmedString(b.ribbonHeading);
   return {
     id,
     type: "checkout",
     ...(sourceKey ? { sourceKey } : {}),
     heading: typeof b.heading === "string" ? b.heading : undefined,
     layout,
+    ...(ribbonHeading ? { ribbonHeading } : {}),
+    ...(productImageUrlRaw ? { productImageUrl: productImageUrlRaw } : {}),
+    ...(productImageTenantImageIdRaw ? { productImageTenantImageId: productImageTenantImageIdRaw } : {}),
   };
 }
 
@@ -705,11 +884,15 @@ function validateComparison(b: Record<string, unknown>, id: string): LandingBloc
     rows.push({ feature, values });
   }
   const sourceKey = parseSourceKey(b);
+  const subheading = parseOptionalTrimmedString(b.subheading);
+  const criteriaColumnLabel = parseOptionalTrimmedString(b.criteriaColumnLabel);
   return {
     id,
     type: "comparison",
     ...(sourceKey ? { sourceKey } : {}),
     heading: typeof b.heading === "string" ? b.heading : undefined,
+    ...(subheading ? { subheading } : {}),
+    ...(criteriaColumnLabel ? { criteriaColumnLabel } : {}),
     columns,
     rows,
   };

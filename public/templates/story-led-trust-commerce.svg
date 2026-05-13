@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="Story-Led Trust Commerce template preview">
+  <rect width="640" height="400" fill="#f4f1eb"/>
+  <rect x="0" y="0" width="640" height="400" fill="none" stroke="#dcd5c8" stroke-width="1"/>
+  <text x="36" y="48" font-family="Georgia, serif" font-size="11" fill="#7a7268" letter-spacing="0.15em">CHAPTER</text>
+  <rect x="36" y="62" width="200" height="3" fill="#8b7355" opacity="0.45"/>
+  <text x="36" y="108" font-family="Georgia, serif" font-size="22" fill="#3f3a36">Story first </text>
+  <text x="36" y="138" font-family="Georgia, serif" font-size="22" fill="#3f3a36">order when ready</text>
+  <text x="36" y="178" font-family="Georgia, serif" font-size="11" fill="#6b655c">Editorial split · calm CTA · documentary pacing</text>
+  <rect x="320" y="44" width="284" height="220" rx="10" fill="#e8e3da" stroke="#cfc7ba"/>
+  <rect x="36" y="220" width="268" height="140" rx="8" fill="#ebe6dd" stroke="#cfc7ba"/>
+  <rect x="324" y="280" width="276" height="80" rx="6" fill="#f9f7f2" stroke="#cfc7ba"/>
+  <rect x="36" y="340" width="88" height="28" rx="6" fill="#3f3a36"/>
+  <rect x="140" y="348" width="120" height="12" rx="2" fill="none" stroke="#8b7355" stroke-width="1"/>
+</svg>

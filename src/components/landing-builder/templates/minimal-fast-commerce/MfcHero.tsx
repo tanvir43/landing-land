@@ -1,8 +1,7 @@
 "use client";
 
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
-import { landingImageObjectClassName } from "@/lib/landing-image-display";
-import { OptimizedImage } from "@/components/landing-builder/OptimizedImage";
+import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 
 type HeroBlock = Extract<LandingBlock, { type: "hero" }>;
 
@@ -39,14 +38,8 @@ export function MfcHero({
     Boolean(imageSectionUrl) &&
     !block.videoEnabled;
 
-  const bannerFit = landingImageObjectClassName(block.bannerObjectFit, block.bannerObjectPosition);
-  const sectionFit = landingImageObjectClassName(
-    block.imageSectionObjectFit,
-    block.imageSectionObjectPosition,
-  );
-
   const primaryBtnClass =
-    "inline-flex min-h-[48px] w-full items-center justify-center rounded-[var(--lp-radius-md)] bg-[var(--lp-primary)] px-5 py-3 text-sm font-semibold text-[var(--lp-primary-ink)] transition hover:opacity-95 sm:w-auto sm:min-w-[11rem]";
+    "inline-flex min-h-[48px] w-full items-center justify-center rounded-[var(--lp-radius-md)] bg-[var(--lp-conversion-cta-bg)] px-5 py-3 text-sm font-semibold text-[var(--lp-conversion-cta-text)] transition hover:opacity-95 sm:w-auto sm:min-w-[11rem]";
 
   const secondaryClass =
     "inline-flex min-h-[44px] items-center justify-center text-sm font-semibold text-[var(--lp-muted)] underline decoration-[var(--lp-primary)] decoration-2 underline-offset-4 hover:text-[var(--lp-text)]";
@@ -59,39 +52,53 @@ export function MfcHero({
 
   if (!banner) {
     return (
-      <div className="mx-auto min-w-0 max-w-6xl px-4 sm:px-6">
-        <div className={noBannerColumnMax}>
-          {block.eyebrow ? (
-            <p
-              className="font-display text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--lp-muted)]"
-              style={{ lineHeight: leading }}
-            >
-              {block.eyebrow}
-            </p>
-          ) : null}
-          <h1
-            className="mt-2 break-normal font-display font-bold tracking-tight text-[var(--lp-text)] text-pretty"
-            style={{ fontSize: "var(--lp-text-4xl)", lineHeight: 1.08 }}
-          >
-            {block.heading}
-          </h1>
-          {block.sub ? (
-            <p
-              className="mt-3 max-w-prose break-normal text-[var(--lp-muted)]"
-              style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
-            >
-              {block.sub}
-            </p>
-          ) : null}
-          <div className="mt-6 flex w-full max-w-md flex-col gap-3 sm:flex-row sm:items-center">
-            <a href={href} className={primaryBtnClass}>
-              {ctaLabel}
-            </a>
-            {hasShowcase ? (
-              <a href="#lp-showcase" className={secondaryClass}>
-                {locale === "bn" ? "পণ্য দেখুন" : "View picks"}
-              </a>
+      <div className="w-full min-w-0" data-maslama-vc="hero">
+        <div className="relative w-full min-w-0">
+          <LandingMediaSlot
+            slot="mfc.hero.banner"
+            src={null}
+            alt=""
+            priority
+            className="w-full"
+            objectFit={block.bannerObjectFit}
+            objectPosition={block.bannerObjectPosition}
+          />
+          <div className="pointer-events-none absolute inset-0 z-[6] bg-gradient-to-t from-[var(--lp-bg)]/80 via-transparent to-transparent" />
+        </div>
+        <div className="mx-auto min-w-0 max-w-6xl px-4 pb-1 pt-5 sm:px-6 sm:pt-6">
+          <div className={noBannerColumnMax}>
+            {block.eyebrow ? (
+              <p
+                className="font-display text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--lp-muted)]"
+                style={{ lineHeight: leading }}
+              >
+                {block.eyebrow}
+              </p>
             ) : null}
+            <h1
+              className="mt-2 break-normal font-display font-bold tracking-tight text-[var(--lp-text)] text-pretty"
+              style={{ fontSize: "var(--lp-text-4xl)", lineHeight: 1.08 }}
+            >
+              {block.heading}
+            </h1>
+            {block.sub ? (
+              <p
+                className="mt-3 max-w-prose break-normal text-[var(--lp-muted)]"
+                style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
+              >
+                {block.sub}
+              </p>
+            ) : null}
+            <div className="mt-6 flex w-full max-w-md flex-col gap-3 sm:flex-row sm:items-center">
+              <a href={href} className={primaryBtnClass}>
+                {ctaLabel}
+              </a>
+              {hasShowcase ? (
+                <a href="#lp-showcase" className={secondaryClass}>
+                  {locale === "bn" ? "পণ্য দেখুন" : "View picks"}
+                </a>
+              ) : null}
+            </div>
           </div>
         </div>
       </div>
@@ -100,29 +107,27 @@ export function MfcHero({
 
   if (splitProduct) {
     return (
-      <div className="mx-auto min-w-0 max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto min-w-0 max-w-6xl px-4 sm:px-6" data-maslama-vc="hero">
         <div className="grid items-start gap-6 md:grid-cols-12 md:gap-8">
           <div className="relative min-h-0 md:col-span-5">
-            <div className="relative aspect-[4/5] w-full max-h-[min(70vh,520px)] overflow-hidden rounded-[var(--lp-radius-lg)] bg-[var(--lp-surface-alt)]">
-              <OptimizedImage
-                src={banner!}
-                alt=""
-                fill
-                className={bannerFit}
-                sizes="(min-width: 768px) 38vw, 100vw"
-                quality={88}
-                priority
-              />
-            </div>
-            <div className="relative mt-3 aspect-[16/9] w-full overflow-hidden rounded-[var(--lp-radius-md)] bg-[var(--lp-surface-alt)] md:mt-4">
-              <OptimizedImage
+            <LandingMediaSlot
+              slot="mfc.hero.product"
+              src={banner!}
+              alt=""
+              priority
+              className="w-full"
+              objectFit={block.bannerObjectFit}
+              objectPosition={block.bannerObjectPosition}
+            />
+            <div className="relative mt-3 w-full md:mt-4">
+              <LandingMediaSlot
+                slot="mfc.hero.strip"
                 src={imageSectionUrl!}
                 alt=""
-                fill
-                className={sectionFit}
-                sizes="(min-width: 768px) 38vw, 100vw"
-                quality={85}
                 loading="lazy"
+                className="w-full"
+                objectFit={block.imageSectionObjectFit}
+                objectPosition={block.imageSectionObjectPosition}
               />
             </div>
           </div>
@@ -166,18 +171,18 @@ export function MfcHero({
   }
 
   return (
-    <div className="w-full min-w-0">
-      <div className="relative aspect-[21/9] w-full min-h-[7.5rem] overflow-hidden bg-[var(--lp-surface-alt)] sm:min-h-[9rem]">
-        <OptimizedImage
+    <div className="w-full min-w-0" data-maslama-vc="hero">
+      <div className="relative w-full min-w-0">
+        <LandingMediaSlot
+          slot="mfc.hero.banner"
           src={banner}
           alt=""
-          fill
-          className={bannerFit}
-          sizes="100vw"
-          quality={88}
           priority
+          className="w-full"
+          objectFit={block.bannerObjectFit}
+          objectPosition={block.bannerObjectPosition}
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--lp-bg)]/80 via-transparent to-transparent" />
+        <div className="pointer-events-none absolute inset-0 z-[6] bg-gradient-to-t from-[var(--lp-bg)]/80 via-transparent to-transparent" />
       </div>
       <div className="mx-auto min-w-0 max-w-6xl px-4 pb-1 pt-5 sm:px-6 sm:pt-6">
         <div

@@ -1,4 +1,5 @@
 import type { LandingBlock } from "@/lib/landing-blocks";
+import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 
 function isPriceLine(line: string): boolean {
   return /[৳$€£]/.test(line) || /\d+\s*\/\s*\d+\s*(kg|g|গ্রাম|কেজি)/i.test(line);
@@ -25,9 +26,14 @@ export function PackageGridBlock({
   return (
     <section className="mx-auto min-w-0 max-w-6xl px-4 py-12 sm:py-14">
       {block.heading ? (
-        <h2 className="mb-8 break-words text-center font-bengali text-2xl font-bold tracking-tight text-[var(--lp-text)] sm:text-3xl">
+        <h2
+          className={`break-words text-center font-bengali text-2xl font-bold tracking-tight text-[var(--lp-text)] sm:text-3xl ${block.subheading?.trim() ? "mb-2" : "mb-8"}`}
+        >
           {block.heading}
         </h2>
+      ) : null}
+      {block.subheading?.trim() ? (
+        <p className="mb-8 text-center text-sm text-[var(--lp-muted)]">{block.subheading.trim()}</p>
       ) : null}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-2 lg:gap-6">
         {block.items.map((item, i) => {
@@ -40,7 +46,16 @@ export function PackageGridBlock({
               key={i}
               className="flex flex-col rounded-2xl border border-[var(--lp-border)] bg-[var(--lp-surface)] p-5 shadow-sm sm:p-6"
             >
-              <h3 className="break-words font-bengali text-lg font-semibold leading-snug text-[var(--lp-text)] sm:text-xl">
+              <LandingMediaSlot
+                slot="commerce.packageCard"
+                src={item.imageUrl?.trim() || null}
+                alt=""
+                loading="lazy"
+                className="w-full"
+                objectFit={item.imageObjectFit}
+                objectPosition={item.imageObjectPosition}
+              />
+              <h3 className="mt-4 break-words font-bengali text-lg font-semibold leading-snug text-[var(--lp-text)] sm:text-xl">
                 {item.title}
               </h3>
               {descLines.map((line, j) => (

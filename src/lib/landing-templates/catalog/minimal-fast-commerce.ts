@@ -13,8 +13,8 @@ const template: LandingTemplate = {
   category: "store-campaign",
   previewImage: `/templates/${id}.svg`,
   theme: {
-    primary: "#171717",
-    accent: "#0d9488",
+    primary: "#0f7663",
+    accent: "#14b8a8",
     bgStyle: "light",
     defaultLocale: "bn",
     fontDisplay: "sans",

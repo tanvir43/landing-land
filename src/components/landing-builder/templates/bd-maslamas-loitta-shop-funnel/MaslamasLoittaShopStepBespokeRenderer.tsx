@@ -16,11 +16,13 @@ export function MaslamasLoittaShopStepBespokeRenderer({
       ? (funnelEditorSection as MaslamasLoittaShopFunnelSectionId)
       : null;
   return (
-    <MaslamaLoittaShopFunnel
-      config={cfg}
-      whatsappNumber={settings.whatsappNumber}
-      phoneNumber={settings.phoneNumber}
-      editorSectionFocus={section}
-    />
+    <div className="min-w-0 w-full" data-maslama-vc="hero">
+      <MaslamaLoittaShopFunnel
+        config={cfg}
+        whatsappNumber={settings.whatsappNumber}
+        phoneNumber={settings.phoneNumber}
+        editorSectionFocus={section}
+      />
+    </div>
   );
 }

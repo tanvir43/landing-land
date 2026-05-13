@@ -20,10 +20,12 @@ export function TaalPataliStepBespokeRenderer({
       ? (funnelEditorSection as TaalPataliFunnelSectionId)
       : null;
   return (
-    <TaalPataliMaslamaFunnel
-      config={cfg}
-      whatsappNumber={settings.whatsappNumber}
-      editorSectionFocus={focus}
-    />
+    <div className="min-w-0 w-full" data-maslama-vc="hero">
+      <TaalPataliMaslamaFunnel
+        config={cfg}
+        whatsappNumber={settings.whatsappNumber}
+        editorSectionFocus={focus}
+      />
+    </div>
   );
 }

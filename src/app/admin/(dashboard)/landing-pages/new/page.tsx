@@ -1,7 +1,9 @@
 import Link from "next/link";
+import type { LandingSettings } from "@/components/landing/types";
 import { prisma } from "@/lib/prisma";
 import { getTenantScopeOrRedirect } from "@/lib/admin-scope";
-import { serializeProduct } from "@/lib/serialize";
+import { serializeProduct, serializeSettings } from "@/lib/serialize";
+import { getOrCreateSiteSettings } from "@/lib/settings";
 import { NewLandingPageForm } from "@/components/admin/NewLandingPageForm";
 
 export const metadata = {
@@ -16,11 +18,15 @@ export default async function NewLandingPagePage({
   const { tenantId } = await getTenantScopeOrRedirect();
   const initialTemplateId = searchParams.template?.trim() || undefined;
 
-  const products = await prisma.product.findMany({
-    where: { tenantId },
-    orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
-  });
+  const [products, settingsRow] = await Promise.all([
+    prisma.product.findMany({
+      where: { tenantId },
+      orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
+    }),
+    getOrCreateSiteSettings(),
+  ]);
   const productsJson = products.map(serializeProduct);
+  const settingsJson = serializeSettings(settingsRow) as LandingSettings;
 
   return (
     <div>
@@ -32,7 +38,11 @@ export default async function NewLandingPagePage({
         Pick a theme, then give the page a title, URL slug, and primary product.
       </p>
       <div className="mt-8">
-        <NewLandingPageForm products={productsJson} initialTemplateId={initialTemplateId} />
+        <NewLandingPageForm
+          products={productsJson}
+          settings={settingsJson}
+          initialTemplateId={initialTemplateId}
+        />
       </div>
     </div>
   );

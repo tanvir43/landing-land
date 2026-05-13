@@ -4,9 +4,12 @@ import type { LandingBlock } from "@/lib/landing-blocks";
 import type { LandingProduct, LandingSettings } from "@/components/landing/types";
 import { LandingCheckoutInline } from "@/components/landing-builder/LandingCheckoutInline";
 import { checkoutPrimaryCtaCoreClassName } from "@/lib/cta-button-style";
+import { mergeCheckoutProductThumbnail } from "@/lib/checkout-product-display";
 import { CheckoutDrawer } from "@/components/landing/CheckoutDrawer";
-import { useCallback } from "react";
+import { useCallback, useMemo, type Dispatch, type SetStateAction } from "react";
 import type { CartLine } from "@/components/landing/types";
+import { emitMetaPixel } from "@/lib/meta-pixel/emit-meta-pixel";
+import { addToCartPayloadForLine } from "@/lib/meta-pixel/product-payload";
 
 export function CheckoutBlock({
   block,
@@ -27,20 +30,34 @@ export function CheckoutBlock({
   cartOpen: boolean;
   setCartOpen: (open: boolean) => void;
   cart: CartLine[];
-  setCart: React.Dispatch<React.SetStateAction<CartLine[]>>;
+  setCart: Dispatch<SetStateAction<CartLine[]>>;
 }) {
+  const displayProduct = useMemo(
+    () => mergeCheckoutProductThumbnail(product, block.productImageUrl),
+    [product, block.productImageUrl],
+  );
+
   const openWithProduct = useCallback(() => {
-    const defaultVariant = product.variants[0]?.label ?? null;
+    const defaultVariant = displayProduct.variants[0]?.label ?? null;
     setCart([
       {
-        productId: product.id,
+        productId: displayProduct.id,
         variantLabel: defaultVariant,
         quantity: 1,
-        product,
+        product: displayProduct,
       },
     ]);
     setCartOpen(true);
-  }, [product, setCart, setCartOpen]);
+    emitMetaPixel(
+      "AddToCart",
+      addToCartPayloadForLine({
+        productId: displayProduct.id,
+        variantLabel: defaultVariant,
+        quantity: 1,
+        product: displayProduct,
+      }),
+    );
+  }, [displayProduct, setCart, setCartOpen]);
 
   if (block.layout === "drawer") {
     return (
@@ -63,7 +80,7 @@ export function CheckoutBlock({
           onClose={() => setCartOpen(false)}
           cart={cart}
           setCart={setCart}
-          products={[product]}
+          products={[displayProduct]}
           settings={settings}
           landingPageId={preview ? undefined : landingPageId}
         />
@@ -79,7 +96,7 @@ export function CheckoutBlock({
         </h2>
       ) : null}
       <LandingCheckoutInline
-        product={product}
+        product={displayProduct}
         settings={settings}
         landingPageId={landingPageId}
         preview={preview}

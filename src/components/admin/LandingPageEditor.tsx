@@ -24,6 +24,7 @@ import {
   parseTheme,
   parseTracking,
   parseAnnouncementBar,
+  serializeLandingTrackingForPersist,
 } from "@/lib/landing-blocks";
 import { LandingPageView } from "@/components/landing-builder/LandingPageView";
 import type { LandingSettings } from "@/components/landing/types";
@@ -35,6 +36,17 @@ import {
 } from "@/components/admin/ThemeColorPickerRow";
 import { ThemePresetStrip } from "@/components/admin/ThemePresetStrip";
 import type { LandingLocale } from "@/lib/landing-templates";
+import { getTemplateById } from "@/lib/landing-templates";
+import {
+  listThemeVariantsForTemplate,
+  mergeTemplateThemeWithVariant,
+  templateSupportsThemeVariants,
+} from "@/lib/landing-theme-variants";
+import {
+  commerceCategorySkinsForTemplate,
+  mergeTemplateThemeWithCategorySkin,
+  templateSupportsCategorySkins,
+} from "@/lib/landing-category-skins";
 import type { BlockHighlight } from "@/components/landing-builder/BlockHighlightWrap";
 import type { TaalPataliFunnelConfig } from "@/lib/taal-patali-funnel-config";
 import type { MaslamasLoittaShopFunnelConfig } from "@/lib/maslamas-loitta-shop-funnel-config";
@@ -44,9 +56,20 @@ import { parseTaalPataliFunnelConfig } from "@/lib/taal-patali-funnel-config";
 import { parseMaslamasLoittaShopFunnelConfig } from "@/lib/maslamas-loitta-shop-funnel-config";
 import { TaalPataliFunnelSettingsForm } from "@/components/admin/TaalPataliFunnelSettingsForm";
 import { MaslamasLoittaShopFunnelSettingsForm } from "@/components/admin/MaslamasLoittaShopFunnelSettingsForm";
+import type { TenantTrackingSettings } from "@/lib/tenant-tracking-settings";
+import { resolveLandingMetaPixel } from "@/lib/meta-pixel/resolve-meta-pixel";
 import { FULL_BLEED_BESPOKE_TEMPLATE_IDS } from "@/components/landing-builder/templates/registry";
 import { ImageUploadZone } from "@/components/admin/ImageUploadZone";
 import { deleteTenantImageClient } from "@/lib/images/client-delete";
+import {
+  getCheckoutProductImageUploadHint,
+  getHeroBannerUploadHint,
+  getHeroImageSectionUploadHint,
+  getImageTextUploadHint,
+  getLogoStripUrlGuidance,
+  getPackageGridCardUploadHint,
+  getTestimonialReviewImageUploadHint,
+} from "@/lib/landing-image-upload-guidance";
 
 export type LandingPageEditorInitial = {
   id: string;
@@ -90,12 +113,15 @@ export function LandingPageEditor({
   uploadScopedTenantId,
   allowSwap = false,
   canPurgeTenantImages = true,
+  tenantTracking = {} as TenantTrackingSettings,
 }: {
   initial: LandingPageEditorInitial;
   products: LandingProduct[];
   settings: LandingSettings;
   /** Admin tenant scope — super_admin funnel uploads need this on the client. */
   uploadScopedTenantId: string;
+  /** Tenant default Meta Pixel (Marketing → Meta Pixel); drives preview resolution with page overrides. */
+  tenantTracking?: TenantTrackingSettings;
   /**
    * When true, shows a "Change theme" button in the Settings tab that opens
    * the template gallery in a modal and replaces the current blocks + theme
@@ -118,6 +144,8 @@ export function LandingPageEditor({
   const [productId, setProductId] = useState(initial.productId);
   const [isPublished, setIsPublished] = useState(initial.isPublished);
   const [theme, setTheme] = useState<LandingTheme>(parseTheme(initial.theme));
+  /** Full theme snapshot before the last Business category / Classic palette chip apply (one-step undo). */
+  const [themePaletteUndo, setThemePaletteUndo] = useState<LandingTheme | null>(null);
   /** Hover-only overrides for Settings-tab color swatches (live preview). */
   const [themeHoverPrimary, setThemeHoverPrimary] = useState<string | null>(null);
   const [themeHoverAccent, setThemeHoverAccent] = useState<string | null>(null);
@@ -193,6 +221,11 @@ export function LandingPageEditor({
   const previewSettings = useMemo(
     () => ({ ...settings, ...footerForm }),
     [settings, footerForm],
+  );
+
+  const previewMetaPixel = useMemo(
+    () => resolveLandingMetaPixel(tenantTracking, tracking),
+    [tenantTracking, tracking],
   );
 
   // Two-way linking between the Blocks list (left) and the live preview
@@ -368,7 +401,7 @@ export function LandingPageEditor({
           isPublished,
           theme,
           seo,
-          tracking,
+          tracking: serializeLandingTrackingForPersist(tracking),
           announcementBar: ann.hidden
             ? { text: ann.text.trim(), enabled: ann.enabled, hidden: true }
             : ann.text.trim()
@@ -393,6 +426,7 @@ export function LandingPageEditor({
       if (!resSettings.ok) throw new Error(dataSettings.error || "Footer settings save failed");
 
       toast.success("Saved");
+      setThemePaletteUndo(null);
       router.refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Save failed");
@@ -651,6 +685,132 @@ export function LandingPageEditor({
                   </button>
                 ) : null}
               </div>
+              {templateSupportsCategorySkins(initial.templateId) ? (
+                <div className="rounded-lg border border-emerald-100 bg-emerald-50/40 px-3 py-3">
+                  <span className="mb-2 block text-xs font-semibold text-neutral-700">
+                    Business category{" "}
+                    <span className="font-normal text-neutral-500">(same layout)</span>
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {commerceCategorySkinsForTemplate(String(initial.templateId)).map((s) => {
+                      const active = (theme.commerceCategorySkin ?? "") === s.id;
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          title={s.mood}
+                          onClick={() => {
+                            if (active) return;
+                            setThemePaletteUndo({ ...theme });
+                            const tpl = getTemplateById(String(initial.templateId));
+                            setTheme(
+                              mergeTemplateThemeWithCategorySkin(
+                                tpl?.theme ?? {},
+                                String(initial.templateId),
+                                s.id,
+                              ),
+                            );
+                          }}
+                          className={
+                            "rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition " +
+                            (active
+                              ? "border-emerald-600 bg-white text-emerald-950 ring-1 ring-emerald-500/30"
+                              : "border-neutral-200 bg-white text-neutral-800 hover:border-emerald-300")
+                          }
+                        >
+                          <span className="flex items-center gap-1.5">
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full border border-neutral-200"
+                              style={{ backgroundColor: s.swatches[0] }}
+                              aria-hidden
+                            />
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full border border-neutral-200"
+                              style={{ backgroundColor: s.swatches[1] }}
+                              aria-hidden
+                            />
+                            <span className="leading-tight">
+                              {locale === "bn" ? s.labelBn : s.label}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-2 text-[11px] leading-snug text-neutral-500">
+                    Curated vertical palettes — swap atmosphere without changing sections.
+                  </p>
+                </div>
+              ) : null}
+              {templateSupportsThemeVariants(initial.templateId) ? (
+                <div className="rounded-lg border border-neutral-200 bg-neutral-50/80 px-3 py-3">
+                  <span className="mb-2 block text-xs font-semibold text-neutral-700">
+                    Classic brand palettes{" "}
+                    <span className="font-normal text-neutral-500">(same layout)</span>
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {listThemeVariantsForTemplate(String(initial.templateId)).map((v) => {
+                      const active =
+                        !(theme.commerceCategorySkin ?? "") && (theme.themeVariant ?? "") === v.id;
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          title={v.mood}
+                          onClick={() => {
+                            if (active) return;
+                            setThemePaletteUndo({ ...theme });
+                            const tpl = getTemplateById(String(initial.templateId));
+                            setTheme(
+                              mergeTemplateThemeWithVariant(
+                                tpl?.theme ?? {},
+                                String(initial.templateId),
+                                v.id,
+                              ),
+                            );
+                          }}
+                          className={
+                            "rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition " +
+                            (active
+                              ? "border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-500/30"
+                              : "border-neutral-200 bg-white text-neutral-800 hover:border-emerald-300 hover:bg-white")
+                          }
+                        >
+                          <span className="block leading-tight">
+                            {locale === "bn" ? v.labelBn : v.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-2 text-[11px] leading-snug text-neutral-500">
+                    Original mood mixes — clears category skin when selected.
+                  </p>
+                </div>
+              ) : null}
+              {templateSupportsCategorySkins(initial.templateId) ||
+              templateSupportsThemeVariants(initial.templateId) ? (
+                <div className="mt-2 flex flex-wrap items-center justify-end gap-2 border-t border-neutral-100 pt-3">
+                  <button
+                    type="button"
+                    disabled={themePaletteUndo === null}
+                    onClick={() => {
+                      if (!themePaletteUndo) return;
+                      setTheme(themePaletteUndo);
+                      setThemePaletteUndo(null);
+                      toast.success(locale === "bn" ? "প্যালেট আনডু করা হয়েছে" : "Palette change undone");
+                    }}
+                    className={
+                      "rounded-lg border px-3 py-1.5 text-xs font-semibold transition " +
+                      (themePaletteUndo === null
+                        ? "cursor-not-allowed border-neutral-200 bg-neutral-100 text-neutral-400"
+                        : "border-amber-200 bg-amber-50 text-amber-950 hover:border-amber-300 hover:bg-amber-100")
+                    }
+                  >
+                    {locale === "bn" ? "প্যালেট আনডু" : "Undo palette"}
+                  </button>
+                </div>
+              ) : null}
               <p className="mb-3 text-xs text-neutral-500">
                 Switching between Settings and Blocks clears live color hover preview until you hover again.
               </p>
@@ -698,6 +858,14 @@ export function LandingPageEditor({
               <h3 className="border-t border-neutral-200 pt-4 text-sm font-semibold text-neutral-800">
                 Tracking
               </h3>
+              <p className="mb-3 text-xs text-neutral-600">
+                Meta Pixel defaults live in{" "}
+                <Link href="/admin/settings" className="font-medium text-emerald-700 hover:underline">
+                  Settings → Marketing
+                </Link>
+                . Enable “Use custom pixel” only when this page should send events to a different pixel than your
+                tenant default.
+              </p>
               <div>
                 <label className="mb-1 block text-sm font-medium">Google Analytics ID</label>
                 <input
@@ -709,14 +877,40 @@ export function LandingPageEditor({
                   placeholder="G-XXXX"
                 />
               </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium">Facebook Pixel ID</label>
+              <label className="mt-4 flex cursor-pointer items-start gap-2 text-sm">
                 <input
-                  value={tracking.fbPixelId ?? ""}
+                  type="checkbox"
+                  className="mt-1"
+                  checked={tracking.useCustomMetaPixel === true}
                   onChange={(e) =>
-                    setTracking((tr) => ({ ...tr, fbPixelId: e.target.value || undefined }))
+                    setTracking((tr) => ({
+                      ...tr,
+                      useCustomMetaPixel: e.target.checked,
+                    }))
                   }
-                  className="w-full rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm"
+                />
+                <span>
+                  <span className="font-medium text-neutral-800">Use custom Meta Pixel for this page</span>
+                  <span className="mt-0.5 block text-xs font-normal text-neutral-600">
+                    When off, events use your tenant default pixel from Marketing settings.
+                  </span>
+                </span>
+              </label>
+              <div className="mt-2">
+                <label className="mb-1 block text-sm font-medium">Custom Meta Pixel ID</label>
+                <input
+                  value={tracking.customMetaPixelId ?? tracking.fbPixelId ?? ""}
+                  onChange={(e) => {
+                    const v = e.target.value.trim();
+                    setTracking((tr) => ({
+                      ...tr,
+                      customMetaPixelId: v || undefined,
+                      fbPixelId: undefined,
+                    }));
+                  }}
+                  disabled={tracking.useCustomMetaPixel !== true}
+                  className="w-full rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm disabled:bg-neutral-50 disabled:text-neutral-400"
+                  placeholder="Numeric pixel id"
                 />
               </div>
 
@@ -849,12 +1043,26 @@ export function LandingPageEditor({
             <div className="max-w-2xl space-y-4">
               <ThemePresetStrip
                 currentTheme={theme}
-                onApplyTheme={(nextTheme) => {
-                  setTheme(nextTheme);
+                onApplyTheme={(nextTheme, pickedTemplateId) => {
+                  const merged = templateSupportsCategorySkins(pickedTemplateId)
+                    ? mergeTemplateThemeWithCategorySkin(
+                        nextTheme,
+                        pickedTemplateId,
+                        undefined,
+                      )
+                    : templateSupportsThemeVariants(pickedTemplateId)
+                      ? mergeTemplateThemeWithVariant(
+                          nextTheme,
+                          pickedTemplateId,
+                          undefined,
+                        )
+                      : nextTheme;
+                  setTheme(merged);
                   toast.success("Theme applied — blocks kept intact");
                 }}
                 onResetTheme={() => {
                   setTheme(initialThemeRef.current);
+                  setThemePaletteUndo(null);
                   toast.success("Reverted to original theme");
                 }}
                 isResetDisabled={
@@ -865,7 +1073,11 @@ export function LandingPageEditor({
                   (theme.bgStyle ?? "light") ===
                     (initialThemeRef.current.bgStyle ?? "light") &&
                   (theme.fontDisplay ?? "sans") ===
-                    (initialThemeRef.current.fontDisplay ?? "sans")
+                    (initialThemeRef.current.fontDisplay ?? "sans") &&
+                  (theme.themeVariant ?? "") ===
+                    (initialThemeRef.current.themeVariant ?? "") &&
+                  (theme.commerceCategorySkin ?? "") ===
+                    (initialThemeRef.current.commerceCategorySkin ?? "")
                 }
               />
               <p className="text-sm text-neutral-600">Add blocks and reorder. Checkout block defines where orders are placed.</p>
@@ -951,6 +1163,7 @@ export function LandingPageEditor({
                         block={block}
                         landingPageId={initial.id}
                         canPurgeTenantImages={canPurgeTenantImages}
+                        templateId={initial.templateId}
                         onChange={(next) => patchBlock(block.id, next)}
                       />
                     </div>
@@ -1030,6 +1243,7 @@ export function LandingPageEditor({
               templateId={initial.templateId}
               locale={locale}
               highlight={highlight}
+              metaPixel={previewMetaPixel}
               funnelConfig={
                 initial.templateId === "bd-taal-patali-funnel"
                   ? taalFunnelCfg
@@ -1053,8 +1267,23 @@ export function LandingPageEditor({
         <ChangeThemeModal
           open={themeModalOpen}
           onClose={() => setThemeModalOpen(false)}
-          onApply={({ theme: nextTheme, blocks: nextBlocks, locale: nextLocale }) => {
-            setTheme(nextTheme);
+          onApply={({
+            theme: nextTheme,
+            blocks: nextBlocks,
+            locale: nextLocale,
+            templateId: nextTemplateId,
+          }) => {
+            const mergedTheme =
+              nextTemplateId && templateSupportsCategorySkins(nextTemplateId)
+                ? mergeTemplateThemeWithCategorySkin(
+                    nextTheme,
+                    nextTemplateId,
+                    undefined,
+                  )
+                : nextTemplateId && templateSupportsThemeVariants(nextTemplateId)
+                  ? mergeTemplateThemeWithVariant(nextTheme, nextTemplateId, undefined)
+                  : nextTheme;
+            setTheme(mergedTheme);
             setBlocks(nextBlocks);
             setLocale(nextLocale);
           }}
@@ -1199,11 +1428,13 @@ function HeroEditorFields({
   onChange,
   landingPageId,
   canPurgeTenantImages,
+  templateId,
 }: {
   block: Extract<LandingBlock, { type: "hero" }>;
   onChange: (next: Partial<LandingBlock>) => void;
   landingPageId: string;
   canPurgeTenantImages: boolean;
+  templateId?: string | null;
 }) {
   async function removeBanner() {
     if (block.bannerTenantImageId && canPurgeTenantImages) {
@@ -1229,8 +1460,35 @@ function HeroEditorFields({
     });
   }
 
+  function patchFdfDealPanel(field: "eyebrow" | "title" | "compareLine" | "footer", value: string) {
+    const cur = block.fdfDealPanel ?? {};
+    const v = value.trim() || undefined;
+    const merged = { ...cur, [field]: v };
+    const anySet =
+      Boolean(merged.eyebrow?.trim()) ||
+      Boolean(merged.title?.trim()) ||
+      Boolean(merged.compareLine?.trim()) ||
+      Boolean(merged.footer?.trim());
+    onChange({ fdfDealPanel: anySet ? merged : undefined });
+  }
+
   return (
     <div className="space-y-3 text-sm">
+      {templateId === "minimal-fast-commerce" ||
+      templateId === "flash-deal-funnel" ||
+      templateId === "story-led-trust-commerce" ? (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50/90 px-3 py-2 text-xs leading-snug text-emerald-950">
+          <span className="font-semibold">Hero banner</span> — use the upload below for your main wide photo (above the
+          headline on these store layouts). Optional second strip: enable &quot;Show image section above hero text&quot;.
+          {templateId === "story-led-trust-commerce" ? (
+            <>
+              {" "}
+              <span className="font-semibold">Story-Led Trust Commerce:</span> the photo sits as a tall masthead beside the
+              headline — choose craft, grove, or kitchen light, not a loud promo collage.
+            </>
+          ) : null}
+        </div>
+      ) : null}
       <div>
         <span className="mb-1 block text-xs font-medium text-neutral-600">Hero layout</span>
         <select
@@ -1285,7 +1543,7 @@ function HeroEditorFields({
               bannerTenantImageId: r.imageId,
             })
           }
-          hint="JPEG, PNG, or WebP — compressed in browser before upload. Wide banners (~1600px+) look best."
+          hint={getHeroBannerUploadHint(templateId, block)}
         />
         <input
           className="mt-2 w-full rounded border px-2 py-1 font-mono text-xs"
@@ -1369,7 +1627,7 @@ function HeroEditorFields({
                   imageSectionTenantImageId: r.imageId,
                 })
               }
-              hint="Optional strip above the hero — JPEG, PNG, or WebP."
+              hint={getHeroImageSectionUploadHint(templateId)}
               chooseLabel="Choose section image"
             />
             <input
@@ -1437,6 +1695,45 @@ function HeroEditorFields({
         value={block.ctaLabel ?? ""}
         onChange={(e) => onChange({ ctaLabel: e.target.value })}
       />
+
+      {templateId === "flash-deal-funnel" ? (
+        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/90 p-3">
+          <p className="text-xs font-semibold text-amber-950">Flash Deal template — promo hero extras</p>
+          <input
+            className="w-full rounded border border-neutral-300 px-2 py-1.5 text-sm"
+            placeholder="Secondary CTA label (link to bundles)"
+            value={block.secondaryCtaLabel ?? ""}
+            onChange={(e) => onChange({ secondaryCtaLabel: e.target.value.trim() || undefined })}
+          />
+          <p className="text-[11px] leading-snug text-neutral-700">
+            Offer summary card — right column beside the headline (defaults exist per page language if left empty).
+          </p>
+          <input
+            className="w-full rounded border px-2 py-1 text-xs"
+            placeholder="Card eyebrow (e.g. Offer summary)"
+            value={block.fdfDealPanel?.eyebrow ?? ""}
+            onChange={(e) => patchFdfDealPanel("eyebrow", e.target.value)}
+          />
+          <input
+            className="w-full rounded border px-2 py-1 text-xs"
+            placeholder="Card title (e.g. Bundle price)"
+            value={block.fdfDealPanel?.title ?? ""}
+            onChange={(e) => patchFdfDealPanel("title", e.target.value)}
+          />
+          <input
+            className="w-full rounded border px-2 py-1 text-xs"
+            placeholder="Strikethrough line (e.g. Retail compare)"
+            value={block.fdfDealPanel?.compareLine ?? ""}
+            onChange={(e) => patchFdfDealPanel("compareLine", e.target.value)}
+          />
+          <input
+            className="w-full rounded border px-2 py-1 text-xs"
+            placeholder="Card footer (e.g. COD · confirmation)"
+            value={block.fdfDealPanel?.footer ?? ""}
+            onChange={(e) => patchFdfDealPanel("footer", e.target.value)}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -1446,11 +1743,13 @@ function BlockFields({
   onChange,
   landingPageId,
   canPurgeTenantImages,
+  templateId,
 }: {
   block: LandingBlock;
   onChange: (next: Partial<LandingBlock>) => void;
   landingPageId: string;
   canPurgeTenantImages: boolean;
+  templateId?: string | null;
 }) {
   switch (block.type) {
     case "hero":
@@ -1460,6 +1759,7 @@ function BlockFields({
           onChange={onChange}
           landingPageId={landingPageId}
           canPurgeTenantImages={canPurgeTenantImages}
+          templateId={templateId}
         />
       );
     case "feature-grid":
@@ -1473,11 +1773,16 @@ function BlockFields({
       );
     case "package-grid":
       return (
-        <FeatureItemsEditor
+        <PackageGridItemsEditor
           heading={block.heading ?? ""}
+          subheading={block.subheading ?? ""}
           items={block.items}
           onHeading={(heading) => onChange({ heading })}
+          onSubheading={(subheading) => onChange({ subheading: subheading.trim() || undefined })}
           onItems={(items) => onChange({ items })}
+          landingPageId={landingPageId}
+          canPurgeTenantImages={canPurgeTenantImages}
+          templateId={templateId}
         />
       );
     case "section-nav":
@@ -1511,7 +1816,7 @@ function BlockFields({
                 imageTenantImageId: r.imageId,
               })
             }
-            hint="Block image — JPEG, PNG, or WebP."
+            hint={getImageTextUploadHint(templateId, block.sourceKey)}
           />
           <input
             className="w-full rounded border px-2 py-1 font-mono text-xs"
@@ -1595,9 +1900,16 @@ function BlockFields({
       return (
         <TestimonialItemsEditor
           heading={block.heading ?? ""}
+          asideCaption={block.asideCaption ?? ""}
           items={block.items}
           onHeading={(heading) => onChange({ heading })}
+          onAsideCaption={(asideCaption) =>
+            onChange({ asideCaption: asideCaption.trim() || undefined })
+          }
           onItems={(items) => onChange({ items })}
+          landingPageId={landingPageId}
+          canPurgeTenantImages={canPurgeTenantImages}
+          templateId={templateId}
         />
       );
     case "faq":
@@ -1631,11 +1943,21 @@ function BlockFields({
           />
         </div>
       );
-    case "checkout":
+    case "checkout": {
+      const removeCheckoutProductImage = async () => {
+        if (block.productImageTenantImageId && canPurgeTenantImages) {
+          await deleteTenantImageClient(block.productImageTenantImageId);
+        }
+        onChange({
+          productImageUrl: undefined,
+          productImageTenantImageId: undefined,
+        });
+      };
+
       return (
-        <div className="text-sm">
+        <div className="space-y-3 text-sm">
           <input
-            className="mb-2 w-full rounded border px-2 py-1"
+            className="w-full rounded border px-2 py-1"
             placeholder="Section heading"
             value={block.heading ?? ""}
             onChange={(e) => onChange({ heading: e.target.value })}
@@ -1651,8 +1973,62 @@ function BlockFields({
               <option value="drawer">Drawer cart</option>
             </select>
           </label>
+
+          <div>
+            <span className="mb-1 block text-xs font-medium text-neutral-600">Checkout ribbon (Flash Deal frame)</span>
+            <input
+              className="w-full rounded border px-2 py-1 text-xs"
+              placeholder="Small caps line above checkout (default: Secure checkout)"
+              value={block.ribbonHeading ?? ""}
+              onChange={(e) => onChange({ ribbonHeading: e.target.value.trim() || undefined })}
+            />
+          </div>
+
+          <div>
+            <span className="mb-1 block text-xs font-medium text-neutral-600">Checkout product photo</span>
+            <p className="mb-1.5 text-xs leading-snug text-neutral-500">
+              Shown beside the product name in the checkout summary and in the drawer cart. Leave empty to use the
+              linked catalog product&apos;s first image.
+            </p>
+            <ImageUploadZone
+              context="page"
+              landingPageId={landingPageId}
+              previousImageId={block.productImageTenantImageId}
+              previewUrl={block.productImageUrl}
+              deletePreviousAfterReplace={canPurgeTenantImages}
+              onUploaded={(r) =>
+                onChange({
+                  productImageUrl: r.url,
+                  productImageTenantImageId: r.imageId,
+                })
+              }
+              hint={getCheckoutProductImageUploadHint()}
+              chooseLabel="Choose product photo"
+            />
+            <input
+              className="mt-2 w-full rounded border border-neutral-300 px-2 py-1.5 font-mono text-xs"
+              placeholder="Or paste image URL"
+              value={block.productImageUrl ?? ""}
+              onChange={(e) =>
+                onChange({
+                  productImageUrl: e.target.value || undefined,
+                  productImageTenantImageId: undefined,
+                })
+              }
+            />
+            {block.productImageUrl ? (
+              <button
+                type="button"
+                className="mt-2 text-xs font-medium text-red-600 hover:underline"
+                onClick={() => void removeCheckoutProductImage()}
+              >
+                Remove image
+              </button>
+            ) : null}
+          </div>
         </div>
       );
+    }
     case "logo-strip":
       return (
         <LogoStripItemsEditor
@@ -1660,6 +2036,7 @@ function BlockFields({
           items={block.items}
           onHeading={(heading) => onChange({ heading })}
           onItems={(items) => onChange({ items })}
+          templateId={templateId}
         />
       );
     case "metrics":
@@ -1688,9 +2065,15 @@ function BlockFields({
       return (
         <ComparisonEditor
           heading={block.heading ?? ""}
+          subheading={block.subheading ?? ""}
+          criteriaColumnLabel={block.criteriaColumnLabel ?? ""}
           columns={block.columns}
           rows={block.rows}
           onHeading={(heading) => onChange({ heading })}
+          onSubheading={(subheading) => onChange({ subheading: subheading.trim() || undefined })}
+          onCriteriaColumnLabel={(criteriaColumnLabel) =>
+            onChange({ criteriaColumnLabel: criteriaColumnLabel.trim() || undefined })
+          }
           onColumns={(columns) => onChange({ columns })}
           onRows={(rows) => onChange({ rows })}
         />
@@ -1780,6 +2163,186 @@ function SectionNavItemsEditor({
         onClick={() => onItems([...items, { label: "", targetSourceKey: "highlights" }])}
       >
         + Add link
+      </button>
+    </div>
+  );
+}
+
+function PackageGridItemsEditor({
+  heading,
+  subheading,
+  items,
+  onHeading,
+  onSubheading,
+  onItems,
+  landingPageId,
+  canPurgeTenantImages,
+  templateId,
+}: {
+  heading: string;
+  subheading: string;
+  items: Extract<LandingBlock, { type: "package-grid" }>["items"];
+  onHeading: (h: string) => void;
+  onSubheading: (s: string) => void;
+  onItems: (items: Extract<LandingBlock, { type: "package-grid" }>["items"]) => void;
+  landingPageId: string;
+  canPurgeTenantImages: boolean;
+  templateId?: string | null;
+}) {
+  async function removeItemImage(i: number) {
+    const it = items[i];
+    if (it?.imageTenantImageId && canPurgeTenantImages) {
+      await deleteTenantImageClient(it.imageTenantImageId);
+    }
+    const next = [...items];
+    next[i] = {
+      ...next[i],
+      imageUrl: undefined,
+      imageTenantImageId: undefined,
+      imageObjectFit: undefined,
+      imageObjectPosition: undefined,
+    };
+    onItems(next);
+  }
+
+  return (
+    <div className="space-y-2 text-sm">
+      <input
+        className="w-full rounded border px-2 py-1"
+        placeholder="Section heading"
+        value={heading}
+        onChange={(e) => onHeading(e.target.value)}
+      />
+      <input
+        className="w-full rounded border px-2 py-1 text-xs"
+        placeholder="Optional subtitle (e.g. scroll hint on Flash Deal bundle rail)"
+        value={subheading}
+        onChange={(e) => onSubheading(e.target.value)}
+      />
+      <p className="rounded border border-neutral-200 bg-neutral-50 px-2 py-1.5 text-[11px] leading-snug text-neutral-600">
+        Optional photo per card — when set, the tile shows your image in a fixed frame (like the hero banner). Leave empty to
+        keep the emoji / text-only card.
+      </p>
+      {items.map((it, i) => {
+        const hasImage = Boolean(it.imageUrl?.trim());
+        return (
+          <div key={i} className="rounded border border-neutral-100 p-2">
+            <input
+              className="mb-1 w-full rounded border px-2 py-1 font-mono text-sm"
+              placeholder="Emoji / icon (optional, shown when no photo)"
+              value={it.icon ?? ""}
+              onChange={(e) => {
+                const next = [...items];
+                const v = e.target.value.trim();
+                next[i] = { ...next[i], icon: v || undefined };
+                onItems(next);
+              }}
+            />
+            <input
+              className="mb-1 w-full rounded border px-2 py-1"
+              placeholder="Title"
+              value={it.title}
+              onChange={(e) => {
+                const next = [...items];
+                next[i] = { ...next[i], title: e.target.value };
+                onItems(next);
+              }}
+            />
+            <textarea
+              className="w-full rounded border px-2 py-1"
+              rows={2}
+              placeholder="Body (price line + detail)"
+              value={it.body}
+              onChange={(e) => {
+                const next = [...items];
+                next[i] = { ...next[i], body: e.target.value };
+                onItems(next);
+              }}
+            />
+            <div className="mt-2 border-t border-neutral-100 pt-2">
+              <span className="mb-1 block text-xs font-medium text-neutral-600">Pack photo (optional)</span>
+              <ImageUploadZone
+                context="page"
+                landingPageId={landingPageId}
+                previousImageId={it.imageTenantImageId}
+                previewUrl={it.imageUrl}
+                deletePreviousAfterReplace={canPurgeTenantImages}
+                onUploaded={(r) => {
+                  const next = [...items];
+                  next[i] = {
+                    ...next[i],
+                    imageUrl: r.url,
+                    imageTenantImageId: r.imageId,
+                  };
+                  onItems(next);
+                }}
+                hint={getPackageGridCardUploadHint(templateId)}
+                chooseLabel="Upload pack photo"
+              />
+              <input
+                className="mt-2 w-full rounded border px-2 py-1 font-mono text-xs"
+                placeholder="Or paste image URL"
+                value={it.imageUrl ?? ""}
+                onChange={(e) => {
+                  const next = [...items];
+                  const v = e.target.value.trim();
+                  next[i] = {
+                    ...next[i],
+                    imageUrl: v || undefined,
+                    imageTenantImageId: undefined,
+                  };
+                  onItems(next);
+                }}
+              />
+              {hasImage ? (
+                <div className="mt-2 space-y-2">
+                  <button
+                    type="button"
+                    className="text-xs font-medium text-red-600 hover:underline"
+                    onClick={() => void removeItemImage(i)}
+                  >
+                    Remove photo & crop settings
+                  </button>
+                  <div className="rounded border border-neutral-200 bg-white p-3">
+                    <LandingImageDisplayPickers
+                      fit={it.imageObjectFit}
+                      position={it.imageObjectPosition}
+                      onFit={(imageObjectFit) => {
+                        const next = [...items];
+                        next[i] = { ...next[i], imageObjectFit };
+                        onItems(next);
+                      }}
+                      onPosition={(imageObjectPosition) => {
+                        const next = [...items];
+                        next[i] = { ...next[i], imageObjectPosition };
+                        onItems(next);
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              className="mt-2 text-xs text-red-600"
+              onClick={() => onItems(items.filter((_, j) => j !== i))}
+            >
+              Remove card
+            </button>
+          </div>
+        );
+      })}
+      <button
+        type="button"
+        className="text-xs text-emerald-700"
+        onClick={() =>
+          onItems([
+            ...items,
+            { title: "New pack", body: "৳0\nDetails line", icon: "📦" },
+          ])
+        }
+      >
+        + Add pack / pick
       </button>
     </div>
   );
@@ -1904,68 +2467,167 @@ function UseCaseItemsEditor({
 
 function TestimonialItemsEditor({
   heading,
+  asideCaption,
   items,
   onHeading,
+  onAsideCaption,
   onItems,
+  landingPageId,
+  canPurgeTenantImages,
+  templateId,
 }: {
   heading: string;
-  items: { name: string; body: string; rating?: number }[];
+  asideCaption: string;
+  items: Extract<LandingBlock, { type: "testimonials" }>["items"];
   onHeading: (h: string) => void;
-  onItems: (items: { name: string; body: string; rating?: number }[]) => void;
+  onAsideCaption: (s: string) => void;
+  onItems: (items: Extract<LandingBlock, { type: "testimonials" }>["items"]) => void;
+  landingPageId: string;
+  canPurgeTenantImages: boolean;
+  templateId?: string | null;
 }) {
+  async function removeItemImage(i: number) {
+    const it = items[i];
+    if (it?.imageTenantImageId && canPurgeTenantImages) {
+      await deleteTenantImageClient(it.imageTenantImageId);
+    }
+    const next = [...items];
+    next[i] = {
+      ...next[i],
+      imageUrl: undefined,
+      imageTenantImageId: undefined,
+    };
+    onItems(next);
+  }
+
   return (
     <div className="space-y-2 text-sm">
       <input
         className="w-full rounded border px-2 py-1"
         value={heading}
         onChange={(e) => onHeading(e.target.value)}
+        placeholder="Section heading"
       />
-      {items.map((it, i) => (
-        <div key={i} className="rounded border p-2">
-          <input
-            className="mb-1 w-full rounded border px-2 py-1"
-            placeholder="Name"
-            value={it.name}
-            onChange={(e) => {
-              const next = [...items];
-              next[i] = { ...next[i], name: e.target.value };
-              onItems(next);
-            }}
-          />
-          <textarea
-            className="w-full rounded border px-2 py-1"
-            rows={2}
-            value={it.body}
-            onChange={(e) => {
-              const next = [...items];
-              next[i] = { ...next[i], body: e.target.value };
-              onItems(next);
-            }}
-          />
-          <input
-            type="number"
-            min={0}
-            max={5}
-            className="mt-1 w-20 rounded border px-2 py-1"
-            placeholder="Rating"
-            value={it.rating ?? ""}
-            onChange={(e) => {
-              const next = [...items];
-              const v = e.target.value === "" ? undefined : Number(e.target.value);
-              next[i] = { ...next[i], rating: v };
-              onItems(next);
-            }}
-          />
-          <button
-            type="button"
-            className="ml-2 text-xs text-red-600"
-            onClick={() => onItems(items.filter((_, j) => j !== i))}
-          >
-            Remove
-          </button>
-        </div>
-      ))}
-      <button type="button" className="text-xs text-emerald-700" onClick={() => onItems([...items, { name: "", body: "" }])}>
+      <input
+        className="w-full rounded border px-2 py-1 text-xs"
+        placeholder="Optional side label (e.g. Verified buyers on Flash Deal)"
+        value={asideCaption}
+        onChange={(e) => onAsideCaption(e.target.value)}
+      />
+      <p className="rounded border border-neutral-200 bg-neutral-50 px-2 py-1.5 text-[11px] leading-snug text-neutral-600">
+        Per review: upload a <strong>screenshot</strong> — then quoted text is hidden on the storefront; remove the image to
+        show written reviews again. Optional name caption works for both modes.
+      </p>
+      {items.map((it, i) => {
+        const hasImage = Boolean(it.imageUrl?.trim());
+        return (
+          <div key={i} className="rounded border p-2">
+            <div className="mb-2">
+              <span className="mb-1 block text-xs font-medium text-neutral-600">Review image (optional)</span>
+              <ImageUploadZone
+                context="page"
+                landingPageId={landingPageId}
+                previousImageId={it.imageTenantImageId}
+                previewUrl={it.imageUrl}
+                deletePreviousAfterReplace={canPurgeTenantImages}
+                onUploaded={(r) => {
+                  const next = [...items];
+                  next[i] = {
+                    ...next[i],
+                    imageUrl: r.url,
+                    imageTenantImageId: r.imageId,
+                  };
+                  onItems(next);
+                }}
+                hint={getTestimonialReviewImageUploadHint(templateId)}
+                chooseLabel="Upload review image"
+              />
+              <input
+                className="mt-1 w-full rounded border px-2 py-1 font-mono text-xs"
+                placeholder="Or paste image URL"
+                value={it.imageUrl ?? ""}
+                onChange={(e) => {
+                  const next = [...items];
+                  const v = e.target.value.trim();
+                  next[i] = {
+                    ...next[i],
+                    imageUrl: v || undefined,
+                    imageTenantImageId: v ? next[i].imageTenantImageId : undefined,
+                  };
+                  onItems(next);
+                }}
+              />
+              {it.imageUrl ? (
+                <button
+                  type="button"
+                  className="mt-1 text-xs font-medium text-red-600 hover:underline"
+                  onClick={() => void removeItemImage(i)}
+                >
+                  Remove image
+                </button>
+              ) : null}
+            </div>
+
+            <input
+              className="mb-1 w-full rounded border px-2 py-1"
+              placeholder="Name / caption (optional for image reviews)"
+              value={it.name}
+              onChange={(e) => {
+                const next = [...items];
+                next[i] = { ...next[i], name: e.target.value };
+                onItems(next);
+              }}
+            />
+            {hasImage ? null : (
+              <>
+                <textarea
+                  className="w-full rounded border px-2 py-1"
+                  rows={2}
+                  placeholder="Written review"
+                  value={it.body}
+                  onChange={(e) => {
+                    const next = [...items];
+                    next[i] = { ...next[i], body: e.target.value };
+                    onItems(next);
+                  }}
+                />
+                <input
+                  type="number"
+                  min={0}
+                  max={5}
+                  className="mt-1 w-20 rounded border px-2 py-1"
+                  placeholder="Rating"
+                  value={it.rating ?? ""}
+                  onChange={(e) => {
+                    const next = [...items];
+                    const v = e.target.value === "" ? undefined : Number(e.target.value);
+                    next[i] = { ...next[i], rating: v };
+                    onItems(next);
+                  }}
+                />
+              </>
+            )}
+
+            <button
+              type="button"
+              className="mt-2 text-xs text-red-600"
+              onClick={() => {
+                if (it.imageTenantImageId && canPurgeTenantImages) {
+                  void deleteTenantImageClient(it.imageTenantImageId);
+                }
+                onItems(items.filter((_, j) => j !== i));
+              }}
+            >
+              Remove testimonial
+            </button>
+          </div>
+        );
+      })}
+      <button
+        type="button"
+        className="text-xs text-emerald-700"
+        onClick={() => onItems([...items, { name: "", body: "" }])}
+      >
         + Add testimonial
       </button>
     </div>
@@ -2034,14 +2696,19 @@ function LogoStripItemsEditor({
   items,
   onHeading,
   onItems,
+  templateId,
 }: {
   heading: string;
   items: { name: string; imageUrl?: string; href?: string }[];
   onHeading: (h: string) => void;
   onItems: (items: { name: string; imageUrl?: string; href?: string }[]) => void;
+  templateId?: string | null;
 }) {
   return (
     <div className="space-y-2 text-sm">
+      <p className="whitespace-pre-line rounded border border-neutral-200 bg-neutral-50 px-2 py-2 text-[11px] leading-snug text-neutral-600">
+        {getLogoStripUrlGuidance(templateId)}
+      </p>
       <input
         className="w-full rounded border px-2 py-1"
         placeholder="Section heading (e.g. Trusted by teams at)"
@@ -2289,16 +2956,24 @@ function IntegrationsItemsEditor({
 
 function ComparisonEditor({
   heading,
+  subheading,
+  criteriaColumnLabel,
   columns,
   rows,
   onHeading,
+  onSubheading,
+  onCriteriaColumnLabel,
   onColumns,
   onRows,
 }: {
   heading: string;
+  subheading: string;
+  criteriaColumnLabel: string;
   columns: { label: string; isUs?: boolean }[];
   rows: { feature: string; values: boolean[] }[];
   onHeading: (h: string) => void;
+  onSubheading: (s: string) => void;
+  onCriteriaColumnLabel: (s: string) => void;
   onColumns: (columns: { label: string; isUs?: boolean }[]) => void;
   onRows: (rows: { feature: string; values: boolean[] }[]) => void;
 }) {
@@ -2335,6 +3010,18 @@ function ComparisonEditor({
         placeholder="Section heading (e.g. Why teams switch to us)"
         value={heading}
         onChange={(e) => onHeading(e.target.value)}
+      />
+      <input
+        className="w-full rounded border px-2 py-1 text-xs"
+        placeholder="Optional intro line under heading"
+        value={subheading}
+        onChange={(e) => onSubheading(e.target.value)}
+      />
+      <input
+        className="w-full rounded border px-2 py-1 text-xs"
+        placeholder="First column header (default: Criteria)"
+        value={criteriaColumnLabel}
+        onChange={(e) => onCriteriaColumnLabel(e.target.value)}
       />
 
       <div>

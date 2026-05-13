@@ -33,7 +33,7 @@ export function MfcCtaBand({
         <a
           href={href}
           className={`inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-[var(--lp-radius-md)] px-5 py-2.5 text-sm font-semibold transition hover:opacity-90 sm:min-w-[10rem] ${
-            btnStyle ? "" : "bg-[var(--lp-primary)] text-[var(--lp-primary-ink)]"
+            btnStyle ? "" : "bg-[var(--lp-conversion-cta-bg)] text-[var(--lp-conversion-cta-text)]"
           }`}
           style={btnStyle}
         >
