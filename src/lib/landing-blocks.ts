@@ -1,3 +1,4 @@
+import { trimMetaCapiTokenInput } from "@/lib/tenant-tracking-settings";
 import {
   parseLandingImageObjectFit,
   parseLandingImageObjectPosition,
@@ -282,6 +283,15 @@ export type LandingTracking = {
   /** When true, use `customMetaPixelId` when set; otherwise inherit tenant default. */
   useCustomMetaPixel?: boolean;
   customMetaPixelId?: string;
+  /**
+   * When false, server-side Conversions API is disabled for this landing (no tenant or page token used).
+   * Omitted or true: resolve token from page custom or tenant when allowed.
+   */
+  metaConversionsApiEnabled?: boolean;
+  /** When true, use the page-stored CAPI token when present; otherwise use the tenant token. */
+  useCustomMetaConversionsApi?: boolean;
+  /** True when a non-empty page-level token exists in the DB (never returned to the browser). */
+  metaConversionsAccessTokenSet?: boolean;
 };
 
 export type AnnouncementBar = {
@@ -378,11 +388,24 @@ export function parseTracking(raw: unknown): LandingTracking {
   else if (fbPixelId && fbPixelId.trim()) {
     useCustomMetaPixel = true;
   }
+
+  const pageCapiToken = trimMetaCapiTokenInput(raw.metaConversionsAccessToken);
+  let useCustomMetaConversionsApi: boolean | undefined;
+  if (raw.useCustomMetaConversionsApi === true) useCustomMetaConversionsApi = true;
+  else if (raw.useCustomMetaConversionsApi === false) useCustomMetaConversionsApi = false;
+
+  let metaConversionsApiEnabled: boolean | undefined;
+  if (raw.metaConversionsApiEnabled === false) metaConversionsApiEnabled = false;
+  else if (raw.metaConversionsApiEnabled === true) metaConversionsApiEnabled = true;
+
   return {
     gaId,
     fbPixelId,
     useCustomMetaPixel,
     customMetaPixelId,
+    useCustomMetaConversionsApi,
+    metaConversionsApiEnabled,
+    ...(pageCapiToken ? { metaConversionsAccessTokenSet: true } : {}),
   };
 }
 
@@ -397,7 +420,49 @@ export function serializeLandingTrackingForPersist(t: LandingTracking): Record<s
   } else {
     out.useCustomMetaPixel = false;
   }
+  out.metaConversionsApiEnabled = t.metaConversionsApiEnabled === false ? false : true;
+  if (t.useCustomMetaConversionsApi === true) {
+    out.useCustomMetaConversionsApi = true;
+  } else {
+    out.useCustomMetaConversionsApi = false;
+  }
   return out;
+}
+
+/** Strips page CAPI secrets before JSON to the browser. Sets `metaConversionsAccessTokenSet` when a token exists. */
+export function sanitizeLandingTrackingJsonForClient(raw: unknown): unknown {
+  if (!isRecord(raw)) return raw;
+  const out: Record<string, unknown> = { ...raw };
+  const hadToken = Boolean(trimMetaCapiTokenInput(out.metaConversionsAccessToken));
+  delete out.metaConversionsAccessToken;
+  if (hadToken) out.metaConversionsAccessTokenSet = true;
+  else delete out.metaConversionsAccessTokenSet;
+  return out;
+}
+
+/**
+ * Merges client `tracking` patch into existing DB JSON and applies CAPI token updates.
+ * Never trust `patch.metaConversionsAccessToken` from the client JSON body; use `opts` only.
+ */
+export function mergeLandingPageTrackingForSave(
+  existing: unknown,
+  patch: Record<string, unknown>,
+  opts: { newToken?: string; clearToken?: boolean },
+): Record<string, unknown> {
+  const base: Record<string, unknown> = isRecord(existing) ? { ...existing } : {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (k === "metaConversionsAccessToken") continue;
+    base[k] = v;
+  }
+  const useCustom = base.useCustomMetaConversionsApi === true;
+  if (!useCustom) {
+    delete base.metaConversionsAccessToken;
+  } else if (opts.clearToken) {
+    delete base.metaConversionsAccessToken;
+  } else if (opts.newToken) {
+    base.metaConversionsAccessToken = opts.newToken;
+  }
+  return base;
 }
 
 export function parseAnnouncementBar(raw: unknown): AnnouncementBar | null {

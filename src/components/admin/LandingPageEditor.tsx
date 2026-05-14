@@ -162,6 +162,8 @@ export function LandingPageEditor({
   const initialThemeRef = useRef<LandingTheme>(parseTheme(initial.theme));
   const [seo, setSeo] = useState<LandingSeo>(parseSeo(initial.seo));
   const [tracking, setTracking] = useState<LandingTracking>(parseTracking(initial.tracking));
+  const [landingMetaCapiToken, setLandingMetaCapiToken] = useState("");
+  const [clearLandingMetaCapiToken, setClearLandingMetaCapiToken] = useState(false);
   const [ann, setAnn] = useState<{ text: string; enabled: boolean; hidden: boolean }>(() => {
     const a = parseAnnouncementBar(initial.announcementBar);
     return a
@@ -222,6 +224,12 @@ export function LandingPageEditor({
     // Re-sync when the row is refetched (updatedAt). Omitting `initial.funnelConfig`
     // avoids resetting the form on unrelated parent re-renders.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial.id, initial.updatedAt]);
+
+  useEffect(() => {
+    setTracking(parseTracking(initial.tracking));
+    setLandingMetaCapiToken("");
+    setClearLandingMetaCapiToken(false);
   }, [initial.id, initial.updatedAt]);
 
   const previewSettings = useMemo(
@@ -408,6 +416,10 @@ export function LandingPageEditor({
           theme,
           seo,
           tracking: serializeLandingTrackingForPersist(tracking),
+          ...(landingMetaCapiToken.trim().length >= 20
+            ? { metaConversionsAccessToken: landingMetaCapiToken.trim() }
+            : {}),
+          ...(clearLandingMetaCapiToken ? { clearMetaConversionsAccessToken: true } : {}),
           announcementBar: ann.hidden
             ? { text: ann.text.trim(), enabled: ann.enabled, hidden: true }
             : ann.text.trim()
@@ -451,6 +463,8 @@ export function LandingPageEditor({
     theme,
     seo,
     tracking,
+    landingMetaCapiToken,
+    clearLandingMetaCapiToken,
     taalFunnelCfg,
     maslamasFunnelCfg,
     ann.text,
@@ -921,6 +935,93 @@ export function LandingPageEditor({
                   className="w-full rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm disabled:bg-neutral-50 disabled:text-neutral-400"
                   placeholder="Numeric pixel id"
                 />
+              </div>
+
+              <div className="mt-6 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+                <p className="text-sm font-medium text-neutral-800">Conversions API (server-side)</p>
+                <p className="mt-1 text-xs text-neutral-600">
+                  Optional token for this landing only. Stored on the server (never sent to visitors). Use a token from
+                  the same Meta pixel you send browser events to for this page. Tenant default token is in Marketing
+                  settings when this page does not use a custom token.
+                </p>
+                <label className="mt-3 flex cursor-pointer items-start gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={tracking.metaConversionsApiEnabled !== false}
+                    onChange={(e) =>
+                      setTracking((tr) => ({
+                        ...tr,
+                        metaConversionsApiEnabled: e.target.checked ? true : false,
+                      }))
+                    }
+                  />
+                  <span>
+                    <span className="font-medium text-neutral-800">Enable Conversions API for this page</span>
+                    <span className="mt-0.5 block text-xs font-normal text-neutral-600">
+                      When off, no server-side Meta events use tokens for this landing (browser pixel is unchanged).
+                    </span>
+                  </span>
+                </label>
+                <label className="mt-3 flex cursor-pointer items-start gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={tracking.useCustomMetaConversionsApi === true}
+                    onChange={(e) =>
+                      setTracking((tr) => ({
+                        ...tr,
+                        useCustomMetaConversionsApi: e.target.checked,
+                      }))
+                    }
+                    disabled={tracking.metaConversionsApiEnabled === false}
+                  />
+                  <span>
+                    <span className="font-medium text-neutral-800">Use custom access token for this page</span>
+                    <span className="mt-0.5 block text-xs font-normal text-neutral-600">
+                      When off, checkout uses the tenant token from Marketing when Conversions API is enabled there.
+                    </span>
+                  </span>
+                </label>
+                {tracking.metaConversionsAccessTokenSet ? (
+                  <p className="mt-2 text-xs font-medium text-emerald-800">A page-level token is saved.</p>
+                ) : (
+                  <p className="mt-2 text-xs text-amber-800">No page-level token saved.</p>
+                )}
+                <label className="mt-2 block text-sm">
+                  <span className="text-neutral-700">New access token (optional)</span>
+                  <input
+                    type="password"
+                    autoComplete="off"
+                    value={landingMetaCapiToken}
+                    onChange={(e) => {
+                      setLandingMetaCapiToken(e.target.value);
+                      if (e.target.value) setClearLandingMetaCapiToken(false);
+                    }}
+                    placeholder="Leave blank to keep the current token"
+                    disabled={
+                      tracking.metaConversionsApiEnabled === false ||
+                      tracking.useCustomMetaConversionsApi !== true
+                    }
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-sm disabled:bg-neutral-50 disabled:text-neutral-400"
+                  />
+                </label>
+                <label className="mt-2 flex cursor-pointer items-start gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={clearLandingMetaCapiToken}
+                    onChange={(e) => {
+                      setClearLandingMetaCapiToken(e.target.checked);
+                      if (e.target.checked) setLandingMetaCapiToken("");
+                    }}
+                    disabled={
+                      tracking.metaConversionsApiEnabled === false ||
+                      tracking.useCustomMetaConversionsApi !== true
+                    }
+                  />
+                  <span className="text-neutral-700">Remove saved page-level token</span>
+                </label>
               </div>
 
               <h3 className="border-t border-neutral-200 pt-4 text-sm font-semibold text-neutral-800">

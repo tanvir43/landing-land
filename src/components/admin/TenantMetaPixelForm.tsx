@@ -17,6 +17,9 @@ export function TenantMetaPixelForm({
   const router = useRouter();
   const [metaPixelEnabled, setMetaPixelEnabled] = useState(initial.metaPixelEnabled === true);
   const [defaultMetaPixelId, setDefaultMetaPixelId] = useState(initial.defaultMetaPixelId ?? "");
+  const [metaConversionsApiEnabled, setMetaConversionsApiEnabled] = useState(
+    initial.metaConversionsApiEnabled !== false,
+  );
   const [metaConversionsAccessToken, setMetaConversionsAccessToken] = useState("");
   const [clearMetaConversionsAccessToken, setClearMetaConversionsAccessToken] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -31,6 +34,7 @@ export function TenantMetaPixelForm({
         body: JSON.stringify({
           metaPixelEnabled,
           defaultMetaPixelId: defaultMetaPixelId.trim(),
+          metaConversionsApiEnabled,
           ...(clearMetaConversionsAccessToken
             ? { clearMetaConversionsAccessToken: true }
             : metaConversionsAccessToken.trim().length >= 20
@@ -99,8 +103,24 @@ export function TenantMetaPixelForm({
         <p className="mt-1 text-xs text-neutral-600">
           Paste the access token from Meta Events Manager → your pixel → Settings → Conversions API. It is stored only
           on the server and used when buyers complete checkout so events can be sent to Meta with the same{" "}
-          <span className="font-mono">event_id</span> as the browser pixel (deduplication).
+          <span className="font-mono">event_id</span> as the browser pixel (deduplication). This is independent of the
+          browser pixel switch above.
         </p>
+        <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={metaConversionsApiEnabled}
+            onChange={(e) => setMetaConversionsApiEnabled(e.target.checked)}
+          />
+          <span>
+            <span className="font-medium text-neutral-800">Enable Conversions API</span>
+            <span className="mt-0.5 block text-xs font-normal text-neutral-600">
+              When off, checkout events are not sent with the tenant token, even if a token is saved. Page-only tokens
+              (landing editor → Tracking) still apply when that page enables Conversions API and uses a custom token.
+            </span>
+          </span>
+        </label>
         {initial.metaConversionsAccessTokenSet ? (
           <p className="mt-2 text-xs font-medium text-emerald-800">A token is saved for this tenant.</p>
         ) : (
@@ -118,7 +138,7 @@ export function TenantMetaPixelForm({
             }}
             placeholder="Leave blank to keep the current token"
             className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-sm"
-            disabled={!metaPixelEnabled}
+            disabled={!metaConversionsApiEnabled}
           />
         </label>
         <label className="mt-3 flex cursor-pointer items-start gap-2 text-sm">
@@ -130,7 +150,7 @@ export function TenantMetaPixelForm({
               setClearMetaConversionsAccessToken(e.target.checked);
               if (e.target.checked) setMetaConversionsAccessToken("");
             }}
-            disabled={!metaPixelEnabled}
+            disabled={!metaConversionsApiEnabled}
           />
           <span className="text-neutral-700">Remove saved Conversions API token</span>
         </label>

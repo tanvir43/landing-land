@@ -32,6 +32,7 @@ export async function PATCH(request: Request, context: Ctx) {
   let body: {
     metaPixelEnabled?: unknown;
     defaultMetaPixelId?: unknown;
+    metaConversionsApiEnabled?: unknown;
     metaConversionsAccessToken?: unknown;
     clearMetaConversionsAccessToken?: unknown;
   };
@@ -45,6 +46,9 @@ export async function PATCH(request: Request, context: Ctx) {
   const defaultMetaPixelId =
     typeof body.defaultMetaPixelId === "string" ? body.defaultMetaPixelId.trim() : "";
 
+  const metaConversionsApiEnabled =
+    typeof body.metaConversionsApiEnabled === "boolean" ? body.metaConversionsApiEnabled : true;
+
   if (defaultMetaPixelId && !trimMetaPixelIdInput(defaultMetaPixelId)) {
     return NextResponse.json(
       { error: "defaultMetaPixelId must be a numeric Meta Pixel id (5–20 digits)" },
@@ -55,6 +59,7 @@ export async function PATCH(request: Request, context: Ctx) {
   const nextSlice = serializeTenantTrackingSettingsPatch({
     metaPixelEnabled,
     defaultMetaPixelId,
+    metaConversionsApiEnabled,
   });
 
   try {

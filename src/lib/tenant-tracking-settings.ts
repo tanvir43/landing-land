@@ -6,6 +6,11 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 export type TenantTrackingSettings = {
   metaPixelEnabled?: boolean;
   defaultMetaPixelId?: string;
+  /**
+   * When false, server-side Conversions API calls do not use the tenant token (token may remain stored).
+   * Omitted or true: use the tenant token when present.
+   */
+  metaConversionsApiEnabled?: boolean;
   /** True when a non-empty Conversions API token is stored (token itself is server-only). */
   metaConversionsAccessTokenSet?: boolean;
 };
@@ -23,7 +28,7 @@ export function trimMetaPixelIdInput(raw: unknown): string | undefined {
   return t;
 }
 
-function trimMetaCapiTokenInput(raw: unknown): string | undefined {
+export function trimMetaCapiTokenInput(raw: unknown): string | undefined {
   if (typeof raw !== "string") return undefined;
   const t = raw.trim();
   if (!t) return undefined;
@@ -37,10 +42,17 @@ export function readTenantTrackingJson(raw: unknown): TenantTrackingSettingsInte
   const metaPixelEnabled = raw.metaPixelEnabled === true;
   const defaultMetaPixelId = trimMetaPixelIdInput(raw.defaultMetaPixelId);
   const metaConversionsAccessToken = trimMetaCapiTokenInput(raw.metaConversionsAccessToken);
+  const metaConversionsApiEnabled =
+    raw.metaConversionsApiEnabled === false
+      ? false
+      : raw.metaConversionsApiEnabled === true
+        ? true
+        : undefined;
   return {
     ...(metaPixelEnabled ? { metaPixelEnabled: true } : {}),
     ...(defaultMetaPixelId ? { defaultMetaPixelId } : {}),
     ...(metaConversionsAccessToken ? { metaConversionsAccessToken } : {}),
+    ...(metaConversionsApiEnabled !== undefined ? { metaConversionsApiEnabled } : {}),
   };
 }
 
@@ -51,6 +63,8 @@ export function parseTenantTrackingSettings(raw: unknown): TenantTrackingSetting
   return {
     ...(r.metaPixelEnabled ? { metaPixelEnabled: true } : {}),
     ...(r.defaultMetaPixelId ? { defaultMetaPixelId: r.defaultMetaPixelId } : {}),
+    ...(r.metaConversionsApiEnabled === false ? { metaConversionsApiEnabled: false } : {}),
+    ...(r.metaConversionsApiEnabled === true ? { metaConversionsApiEnabled: true } : {}),
     ...(hasToken ? { metaConversionsAccessTokenSet: true } : {}),
   };
 }
@@ -58,10 +72,12 @@ export function parseTenantTrackingSettings(raw: unknown): TenantTrackingSetting
 export function serializeTenantTrackingSettingsPatch(input: {
   metaPixelEnabled: boolean;
   defaultMetaPixelId: string;
+  metaConversionsApiEnabled: boolean;
 }): TenantTrackingSettingsInternal {
   const defaultMetaPixelId = trimMetaPixelIdInput(input.defaultMetaPixelId);
   return {
     metaPixelEnabled: input.metaPixelEnabled,
+    metaConversionsApiEnabled: input.metaConversionsApiEnabled,
     ...(defaultMetaPixelId ? { defaultMetaPixelId } : {}),
   };
 }

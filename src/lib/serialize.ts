@@ -1,4 +1,5 @@
 import type { Product, Order, SiteSettings, LandingPage } from "@/generated/prisma/client";
+import { sanitizeLandingTrackingJsonForClient } from "@/lib/landing-blocks";
 import { decimalToNumber, parseVariants } from "@/lib/types";
 
 export function serializeProduct(p: Product) {
@@ -50,7 +51,7 @@ export function serializeLandingPage(p: LandingPage) {
     isPublished: p.isPublished,
     theme: p.theme,
     seo: p.seo,
-    tracking: p.tracking,
+    tracking: sanitizeLandingTrackingJsonForClient(p.tracking),
     announcementBar: p.announcementBar,
     blocks: p.blocks,
     locale: p.locale,

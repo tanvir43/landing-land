@@ -3,7 +3,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireTenantScopedAdmin, tenantMayDelete } from "@/lib/api-helpers";
 import { serializeLandingPage } from "@/lib/serialize";
-import { validateBlocksArray } from "@/lib/landing-blocks";
+import { mergeLandingPageTrackingForSave, validateBlocksArray } from "@/lib/landing-blocks";
 
 export const dynamic = "force-dynamic";
 
@@ -96,9 +96,21 @@ export async function PUT(request: Request, context: Ctx) {
           ? body.theme
           : existing.theme) as Prisma.InputJsonValue,
         seo: (typeof body.seo === "object" && body.seo != null ? body.seo : existing.seo) as Prisma.InputJsonValue,
-        tracking: (typeof body.tracking === "object" && body.tracking != null
-          ? body.tracking
-          : existing.tracking) as Prisma.InputJsonValue,
+        tracking: (() => {
+          if (typeof body.tracking !== "object" || body.tracking == null || Array.isArray(body.tracking)) {
+            return existing.tracking as Prisma.InputJsonValue;
+          }
+          const incoming = body.tracking as Record<string, unknown>;
+          const newTok =
+            typeof body.metaConversionsAccessToken === "string"
+              ? body.metaConversionsAccessToken.trim()
+              : "";
+          const merged = mergeLandingPageTrackingForSave(existing.tracking, incoming, {
+            newToken: newTok.length >= 20 ? newTok : undefined,
+            clearToken: body.clearMetaConversionsAccessToken === true,
+          });
+          return merged as Prisma.InputJsonValue;
+        })(),
         announcementBar:
           body.announcementBar === undefined
             ? (existing.announcementBar as Prisma.InputJsonValue | typeof Prisma.JsonNull | undefined)

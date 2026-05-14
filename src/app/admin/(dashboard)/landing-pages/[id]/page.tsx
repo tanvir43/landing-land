@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { sanitizeLandingTrackingJsonForClient } from "@/lib/landing-blocks";
 import { getTenantScopeOrRedirect } from "@/lib/admin-scope";
 import { tenantMayDelete } from "@/lib/api-helpers";
 import { serializeProduct, serializeSettings } from "@/lib/serialize";
@@ -81,7 +82,7 @@ export default async function EditLandingPagePage({ params }: Props) {
           isPublished: page.isPublished,
           theme: page.theme,
           seo: page.seo,
-          tracking: page.tracking,
+          tracking: sanitizeLandingTrackingJsonForClient(page.tracking),
           announcementBar: page.announcementBar,
           blocks: page.blocks,
           locale: page.locale,
