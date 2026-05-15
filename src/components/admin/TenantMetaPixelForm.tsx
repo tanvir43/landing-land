@@ -94,8 +94,11 @@ export function TenantMetaPixelForm({
           onChange={(e) => setDefaultMetaPixelId(e.target.value)}
           placeholder="123456789012345"
           className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm"
-          disabled={!metaPixelEnabled}
         />
+        <span className="mt-1 block text-xs text-neutral-500">
+          Used when the browser pixel is enabled, and for Conversions API (server) when a CAPI token is saved — even if
+          “Enable Meta Pixel” is off.
+        </span>
       </label>
 
       <div className="mt-6 rounded-lg border border-neutral-200 bg-neutral-50 p-4">

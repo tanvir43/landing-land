@@ -11,10 +11,31 @@ import {
   type ReactNode,
 } from "react";
 import type { LandingProduct } from "@/components/landing/types";
-import { loadAndInitMetaPixel } from "./load-fbq";
+import { injectFbqBootstrap, initMetaPixelOnce, loadAndInitMetaPixel } from "./load-fbq";
 import { setMetaPixelEmitter } from "./emit-meta-pixel";
 import type { MetaStandardEvent } from "./types";
 import { addToCartPayloadForLine, viewContentPayloadForProduct } from "./product-payload";
+
+/** Meta Pixel deduplication: `eventID` must be fbq's 4th argument, not inside custom data (see Meta CAPI dedup docs). */
+function splitPixelEventPayload(payload?: Record<string, unknown>): {
+  customData: Record<string, unknown>;
+  eventIdForDedup?: string;
+} {
+  if (!payload || Object.keys(payload).length === 0) {
+    return { customData: {} };
+  }
+  const raw = payload.eventID ?? payload.event_id;
+  const eventIdForDedup =
+    typeof raw === "string" && raw.trim()
+      ? raw.trim()
+      : typeof raw === "number" && Number.isFinite(raw)
+        ? String(raw)
+        : undefined;
+  const customData = { ...payload };
+  delete customData.eventID;
+  delete customData.event_id;
+  return { customData, eventIdForDedup };
+}
 
 type Ctx = {
   active: boolean;
@@ -52,18 +73,28 @@ export function MetaPixelProvider({
 
   const track = useCallback(
     (event: MetaStandardEvent, payload?: Record<string, unknown>) => {
-      if (!active || preview || typeof window === "undefined") return;
+      if (!active || preview || typeof window === "undefined" || !pixelId) return;
+      injectFbqBootstrap();
+      initMetaPixelOnce(pixelId);
       const fbq = window.fbq;
       if (typeof fbq !== "function") return;
       if (event === "InitiateCheckout" && initiateCheckoutSent.current) return;
-      if (payload && Object.keys(payload).length > 0) {
-        fbq("track", event, payload);
+      const { customData, eventIdForDedup } = splitPixelEventPayload(payload);
+      const hasCustom = Object.keys(customData).length > 0;
+      if (eventIdForDedup) {
+        if (hasCustom) {
+          fbq("track", event, customData, { eventID: eventIdForDedup });
+        } else {
+          fbq("track", event, {}, { eventID: eventIdForDedup });
+        }
+      } else if (hasCustom) {
+        fbq("track", event, customData);
       } else {
         fbq("track", event);
       }
       if (event === "InitiateCheckout") initiateCheckoutSent.current = true;
     },
-    [active, preview],
+    [active, preview, pixelId],
   );
 
   useEffect(() => {

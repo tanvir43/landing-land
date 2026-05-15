@@ -36,7 +36,23 @@ export async function POST(request: Request) {
 
   const resolved = await resolveLandingCapiContext(landingPageId);
   if (!resolved.ok) {
-    return new NextResponse(null, { status: 204 });
+    console.warn("[meta/conversions] skipped:", resolved.reason, { landingPageId });
+    return NextResponse.json(
+      {
+        ok: false,
+        reason: resolved.reason,
+        /** Admin hint — not an exhaustive checklist. */
+        hints: {
+          not_found: "landingPageId does not match a row in the database.",
+          unpublished: "Landing exists but isPublished is false — publish the page.",
+          no_pixel:
+            "No Meta pixel id resolved (Marketing default + Enable Meta Pixel, or page custom pixel, or default id for CAPI-only).",
+          no_token:
+            "No Conversions API token (tenant Marketing token + Enable CAPI, or page token) or landing has Conversions API disabled.",
+        }[resolved.reason],
+      },
+      { status: 422 },
+    );
   }
 
   const email = typeof b.email === "string" ? b.email : undefined;
@@ -92,7 +108,21 @@ export async function POST(request: Request) {
   });
 
   if (!result.ok) {
-    console.warn("[meta conversions api]", result.status, result.detail);
+    console.warn("[meta/conversions] graph error:", result.status, result.detail);
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "meta_graph_error",
+        status: result.status,
+        detail:
+          typeof result.detail === "string"
+            ? result.detail.length > 600
+              ? `${result.detail.slice(0, 600)}…`
+              : result.detail
+            : undefined,
+      },
+      { status: 502 },
+    );
   }
 
   return NextResponse.json({ ok: true });

@@ -454,13 +454,16 @@ export function mergeLandingPageTrackingForSave(
     if (k === "metaConversionsAccessToken") continue;
     base[k] = v;
   }
-  const useCustom = base.useCustomMetaConversionsApi === true;
-  if (!useCustom) {
-    delete base.metaConversionsAccessToken;
-  } else if (opts.clearToken) {
+  if (opts.clearToken) {
     delete base.metaConversionsAccessToken;
   } else if (opts.newToken) {
     base.metaConversionsAccessToken = opts.newToken;
+    base.useCustomMetaConversionsApi = true;
+  } else {
+    const useCustom = base.useCustomMetaConversionsApi === true;
+    if (!useCustom) {
+      delete base.metaConversionsAccessToken;
+    }
   }
   return base;
 }

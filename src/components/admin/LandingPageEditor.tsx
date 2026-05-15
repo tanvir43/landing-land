@@ -942,7 +942,8 @@ export function LandingPageEditor({
                 <p className="mt-1 text-xs text-neutral-600">
                   Optional token for this landing only. Stored on the server (never sent to visitors). Use a token from
                   the same Meta pixel you send browser events to for this page. Tenant default token is in Marketing
-                  settings when this page does not use a custom token.
+                  settings when this page does not use a page-only token. Server events (Purchase / Lead) fire after a
+                  successful order or lead — not on every page view like the browser pixel.
                 </p>
                 <label className="mt-3 flex cursor-pointer items-start gap-2 text-sm">
                   <input
@@ -979,7 +980,8 @@ export function LandingPageEditor({
                   <span>
                     <span className="font-medium text-neutral-800">Use custom access token for this page</span>
                     <span className="mt-0.5 block text-xs font-normal text-neutral-600">
-                      When off, checkout uses the tenant token from Marketing when Conversions API is enabled there.
+                      When off, checkout prefers the tenant token from Marketing. When you save a new token below, this
+                      page is marked as using a page-level token automatically.
                     </span>
                   </span>
                 </label>
@@ -995,14 +997,15 @@ export function LandingPageEditor({
                     autoComplete="off"
                     value={landingMetaCapiToken}
                     onChange={(e) => {
-                      setLandingMetaCapiToken(e.target.value);
-                      if (e.target.value) setClearLandingMetaCapiToken(false);
+                      const v = e.target.value;
+                      setLandingMetaCapiToken(v);
+                      if (v) setClearLandingMetaCapiToken(false);
+                      if (v.trim().length >= 20) {
+                        setTracking((tr) => ({ ...tr, useCustomMetaConversionsApi: true }));
+                      }
                     }}
                     placeholder="Leave blank to keep the current token"
-                    disabled={
-                      tracking.metaConversionsApiEnabled === false ||
-                      tracking.useCustomMetaConversionsApi !== true
-                    }
+                    disabled={tracking.metaConversionsApiEnabled === false}
                     className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-sm disabled:bg-neutral-50 disabled:text-neutral-400"
                   />
                 </label>
@@ -1015,10 +1018,7 @@ export function LandingPageEditor({
                       setClearLandingMetaCapiToken(e.target.checked);
                       if (e.target.checked) setLandingMetaCapiToken("");
                     }}
-                    disabled={
-                      tracking.metaConversionsApiEnabled === false ||
-                      tracking.useCustomMetaConversionsApi !== true
-                    }
+                    disabled={tracking.metaConversionsApiEnabled === false}
                   />
                   <span className="text-neutral-700">Remove saved page-level token</span>
                 </label>

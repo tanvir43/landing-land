@@ -22,11 +22,12 @@ export async function loadPublishedLandingViewModel(slug: string, tenantId: stri
   });
   if (!page || !page.product.isActive) return null;
 
+  const tenantKey = page.tenantId ?? page.product.tenantId;
   const [settingsRow, tenantRow] = await Promise.all([
     getOrCreateSiteSettings(),
-    page.tenantId
+    tenantKey
       ? prisma.tenant.findUnique({
-          where: { id: page.tenantId },
+          where: { id: tenantKey },
           select: { trackingSettings: true },
         })
       : Promise.resolve(null),
