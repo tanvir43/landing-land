@@ -61,7 +61,13 @@ function buildUserData(u: SendMetaConversionEventInput["userData"]): UserDataPay
  */
 export async function sendMetaConversionEvent(
   input: SendMetaConversionEventInput,
-): Promise<{ ok: boolean; status: number; detail?: string }> {
+): Promise<{
+  ok: boolean;
+  status: number;
+  detail?: string;
+  /** Present when Graph returned JSON (success or error body). */
+  graph?: { events_received?: number; messages?: unknown; fbtrace_id?: string };
+}> {
   const url = `https://graph.facebook.com/${metaGraphApiVersion()}/${encodeURIComponent(input.pixelId)}/events`;
 
   const user_data = buildUserData(input.userData);
@@ -98,9 +104,39 @@ export async function sendMetaConversionEvent(
     const text = await res.text();
     if (!res.ok) {
       const snippet = text.length > 400 ? `${text.slice(0, 400)}…` : text;
-      return { ok: false, status: res.status, detail: snippet };
+      let graph: { events_received?: number; messages?: unknown; fbtrace_id?: string } | undefined;
+      try {
+        const j = JSON.parse(text) as Record<string, unknown>;
+        graph = {
+          events_received: typeof j.events_received === "number" ? j.events_received : undefined,
+          messages: j.messages,
+          fbtrace_id: typeof j.fbtrace_id === "string" ? j.fbtrace_id : undefined,
+        };
+      } catch {
+        /* ignore */
+      }
+      return { ok: false, status: res.status, detail: snippet, graph };
     }
-    return { ok: true, status: res.status };
+    let graph: { events_received?: number; messages?: unknown; fbtrace_id?: string } | undefined;
+    try {
+      const j = JSON.parse(text) as Record<string, unknown>;
+      graph = {
+        events_received: typeof j.events_received === "number" ? j.events_received : undefined,
+        messages: j.messages,
+        fbtrace_id: typeof j.fbtrace_id === "string" ? j.fbtrace_id : undefined,
+      };
+      if (graph.events_received === 0) {
+        return {
+          ok: false,
+          status: res.status,
+          detail: text.length > 600 ? `${text.slice(0, 600)}…` : text,
+          graph,
+        };
+      }
+    } catch {
+      /* 200 but non-JSON — treat as ok */
+    }
+    return { ok: true, status: res.status, graph };
   } catch (e) {
     const msg = e instanceof Error ? e.message : "fetch failed";
     return { ok: false, status: 0, detail: msg };

@@ -120,10 +120,21 @@ export async function POST(request: Request) {
               ? `${result.detail.slice(0, 600)}…`
               : result.detail
             : undefined,
+        graph: result.graph,
       },
       { status: 502 },
     );
   }
 
-  return NextResponse.json({ ok: true });
+  const testSent = Boolean(testEventCode?.trim());
+  return NextResponse.json({
+    ok: true,
+    meta: {
+      ...result.graph,
+      test_event_code_sent: testSent,
+      hint: testSent
+        ? undefined
+        : "No test_event_code on server — CAPI hits are production. Use META_CONVERSIONS_TEST_EVENT_CODE (or NEXT_PUBLIC_META_TEST_EVENT_CODE) to see them under Events Manager → Test events. Browser pixel off = no fbq test stream.",
+    },
+  });
 }

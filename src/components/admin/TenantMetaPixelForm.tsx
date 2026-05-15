@@ -107,7 +107,9 @@ export function TenantMetaPixelForm({
           Paste the access token from Meta Events Manager → your pixel → Settings → Conversions API. It is stored only
           on the server and used when buyers complete checkout so events can be sent to Meta with the same{" "}
           <span className="font-mono">event_id</span> as the browser pixel (deduplication). This is independent of the
-          browser pixel switch above.
+          browser pixel switch above. If <span className="font-medium">Enable Meta Pixel</span> is off, the Test
+          events tab will not show browser hits — set <span className="font-mono">META_CONVERSIONS_TEST_EVENT_CODE</span>{" "}
+          on the server (same code as in Events Manager → Test events) so server Purchase events appear there.
         </p>
         <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm">
           <input
