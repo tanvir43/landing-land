@@ -5,7 +5,11 @@ import {
   type TemplateGateContext,
 } from "./access";
 import { resolveTemplateAccess } from "@/lib/template-access-plan";
+import bdTrustedBrandStoryCommerce from "./catalog/bd-trusted-brand-story-commerce";
+import bdVideoSalesFunnelElite from "./catalog/bd-video-sales-funnel-elite";
+import bdFlashSaleConversionPro from "./catalog/bd-flash-sale-conversion-pro";
 import bdFoodEmerald from "./catalog/bd-food-emerald";
+import bdOrganicCommerceElite from "./catalog/bd-organic-commerce-elite";
 import beautyBlush from "./catalog/beauty-blush";
 import beautyGlowPearl from "./catalog/beauty-glow-pearl";
 import electronicsNeon from "./catalog/electronics-neon";
@@ -22,6 +26,10 @@ import archetypeStoryFaq from "./catalog/archetype-story-faq";
 import minimalFastCommerce from "./catalog/minimal-fast-commerce";
 import flashDealFunnel from "./catalog/flash-deal-funnel";
 import storyLedTrustCommerce from "./catalog/story-led-trust-commerce";
+import structuredTrustCommerce from "./catalog/structured-trust-commerce";
+import storyCommerceExperience from "./catalog/story-commerce-experience";
+import conversionStoryFunnel from "./catalog/conversion-story-funnel";
+import luxuryBrandCommerce from "./catalog/luxury-brand-commerce";
 import minimalMono from "./catalog/minimal-mono";
 import servicesAzure from "./catalog/services-azure";
 import saasAuroraProductLed from "./catalog/saas-aurora-product-led";
@@ -46,9 +54,17 @@ export { defaultCheckoutBlockForLocale };
  * from the database via `LandingPage.templateId`).
  */
 export const ALL_TEMPLATES: readonly LandingTemplate[] = [
+  bdVideoSalesFunnelElite,
+  bdTrustedBrandStoryCommerce,
+  bdFlashSaleConversionPro,
+  bdOrganicCommerceElite,
+  luxuryBrandCommerce,
   minimalFastCommerce,
   flashDealFunnel,
   storyLedTrustCommerce,
+  structuredTrustCommerce,
+  storyCommerceExperience,
+  conversionStoryFunnel,
   bdTaalPataliFunnel,
   bdMaslamasLoittaShopFunnel,
   foodMaslamaStandard,

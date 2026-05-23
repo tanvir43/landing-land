@@ -20,6 +20,14 @@ import { SaasAuroraRenderer } from "./saas-aurora/SaasAuroraRenderer";
 import { MaslamaStandardRenderer } from "./maslama-standard/MaslamaStandardRenderer";
 import { TaalPataliStepBespokeRenderer } from "./bd-taal-patali-funnel/TaalPataliStepBespokeRenderer";
 import { MaslamasLoittaShopStepBespokeRenderer } from "./bd-maslamas-loitta-shop-funnel/MaslamasLoittaShopStepBespokeRenderer";
+import { StructuredTrustCommerceRenderer } from "./structured-trust-commerce/StructuredTrustCommerceRenderer";
+import { StoryCommerceExperienceRenderer } from "./story-commerce-experience/StoryCommerceExperienceRenderer";
+import { ConversionStoryFunnelRenderer } from "./conversion-story-funnel/ConversionStoryFunnelRenderer";
+import { LuxuryBrandCommerceRenderer } from "./luxury-brand-commerce/LuxuryBrandCommerceRenderer";
+import { BdOrganicCommerceEliteRenderer } from "./bd-organic-commerce-elite/BdOrganicCommerceEliteRenderer";
+import { BdFlashSaleConversionProRenderer } from "./bd-flash-sale-conversion-pro/BdFlashSaleConversionProRenderer";
+import { BdTrustedBrandStoryCommerceRenderer } from "./bd-trusted-brand-story-commerce/BdTrustedBrandStoryCommerceRenderer";
+import { BdVideoSalesFunnelEliteRenderer } from "./bd-video-sales-funnel-elite/BdVideoSalesFunnelEliteRenderer";
 
 /**
  * Props passed to a bespoke template renderer. These mirror what
@@ -85,9 +93,17 @@ export type BespokeRenderer = ComponentType<BespokeRendererProps>;
  * registered by importing them in this module without any other wiring.
  */
 export const bespokeRenderers: Record<string, BespokeRenderer> = {
+  "bd-flash-sale-conversion-pro": BdFlashSaleConversionProRenderer,
+  "bd-trusted-brand-story-commerce": BdTrustedBrandStoryCommerceRenderer,
+  "bd-video-sales-funnel-elite": BdVideoSalesFunnelEliteRenderer,
+  "bd-organic-commerce-elite": BdOrganicCommerceEliteRenderer,
   "minimal-fast-commerce": MinimalFastCommerceRenderer,
   "flash-deal-funnel": FlashDealFunnelRenderer,
   "story-led-trust-commerce": StoryLedTrustCommerceRenderer,
+  "structured-trust-commerce": StructuredTrustCommerceRenderer,
+  "story-commerce-experience": StoryCommerceExperienceRenderer,
+  "conversion-story-funnel": ConversionStoryFunnelRenderer,
+  "luxury-brand-commerce": LuxuryBrandCommerceRenderer,
   "food-spice-market": SpiceMarketRenderer,
   "saas-aurora-product-led": SaasAuroraRenderer,
   "food-maslama-standard": MaslamaStandardRenderer,

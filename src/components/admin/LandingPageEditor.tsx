@@ -66,6 +66,7 @@ import {
   getHeroBannerUploadHint,
   getHeroImageSectionUploadHint,
   getImageTextUploadHint,
+  getLogoStripItemUploadHint,
   getLogoStripUrlGuidance,
   getPackageGridCardUploadHint,
   getTestimonialReviewImageUploadHint,
@@ -1618,7 +1619,9 @@ function HeroEditorFields({
     <div className="space-y-3 text-sm">
       {templateId === "minimal-fast-commerce" ||
       templateId === "flash-deal-funnel" ||
-      templateId === "story-led-trust-commerce" ? (
+      templateId === "story-led-trust-commerce" ||
+      templateId === "structured-trust-commerce" ||
+      templateId === "story-commerce-experience" ? (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50/90 px-3 py-2 text-xs leading-snug text-emerald-950">
           <span className="font-semibold">Hero banner</span> — use the upload below for your main wide photo (above the
           headline on these store layouts). Optional second strip: enable &quot;Show image section above hero text&quot;.
@@ -1627,6 +1630,21 @@ function HeroEditorFields({
               {" "}
               <span className="font-semibold">Story-Led Trust Commerce:</span> the photo sits as a tall masthead beside the
               headline — choose craft, grove, or kitchen light, not a loud promo collage.
+            </>
+          ) : null}
+          {templateId === "structured-trust-commerce" ? (
+            <>
+              {" "}
+              <span className="font-semibold">Structured Trust Commerce:</span> upload a 4∶5 pack or bottle shot for the
+              framed product column; enable the image section above hero for an optional 21∶9 authority band (lab, shelf,
+              certificate wall).
+            </>
+          ) : null}
+          {templateId === "story-commerce-experience" ? (
+            <>
+              {" "}
+              <span className="font-semibold">Story Commerce Experience:</span> upload a tall craft masthead — headline and
+              CTAs stay visible even before upload; with a banner they overlap the bottom of the photo.
             </>
           ) : null}
         </div>
@@ -2176,8 +2194,11 @@ function BlockFields({
         <LogoStripItemsEditor
           heading={block.heading ?? ""}
           items={block.items}
+          sourceKey={block.sourceKey}
           onHeading={(heading) => onChange({ heading })}
           onItems={(items) => onChange({ items })}
+          landingPageId={landingPageId}
+          canPurgeTenantImages={canPurgeTenantImages}
           templateId={templateId}
         />
       );
@@ -2836,24 +2857,49 @@ function FaqItemsEditor({
 function LogoStripItemsEditor({
   heading,
   items,
+  sourceKey,
   onHeading,
   onItems,
+  landingPageId,
+  canPurgeTenantImages,
   templateId,
 }: {
   heading: string;
-  items: { name: string; imageUrl?: string; href?: string }[];
+  items: Extract<LandingBlock, { type: "logo-strip" }>["items"];
+  sourceKey?: string;
   onHeading: (h: string) => void;
-  onItems: (items: { name: string; imageUrl?: string; href?: string }[]) => void;
+  onItems: (items: Extract<LandingBlock, { type: "logo-strip" }>["items"]) => void;
+  landingPageId: string;
+  canPurgeTenantImages: boolean;
   templateId?: string | null;
 }) {
+  const isTrustPromise =
+    templateId === "story-commerce-experience" && sourceKey === "trust-promise";
+
+  async function removeItemImage(i: number) {
+    const it = items[i];
+    if (it?.imageTenantImageId && canPurgeTenantImages) {
+      await deleteTenantImageClient(it.imageTenantImageId);
+    }
+    const next = [...items];
+    next[i] = {
+      ...next[i],
+      imageUrl: undefined,
+      imageTenantImageId: undefined,
+    };
+    onItems(next);
+  }
+
   return (
     <div className="space-y-2 text-sm">
       <p className="whitespace-pre-line rounded border border-neutral-200 bg-neutral-50 px-2 py-2 text-[11px] leading-snug text-neutral-600">
-        {getLogoStripUrlGuidance(templateId)}
+        {getLogoStripUrlGuidance(templateId, sourceKey)}
       </p>
       <input
         className="w-full rounded border px-2 py-1"
-        placeholder="Section heading (e.g. Trusted by teams at)"
+        placeholder={
+          isTrustPromise ? "Section heading (e.g. Our promise on every pack)" : "Section heading (e.g. Trusted by teams at)"
+        }
         value={heading}
         onChange={(e) => onHeading(e.target.value)}
       />
@@ -2861,7 +2907,7 @@ function LogoStripItemsEditor({
         <div key={i} className="rounded border border-neutral-100 p-2">
           <input
             className="mb-1 w-full rounded border px-2 py-1"
-            placeholder="Company name"
+            placeholder={isTrustPromise ? "Promise label" : "Company name"}
             value={it.name}
             onChange={(e) => {
               const next = [...items];
@@ -2869,26 +2915,65 @@ function LogoStripItemsEditor({
               onItems(next);
             }}
           />
-          <input
-            className="mb-1 w-full rounded border px-2 py-1 font-mono text-xs"
-            placeholder="Logo image URL (optional)"
-            value={it.imageUrl ?? ""}
-            onChange={(e) => {
-              const next = [...items];
-              next[i] = { ...next[i], imageUrl: e.target.value || undefined };
-              onItems(next);
-            }}
-          />
-          <input
-            className="w-full rounded border px-2 py-1 font-mono text-xs"
-            placeholder="Link URL (optional)"
-            value={it.href ?? ""}
-            onChange={(e) => {
-              const next = [...items];
-              next[i] = { ...next[i], href: e.target.value || undefined };
-              onItems(next);
-            }}
-          />
+          <div className="mt-2 border-t border-neutral-100 pt-2">
+            <span className="mb-1 block text-xs font-medium text-neutral-600">
+              {isTrustPromise ? "Icon (optional)" : "Logo (optional)"}
+            </span>
+            <ImageUploadZone
+              context="page"
+              landingPageId={landingPageId}
+              previousImageId={it.imageTenantImageId}
+              previewUrl={it.imageUrl}
+              deletePreviousAfterReplace={canPurgeTenantImages}
+              onUploaded={(r) => {
+                const next = [...items];
+                next[i] = {
+                  ...next[i],
+                  imageUrl: r.url,
+                  imageTenantImageId: r.imageId,
+                };
+                onItems(next);
+              }}
+              hint={getLogoStripItemUploadHint(templateId, sourceKey)}
+              chooseLabel={isTrustPromise ? "Upload icon" : "Upload logo"}
+            />
+            <input
+              className="mt-2 w-full rounded border px-2 py-1 font-mono text-xs"
+              placeholder="Or paste image URL"
+              value={it.imageUrl ?? ""}
+              onChange={(e) => {
+                const next = [...items];
+                const v = e.target.value.trim();
+                next[i] = {
+                  ...next[i],
+                  imageUrl: v || undefined,
+                  imageTenantImageId: undefined,
+                };
+                onItems(next);
+              }}
+            />
+            {it.imageUrl ? (
+              <button
+                type="button"
+                className="mt-1 text-xs font-medium text-red-600 hover:underline"
+                onClick={() => void removeItemImage(i)}
+              >
+                Remove image
+              </button>
+            ) : null}
+          </div>
+          {!isTrustPromise ? (
+            <input
+              className="mt-2 w-full rounded border px-2 py-1 font-mono text-xs"
+              placeholder="Link URL (optional)"
+              value={it.href ?? ""}
+              onChange={(e) => {
+                const next = [...items];
+                next[i] = { ...next[i], href: e.target.value || undefined };
+                onItems(next);
+              }}
+            />
+          ) : null}
           <button
             type="button"
             className="mt-1 text-xs text-red-600"
@@ -2903,7 +2988,7 @@ function LogoStripItemsEditor({
         className="text-xs text-emerald-700"
         onClick={() => onItems([...items, { name: "" }])}
       >
-        + Add logo
+        {isTrustPromise ? "+ Add promise" : "+ Add logo"}
       </button>
     </div>
   );

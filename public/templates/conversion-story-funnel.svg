@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="Conversion Story Funnel template preview">
+  <defs>
+    <linearGradient id="csfHero" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a1a2e" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#fbf8f3"/>
+    </linearGradient>
+    <linearGradient id="csfAccent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#c45c26" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#c45c26" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="#fbf8f3"/>
+  <rect x="0" y="0" width="640" height="168" fill="url(#csfHero)"/>
+  <rect x="0" y="0" width="640" height="168" fill="#e8e4dc" opacity="0.55"/>
+  <rect x="24" y="88" width="320" height="108" rx="10" fill="#ffffff" stroke="#d8d0c4" stroke-width="1.5"/>
+  <rect x="40" y="100" width="72" height="5" rx="2" fill="#c45c26" opacity="0.85"/>
+  <rect x="40" y="114" width="260" height="20" rx="3" fill="#1a1a2e"/>
+  <rect x="40" y="142" width="200" height="7" rx="2" fill="#8a8278"/>
+  <rect x="40" y="162" width="108" height="22" rx="5" fill="#c45c26"/>
+  <rect x="24" y="212" width="592" height="56" rx="8" fill="#1a1a2e" opacity="0.06"/>
+  <rect x="40" y="228" width="160" height="24" rx="4" fill="#1a1a2e" opacity="0.12"/>
+  <rect x="220" y="228" width="160" height="24" rx="4" fill="#c45c26" opacity="0.25"/>
+  <rect x="24" y="284" width="280" height="48" rx="6" fill="#ffffff" stroke="#e0d8cc"/>
+  <rect x="320" y="284" width="296" height="48" rx="6" fill="url(#csfAccent)"/>
+  <rect x="24" y="348" width="592" height="36" rx="6" fill="#1a1a2e" opacity="0.08"/>
+  <rect x="480" y="356" width="120" height="20" rx="4" fill="#c45c26"/>
+</svg>

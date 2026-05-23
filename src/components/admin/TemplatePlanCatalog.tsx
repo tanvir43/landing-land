@@ -13,7 +13,19 @@ import type {
 } from "@/lib/landing-templates/types";
 
 /** This page only lists templates we have shipped for the plan catalog (expand later). */
-const PLAN_CATALOG_TEMPLATE_IDS = new Set<string>(["minimal-fast-commerce", "flash-deal-funnel"]);
+const PLAN_CATALOG_TEMPLATE_IDS = new Set<string>([
+  "minimal-fast-commerce",
+  "flash-deal-funnel",
+  "story-led-trust-commerce",
+  "structured-trust-commerce",
+  "story-commerce-experience",
+  "conversion-story-funnel",
+  /** Premium BD flagship — video / flash / organic / brand story. */
+  "bd-video-sales-funnel-elite",
+  "bd-flash-sale-conversion-pro",
+  "bd-organic-commerce-elite",
+  "bd-trusted-brand-story-commerce",
+]);
 
 /**
  * Plan catalog: filtered list, grouped by product plan. Empty plan rows are omitted.

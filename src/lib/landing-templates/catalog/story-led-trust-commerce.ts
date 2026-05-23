@@ -26,9 +26,9 @@ const template: LandingTemplate = {
         type: "hero",
         sourceKey: "hero",
         eyebrow: "পরিবার · ছোট ব্যাচ · স্বচ্ছ উৎস",
-        heading: "খাঁটি গুণগত মধু — গল্প আগে, অর্ডার পরে",
+        heading: "মধু ও মৌসুমি পণ্য — আগে জানুন, তারপর অর্ডার",
         sub:
-          "আমরা প্রথমে বলি কোথা থেকে আসে, কীভাবে প্যাক করি, কেন আপনি আস্থা রাখতে পারেন। তারপর, যখন মন ভরে, তখন অর্ডার।",
+          "কোথা থেকে আসে, কীভাবে প্যাক করি — আগে বলি। মন চাইলে অর্ডার করুন।",
         ctaLabel: "একটি ব্যাচ বেছে নিন",
         secondaryCtaLabel: "পণ্যের ছবি দেখুন",
         layout: "stacked",
@@ -91,7 +91,7 @@ const template: LandingTemplate = {
         id: `tpl_${id}_bn_reactions`,
         type: "testimonials",
         sourceKey: "reactions",
-        heading: "গ্রাহকের কণ্ঠ — আমাদের সবচেয়ে সতর্ক বিজ্ঞাপন",
+        heading: "গ্রাহক যা লিখেছেন",
         asideCaption: "বাস্তব মেসেজ",
         items: [
           {

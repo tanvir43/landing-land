@@ -28,11 +28,14 @@ export function LandingCheckoutInline({
   settings,
   landingPageId,
   preview,
+  compactProductSummary = false,
 }: {
   product: LandingProduct;
   settings: LandingSettings;
   landingPageId: string;
   preview?: boolean;
+  /** STC / narrow checkout — stack product summary for readable BN titles. */
+  compactProductSummary?: boolean;
 }) {
   const defaultVariant = product.variants[0]?.label ?? null;
   const [variantLabel, setVariantLabel] = useState<string | null>(defaultVariant);
@@ -182,11 +185,41 @@ export function LandingCheckoutInline({
 
   return (
     <div className="space-y-6 text-[var(--lp-text)]">
-      <div className="flex flex-col gap-3 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)] p-4 shadow-sm sm:flex-row sm:items-start sm:gap-4">
-        <div className="flex min-w-0 flex-1 gap-4">
-        <LandingMediaSlot slot="checkout.productThumb" src={product.images[0] ?? null} alt="" />
-        <div className="min-w-0 flex-1">
-          <p className="break-words font-bengali font-semibold text-[var(--lp-text)]">{product.name}</p>
+      <div className="rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)] p-4">
+        <div
+          className={
+            compactProductSummary
+              ? "flex flex-col gap-4"
+              : "flex flex-col gap-4 @[26rem]:flex-row @[26rem]:items-start @[26rem]:gap-4"
+          }
+        >
+          {compactProductSummary ? (
+            <div className="flex justify-center">
+              <LandingMediaSlot slot="checkout.productThumb" src={product.images[0] ?? null} alt="" />
+            </div>
+          ) : (
+            <LandingMediaSlot slot="checkout.productThumb" src={product.images[0] ?? null} alt="" />
+          )}
+          <div className="min-w-0 w-full flex-1">
+            {compactProductSummary ? (
+              <>
+                <p className="text-pretty font-bengali text-base font-semibold leading-relaxed text-[var(--lp-text)] [overflow-wrap:normal] [word-break:normal]">
+                  {product.name}
+                </p>
+                <p className="mt-2 text-lg font-semibold tabular-nums text-[var(--lp-primary)]">
+                  {subtotal.toLocaleString("en-BD")} ৳
+                </p>
+              </>
+            ) : (
+              <div className="flex flex-col gap-1 @[26rem]:flex-row @[26rem]:items-start @[26rem]:justify-between @[26rem]:gap-3">
+                <p className="min-w-0 text-pretty font-bengali font-semibold leading-snug text-[var(--lp-text)] [overflow-wrap:normal] [word-break:normal]">
+                  {product.name}
+                </p>
+                <p className="shrink-0 text-base font-semibold tabular-nums text-[var(--lp-primary)]">
+                  {subtotal.toLocaleString("en-BD")} ৳
+                </p>
+              </div>
+            )}
           {product.variants.length > 0 ? (
             <select
               className="mt-2 w-full min-w-0 rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface-alt)] px-2 py-2 text-sm text-[var(--lp-text)]"
@@ -217,10 +250,7 @@ export function LandingCheckoutInline({
               +
             </button>
           </div>
-        </div>
-        </div>
-        <div className="shrink-0 border-t border-[var(--lp-border)] pt-2 text-right text-sm font-semibold text-[var(--lp-primary)] sm:border-t-0 sm:pt-0 sm:text-right">
-          {subtotal.toLocaleString("en-BD")} ৳
+          </div>
         </div>
       </div>
 

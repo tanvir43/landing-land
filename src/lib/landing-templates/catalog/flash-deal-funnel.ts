@@ -25,10 +25,10 @@ const template: LandingTemplate = {
         id: `tpl_${id}_bn_hero`,
         type: "hero",
         sourceKey: "hero",
-        eyebrow: "ফ্ল্যাশ ডিল · সীমিত সময়",
-        heading: "কম্বো অফারে সাশ্রয় — আজই লক করুন, COD তে নিন",
-        sub: "ট্রেন্ডিং গ্যাজেট · বিউটি · কিচেন — দ্রুত কনফার্মেশন · সারা বাংলাদেশ ডেলিভারি যেখানে সাপোর্ট করি।",
-        ctaLabel: "এখনই অর্ডার করুন",
+        eyebrow: "কম্বো প্যাক · সীমিত স্টক",
+        heading: "একসাথে নিলে সাধারণত সস্তা পড়ে",
+        sub: "গ্যাজেট · বিউটি · কিচেন — COD যেখানে পাঠাই · অর্ডারের পর হোয়াটসঅ্যাপে কনফার্ম।",
+        ctaLabel: "অর্ডার করুন",
         layout: "stacked",
         overlay: "light",
       },
@@ -38,7 +38,7 @@ const template: LandingTemplate = {
         sourceKey: "urgency-strip",
         items: [
           { value: "২৪", suffix: "ঘণ্টা", label: "ডিসপ্যাচ টার্গেট" },
-          { value: "১২০০+", label: "গত ৭ দিনে বিক্রি" },
+          { value: "কম্বো", label: "আলাদা কিনলে বেশি খরচ" },
           { value: "COD", label: "ক্যাশ অন ডেলিভারি" },
         ],
       },
@@ -90,7 +90,7 @@ const template: LandingTemplate = {
         id: `tpl_${id}_bn_social`,
         type: "testimonials",
         sourceKey: "social-proof",
-        heading: "গ্রাহকদের রিভিউ — চাপ বাড়ছে, কারণ অফার রিয়েল",
+        heading: "কয়েকটা রিভিউ",
         items: [
           {
             name: "সাদিয়া · ঢাকা",
@@ -104,7 +104,7 @@ const template: LandingTemplate = {
           },
           {
             name: "নুসরাত · সিলেট",
-            body: "স্টক কম দেখে দ্রুত অর্ডার দিয়েছিলাম। ভালো ভ্যালু।",
+            body: "কম্বোটা ঠিকই লেগেছে। দামও ঠিক মনে হয়েছে।",
             rating: 5,
           },
         ],
@@ -114,9 +114,9 @@ const template: LandingTemplate = {
         type: "image-text",
         sourceKey: "problem-solution",
         side: "left",
-        heading: "দাম বাড়ছে · একসাথে নিলে পকেট বাঁচে",
+        heading: "আলাদা কিনলে বেশি লাগে",
         body:
-          "সমস্যা: আলাদা আলাদা নিলে শিপিং ও প্রাইচ দুটোই লাগে।\nসমাধান: আমাদের ফ্ল্যাশ বান্ডেলে একসাথে নিন — সাশ্রয় + দ্রুত হ্যান্ডওভার।",
+          "আলাদা আলাদা অর্ডার করলে ডেলিভারি চার্জ ও দাম দুটোই বাড়ে।\nকম্বো প্যাকে একসাথে নিলে সাধারণত কম পড়ে — স্টক থাকলে পাঠাই।",
       },
       {
         id: `tpl_${id}_bn_ladder`,
@@ -153,7 +153,7 @@ const template: LandingTemplate = {
         id: `tpl_${id}_bn_checkout`,
         type: "checkout",
         sourceKey: "checkout",
-        heading: "COD দিয়ে অর্ডার সিল করুন",
+        heading: "অর্ডার ফর্ম",
         layout: "inline",
       },
       {
@@ -170,10 +170,10 @@ const template: LandingTemplate = {
         id: `tpl_${id}_en_hero`,
         type: "hero",
         sourceKey: "hero",
-        eyebrow: "Flash deal · limited window",
-        heading: "Combo savings — lock today, pay COD on delivery",
-        sub: "Trending gadgets · beauty · kitchen — fast confirmation · nationwide where supported.",
-        ctaLabel: "Order now",
+        eyebrow: "Combo packs · limited stock",
+        heading: "Buying together usually costs less",
+        sub: "Gadgets · beauty · kitchen — COD where we deliver · WhatsApp confirmation after order.",
+        ctaLabel: "Place order",
         layout: "stacked",
         overlay: "light",
       },
@@ -183,7 +183,7 @@ const template: LandingTemplate = {
         sourceKey: "urgency-strip",
         items: [
           { value: "24", suffix: "h", label: "Dispatch target" },
-          { value: "1200+", label: "Sold last 7 days" },
+          { value: "Combo", label: "vs buying separate" },
           { value: "COD", label: "Cash on delivery" },
         ],
       },
@@ -235,7 +235,7 @@ const template: LandingTemplate = {
         id: `tpl_${id}_en_social`,
         type: "testimonials",
         sourceKey: "social-proof",
-        heading: "Buyer noise is rising — because the offer is real",
+        heading: "A few reviews",
         items: [
           {
             name: "Sadia · Dhaka",
@@ -249,7 +249,7 @@ const template: LandingTemplate = {
           },
           {
             name: "Nusrat · Sylhet",
-            body: "Saw low stock and moved quickly. Solid value.",
+            body: "Combo was fine. Price felt fair.",
             rating: 5,
           },
         ],
@@ -259,9 +259,9 @@ const template: LandingTemplate = {
         type: "image-text",
         sourceKey: "problem-solution",
         side: "left",
-        heading: "Prices creep · bundles compress cost",
+        heading: "Separate buys cost more",
         body:
-          "Problem: buying one-by-one stacks shipping + retail creep.\nSolution: flash bundle pricing — savings + faster handoff.",
+          "Ordering items one by one adds delivery and price.\nCombo packs usually work out cheaper — when stock is available.",
       },
       {
         id: `tpl_${id}_en_ladder`,
@@ -298,7 +298,7 @@ const template: LandingTemplate = {
         id: `tpl_${id}_en_checkout`,
         type: "checkout",
         sourceKey: "checkout",
-        heading: "Seal it with COD",
+        heading: "Order form",
         layout: "inline",
       },
       {

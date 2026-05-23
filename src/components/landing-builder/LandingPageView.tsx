@@ -151,7 +151,15 @@ export function LandingPageView({
 
   /** Mobile sticky bottom rails (< md) — extra footer inset so legal/footer isn’t hidden */
   const stickyMobileFooterPad =
-    templateId === "minimal-fast-commerce" || templateId === "flash-deal-funnel";
+    templateId === "minimal-fast-commerce" ||
+    templateId === "flash-deal-funnel" ||
+    templateId === "structured-trust-commerce" ||
+    templateId === "conversion-story-funnel" ||
+    templateId === "luxury-brand-commerce" ||
+    templateId === "bd-organic-commerce-elite" ||
+    templateId === "bd-flash-sale-conversion-pro" ||
+    templateId === "bd-trusted-brand-story-commerce" ||
+    templateId === "bd-video-sales-funnel-elite";
 
   const parsedFunnel: TaalPataliFunnelConfig | MaslamasLoittaShopFunnelConfig | null =
     templateId === "bd-taal-patali-funnel"

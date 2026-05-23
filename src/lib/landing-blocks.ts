@@ -199,7 +199,12 @@ export type LandingBlock =
       type: "logo-strip";
       sourceKey?: LandingBlockSourceKey;
       heading?: string;
-      items: { name: string; imageUrl?: string; href?: string }[];
+      items: {
+        name: string;
+        imageUrl?: string;
+        imageTenantImageId?: string;
+        href?: string;
+      }[];
     }
   | {
       id: string;
@@ -841,16 +846,26 @@ function validateCheckout(b: Record<string, unknown>, id: string): LandingBlock 
 function validateLogoStrip(b: Record<string, unknown>, id: string): LandingBlock | null {
   const itemsRaw = b.items;
   if (!Array.isArray(itemsRaw)) return null;
-  const items: { name: string; imageUrl?: string; href?: string }[] = [];
+  const items: {
+    name: string;
+    imageUrl?: string;
+    imageTenantImageId?: string;
+    href?: string;
+  }[] = [];
   for (const it of itemsRaw) {
     if (!isRecord(it)) continue;
     const name = typeof it.name === "string" ? it.name.trim() : "";
     if (!name) continue;
     const imageUrlRaw = typeof it.imageUrl === "string" ? it.imageUrl.trim() : "";
+    const imageTenantImageId =
+      typeof it.imageTenantImageId === "string" && it.imageTenantImageId.trim()
+        ? it.imageTenantImageId.trim()
+        : undefined;
     const hrefRaw = typeof it.href === "string" ? it.href.trim() : "";
     items.push({
       name,
       ...(imageUrlRaw ? { imageUrl: imageUrlRaw } : {}),
+      ...(imageTenantImageId ? { imageTenantImageId } : {}),
       ...(hrefRaw ? { href: hrefRaw } : {}),
     });
   }

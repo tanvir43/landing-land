@@ -21,6 +21,7 @@ export function CheckoutBlock({
   setCartOpen,
   cart,
   setCart,
+  compactProductSummary = false,
 }: {
   block: Extract<LandingBlock, { type: "checkout" }>;
   product: LandingProduct;
@@ -31,6 +32,8 @@ export function CheckoutBlock({
   setCartOpen: (open: boolean) => void;
   cart: CartLine[];
   setCart: Dispatch<SetStateAction<CartLine[]>>;
+  /** Narrow checkout frame (e.g. STC) — stack product summary for readable titles. */
+  compactProductSummary?: boolean;
 }) {
   const displayProduct = useMemo(
     () => mergeCheckoutProductThumbnail(product, block.productImageUrl),
@@ -100,6 +103,7 @@ export function CheckoutBlock({
         settings={settings}
         landingPageId={landingPageId}
         preview={preview}
+        compactProductSummary={compactProductSummary}
       />
     </section>
   );
