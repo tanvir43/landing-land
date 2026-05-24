@@ -37,12 +37,15 @@ export function BoceHarvestUrgency({
   block,
   locale,
   checkoutAnchorId,
+  preview,
 }: {
   block: Block;
   locale: LandingThemeLocale;
   checkoutAnchorId: string | null;
+  preview?: boolean;
 }) {
   const reduced = useReducedMotion();
+  const animate = boceAnimateEntrance(preview, reduced);
   const items = block.items;
   if (items.length === 0) return null;
 

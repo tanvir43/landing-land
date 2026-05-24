@@ -6,7 +6,7 @@ import {
   loadPublishedLandingViewModel,
   PublishedLandingPageView,
 } from "@/lib/published-landing-load";
-import { findTenantIdByCustomDomainHost } from "@/lib/tenant";
+import { findTenantIdByCustomDomainHost, getRequestHostFromHeaders } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +19,7 @@ type Props = {
 
 function hostFromHeaders(): string | null {
   try {
-    const h = headers();
-    return (h.get("x-forwarded-host") ?? h.get("host") ?? "").toLowerCase() || null;
+    return getRequestHostFromHeaders(headers());
   } catch {
     return null;
   }

@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
-import { parseCustomDomainInput } from "@/lib/custom-domain";
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/api-helpers";
+import {
+  isTenantDomainError,
+  upsertLegacyTenantCustomDomain,
+  clearLegacyTenantCustomDomain,
+} from "@/server/tenant-domains";
 
 export const dynamic = "force-dynamic";
 
@@ -30,31 +34,35 @@ export async function PATCH(request: Request, context: Ctx) {
     if (body.branding && typeof body.branding === "object" && !Array.isArray(body.branding)) {
       data.branding = body.branding as Prisma.InputJsonValue;
     }
+
+    let customDomainResult: string | null | undefined;
     if ("customDomain" in body) {
-      try {
-        const raw = body.customDomain;
-        if (raw === null || raw === "") {
-          data.customDomain = null;
-        } else if (typeof raw === "string") {
-          data.customDomain = parseCustomDomainInput(raw);
-        } else {
-          return NextResponse.json({ error: "customDomain must be a string or null" }, { status: 400 });
-        }
-      } catch {
-        return NextResponse.json(
-          { error: "Invalid custom domain (use a hostname like maslama.com, no path)" },
-          { status: 400 },
-        );
+      const raw = body.customDomain;
+      if (raw === null || raw === "") {
+        await clearLegacyTenantCustomDomain(id);
+        customDomainResult = null;
+      } else if (typeof raw === "string") {
+        const result = await upsertLegacyTenantCustomDomain({ tenantId: id, hostname: raw });
+        customDomainResult = result.customDomain;
+      } else {
+        return NextResponse.json({ error: "customDomain must be a string or null" }, { status: 400 });
       }
     }
 
-    const tenant = await prisma.tenant.update({ where: { id }, data });
+    const tenant =
+      Object.keys(data).length > 0
+        ? await prisma.tenant.update({ where: { id }, data })
+        : await prisma.tenant.findUniqueOrThrow({ where: { id } });
+
     return NextResponse.json({
       id: tenant.id,
       slug: tenant.slug,
-      customDomain: tenant.customDomain,
+      customDomain: customDomainResult ?? tenant.customDomain,
     });
   } catch (e) {
+    if (isTenantDomainError(e)) {
+      return NextResponse.json({ error: e.message }, { status: e.status });
+    }
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       return NextResponse.json({ error: "That custom domain is already assigned to another tenant" }, { status: 409 });
     }

@@ -66,10 +66,6 @@ export function BdVideoSalesFunnelEliteRenderer({
     (b) => b.type === "checkout" && b.sourceKey === "checkout",
   );
 
-  const painBlock = blocks.find(
-    (b): b is Extract<LandingBlock, { type: "image-text" }> =>
-      b.type === "image-text" && b.sourceKey === "problem-pain",
-  );
   const solutionBlock = blocks.find(
     (b): b is Extract<LandingBlock, { type: "image-text" }> =>
       b.type === "image-text" && b.sourceKey === "solution-win",

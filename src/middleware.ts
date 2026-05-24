@@ -1,13 +1,31 @@
 import { withAuth } from "next-auth/middleware";
+import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import {
+  attachHostHeaders,
+  hostKindFromRequest,
+  maybeWwwToApexRedirect,
+} from "@/lib/tenant/middleware-host";
+
+function isAdminPath(pathname: string): boolean {
+  return pathname === "/admin" || pathname.startsWith("/admin/");
+}
 
 export default withAuth(
-  function middleware() {
-    return NextResponse.next();
+  function middleware(req: NextRequest) {
+    const wwwRedirect = maybeWwwToApexRedirect(req);
+    if (wwwRedirect) return wwwRedirect;
+
+    if (isAdminPath(req.nextUrl.pathname) && hostKindFromRequest(req) !== "platform") {
+      return new NextResponse(null, { status: 404 });
+    }
+
+    return attachHostHeaders(req);
   },
   {
     callbacks: {
       authorized({ token, req }) {
+        if (!isAdminPath(req.nextUrl.pathname)) return true;
         if (req.nextUrl.pathname === "/admin/login") return true;
         return !!token;
       },
@@ -19,5 +37,7 @@ export default withAuth(
 );
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+  ],
 };

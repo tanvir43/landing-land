@@ -213,6 +213,9 @@ export function LandingPageEditor({
       footerStoreLinkText: settings.footerStoreLinkText,
       footerCopyrightLine: settings.footerCopyrightLine,
     });
+    // Re-sync when settings are refetched (updatedAt). Omitting individual footer
+    // fields avoids resetting the form on unrelated parent re-renders.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.updatedAt]);
 
   useEffect(() => {
@@ -231,6 +234,9 @@ export function LandingPageEditor({
     setTracking(parseTracking(initial.tracking));
     setLandingMetaCapiToken("");
     setClearLandingMetaCapiToken(false);
+    // Re-sync when the row is refetched (updatedAt). Omitting `initial.tracking`
+    // avoids resetting the form on unrelated parent re-renders.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial.id, initial.updatedAt]);
 
   const previewSettings = useMemo(

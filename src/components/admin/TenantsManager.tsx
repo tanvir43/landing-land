@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
 import toast from "react-hot-toast";
+import { TenantDomainsPanel } from "@/components/admin/TenantDomainsPanel";
 
 type Branding = { displayName?: string; accentColor?: string; logoUrl?: string };
 
@@ -237,7 +238,7 @@ export function TenantsManager({ tenants }: { tenants: TenantRow[] }) {
                               }
                               className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
                             >
-                              {isExpanded ? "Hide admins" : "Manage admins"}
+                              {isExpanded ? "Hide" : "Manage"}
                             </button>
                             <button
                               type="button"
@@ -260,7 +261,7 @@ export function TenantsManager({ tenants }: { tenants: TenantRow[] }) {
                       {isExpanded ? (
                         <tr className="bg-neutral-50/40">
                           <td colSpan={5} className="px-4 py-4 space-y-6">
-                            <CustomDomainEditor tenantId={t.id} initialDomain={t.customDomain} />
+                            <TenantDomainsPanel tenantId={t.id} tenantSlug={t.slug} />
                             <TenantAdminsPanel tenantId={t.id} tenantName={t.name} />
                           </td>
                         </tr>
@@ -272,76 +273,6 @@ export function TenantsManager({ tenants }: { tenants: TenantRow[] }) {
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function CustomDomainEditor({
-  tenantId,
-  initialDomain,
-}: {
-  tenantId: string;
-  initialDomain: string | null;
-}) {
-  const router = useRouter();
-  const [value, setValue] = useState(initialDomain ?? "");
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    setValue(initialDomain ?? "");
-  }, [initialDomain, tenantId]);
-
-  async function save() {
-    setSaving(true);
-    try {
-      const res = await fetch(`/api/tenants/${tenantId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ customDomain: value.trim() ? value.trim() : null }),
-      });
-      const data = (await res.json().catch(() => ({}))) as { error?: string; customDomain?: string | null };
-      if (!res.ok) throw new Error(data.error || "Failed");
-      toast.success("Custom domain saved");
-      setValue(data.customDomain ?? "");
-      router.refresh();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not save domain");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-4">
-      <h3 className="text-sm font-semibold text-neutral-900">Custom domain (public storefront)</h3>
-      <p className="mt-1 text-xs text-neutral-600">
-        Point DNS for this hostname to the same deployment as the platform, add the domain in your host
-        (e.g. Vercel project domains), then save the hostname here without{" "}
-        <span className="font-mono">https://</span>. Visitors can open published landings at{" "}
-        <span className="font-mono">https://your-domain/your-landing-slug</span> or{" "}
-        <span className="font-mono">/landing/your-landing-slug</span>.
-      </p>
-      <div className="mt-3 flex flex-wrap items-end gap-2">
-        <label className="block min-w-[240px] flex-1 text-sm">
-          <span className="text-neutral-700">Hostname</span>
-          <input
-            type="text"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            placeholder="maslama.com"
-            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm"
-            autoComplete="off"
-          />
-        </label>
-        <button
-          type="button"
-          onClick={() => void save()}
-          disabled={saving}
-          className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
-        >
-          {saving ? "Saving…" : "Save domain"}
-        </button>
       </div>
     </div>
   );

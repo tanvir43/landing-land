@@ -6,6 +6,7 @@ import { parseShowcaseMarketing } from "@/lib/showcase-featured";
 import { SettingsForm } from "@/components/admin/SettingsForm";
 import { TenantBrandingForm } from "@/components/admin/TenantBrandingForm";
 import { TenantMetaPixelForm } from "@/components/admin/TenantMetaPixelForm";
+import { TenantDomainsPanel } from "@/components/admin/TenantDomainsPanel";
 import { parseTenantTrackingSettings } from "@/lib/tenant-tracking-settings";
 import { ShowcaseFeaturedStorefrontForm } from "@/components/admin/ShowcaseFeaturedStorefrontForm";
 
@@ -77,6 +78,19 @@ export default async function AdminSettingsPage() {
                 logoUrl: branding.logoUrl ?? "",
               }}
             />
+          </div>
+        </section>
+      ) : null}
+
+      {tenant ? (
+        <section>
+          <h2 className="text-2xl font-bold text-neutral-900">Custom domains</h2>
+          <p className="mt-1 max-w-2xl text-neutral-600">
+            Connect your own domain for branded storefront URLs. Configure DNS at your registrar,
+            then verify to go live.
+          </p>
+          <div className="mt-6 max-w-3xl">
+            <TenantDomainsPanel tenantId={tenant.id} tenantSlug={tenant.slug} compact />
           </div>
         </section>
       ) : null}

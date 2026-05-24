@@ -111,6 +111,9 @@ export async function POST(request: Request) {
           { status: 400 },
         );
       }
+      if (orderTenantId && product.tenantId && product.tenantId !== orderTenantId) {
+        return NextResponse.json({ error: "Product not available for this storefront" }, { status: 400 });
+      }
       if (landingProductId != null && product.id !== landingProductId) {
         return NextResponse.json(
           { error: "Order items must match the campaign product for this landing page" },
@@ -138,6 +141,13 @@ export async function POST(request: Request) {
         quantity: qty,
         unitPrice: unit,
       });
+    }
+
+    if (!orderTenantId) {
+      return NextResponse.json(
+        { error: "Tenant could not be resolved from host" },
+        { status: 400 },
+      );
     }
 
     const totalAmount = subtotal + deliveryCharge;

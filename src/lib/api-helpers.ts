@@ -176,3 +176,10 @@ export async function requireTenantTemplateAccessAdmin(
   }
   return { session: null, response: Response.json({ error: "Forbidden" }, { status: 403 }) };
 }
+
+/** Super admin (any tenant) or tenant-bound admins for their own tenant. */
+export async function requireTenantDomainAdmin(
+  tenantIdParam: string,
+): Promise<{ session: Session; response: null } | { session: null; response: Response }> {
+  return requireTenantTemplateAccessAdmin(tenantIdParam);
+}

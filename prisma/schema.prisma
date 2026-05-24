@@ -54,6 +54,35 @@ model Tenant {
   landingPages LandingPage[]
   leads        Lead[]
   tenantImages TenantImage[]
+  domains      TenantDomain[]
+}
+
+enum TenantDomainStatus {
+  pending
+  active
+  failed
+  removed
+}
+
+/// Canonical custom hostname for a tenant (apex only, no `www.`). Multiple rows per tenant; one active primary.
+model TenantDomain {
+  id                 String             @id @default(cuid())
+  tenantId           String
+  tenant             Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  /// Canonical hostname: lowercase, no protocol/path, no leading `www.`
+  hostname           String             @unique
+  isPrimary          Boolean            @default(false)
+  status             TenantDomainStatus @default(pending)
+  verificationMethod String             @default("cname")
+  verificationToken  String?
+  verifiedAt         DateTime?
+  sslStatus          String             @default("pending")
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([tenantId, status])
 }
 
 model Product {

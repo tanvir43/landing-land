@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Flame,
   Lock,
-  PhoneCall,
   ShieldCheck,
   Truck,
   Wallet,

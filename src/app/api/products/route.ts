@@ -24,6 +24,9 @@ export async function GET(request: Request) {
 
   // Public storefront view: tenant resolved from the request host.
   const tenantId = await resolveTenantId(request);
+  if (!tenantId) {
+    return NextResponse.json([]);
+  }
   const products = await prisma.product.findMany({
     where: { isActive: true, tenantId },
     orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],

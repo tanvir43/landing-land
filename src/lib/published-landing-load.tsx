@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { whereTenant } from "@/lib/tenant-scope";
 import { getOrCreateSiteSettings } from "@/lib/settings";
 import { serializeProduct, serializeSettings } from "@/lib/serialize";
 import {
@@ -16,8 +17,10 @@ import { BackToSniporderBanner } from "@/components/showcase/BackToSniporderBann
 import type { Metadata } from "next";
 
 export async function loadPublishedLandingViewModel(slug: string, tenantId: string | null) {
+  if (!tenantId) return null;
+
   const page = await prisma.landingPage.findFirst({
-    where: { slug, tenantId, isPublished: true },
+    where: { slug, isPublished: true, ...whereTenant(tenantId) },
     include: { product: true },
   });
   if (!page || !page.product.isActive) return null;

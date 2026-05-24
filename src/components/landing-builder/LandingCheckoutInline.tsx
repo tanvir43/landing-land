@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import type { LandingProduct, LandingSettings } from "@/components/landing/types";
 import { checkoutPrimaryCtaCoreClassName } from "@/lib/cta-button-style";
@@ -69,7 +69,7 @@ export function LandingCheckoutInline({
     quantity,
   };
 
-  const flushAbandonedCheckoutLead = () => {
+  const flushAbandonedCheckoutLead = useCallback(() => {
     if (previewRef.current) return;
     if (orderSucceededRef.current) return;
     if (abandonSentRef.current) return;
@@ -91,7 +91,7 @@ export function LandingCheckoutInline({
         },
       ],
     });
-  };
+  }, [landingPageId, product.name]);
 
   useEffect(() => {
     const onPageHide = () => flushAbandonedCheckoutLead();
@@ -100,7 +100,7 @@ export function LandingCheckoutInline({
       window.removeEventListener("pagehide", onPageHide);
       flushAbandonedCheckoutLead();
     };
-  }, [landingPageId, product.name]);
+  }, [flushAbandonedCheckoutLead]);
 
   const subtotal = useMemo(
     () => unitPrice(product, variantLabel) * quantity,
