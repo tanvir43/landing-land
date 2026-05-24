@@ -24,6 +24,14 @@ const PLATFORM_HOSTS = new Set(
     .filter(Boolean),
 );
 
+/** Hostname tenants CNAME to (e.g. `shops.sniporder.com`) — platform infra, not a tenant slug. */
+function storefrontCnameTargetHost(): string | null {
+  const fromEnv = process.env.SNIPORDER_STOREFRONT_CNAME_TARGET?.trim().toLowerCase();
+  if (fromEnv) return canonicalPublicHostname(fromEnv.replace(/\.$/, ""));
+  if (ROOT_DOMAIN) return canonicalPublicHostname(`shops.${ROOT_DOMAIN}`);
+  return canonicalPublicHostname("shops.sniporder.com");
+}
+
 /** Platform apex used for subdomain tenant mapping (e.g. `acme.sniporder.com`). */
 export function getRootDomain(): string {
   return ROOT_DOMAIN;
@@ -62,10 +70,21 @@ export function isPlatformHost(hostname: string): boolean {
   const canonical = canonicalPublicHostname(hostname);
   if (!canonical) return false;
   if (PLATFORM_HOSTS.has(canonical)) return true;
+  const cnameTarget = storefrontCnameTargetHost();
+  if (cnameTarget && canonical === cnameTarget) return true;
   if (ROOT_DOMAIN && (canonical === ROOT_DOMAIN || canonical === `www.${ROOT_DOMAIN}`)) {
     return true;
   }
   return false;
+}
+
+/** Primary platform hostname for redirects (admin, auth). */
+export function getPlatformHostname(): string | null {
+  if (ROOT_DOMAIN) return ROOT_DOMAIN;
+  for (const host of PLATFORM_HOSTS) {
+    if (host !== "localhost" && host !== "127.0.0.1") return host;
+  }
+  return storefrontCnameTargetHost();
 }
 
 export function isDevLocalHost(hostname: string): boolean {

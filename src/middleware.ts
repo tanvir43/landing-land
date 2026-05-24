@@ -5,6 +5,7 @@ import {
   attachHostHeaders,
   hostKindFromRequest,
   maybeWwwToApexRedirect,
+  redirectAdminToPlatformOrigin,
 } from "@/lib/tenant/middleware-host";
 
 function isAdminPath(pathname: string): boolean {
@@ -17,6 +18,8 @@ export default withAuth(
     if (wwwRedirect) return wwwRedirect;
 
     if (isAdminPath(req.nextUrl.pathname) && hostKindFromRequest(req) !== "platform") {
+      const adminRedirect = redirectAdminToPlatformOrigin(req);
+      if (adminRedirect) return adminRedirect;
       return new NextResponse(null, { status: 404 });
     }
 

@@ -4,6 +4,7 @@ import { canonicalPublicHostname } from "@/lib/custom-domain";
 import {
   classifyHost,
   extractHostFromHeaders,
+  getPlatformHostname,
   hostHeaderHasWwwPrefix,
   isLikelyCustomDomain,
   MASLAMA_HOST_HEADER,
@@ -55,4 +56,17 @@ export function attachHostHeaders(req: NextRequest): NextResponse {
 export function hostKindFromRequest(req: NextRequest): string {
   const host = extractHostFromHeaders(req.headers);
   return classifyHost(host).kind;
+}
+
+/** Send `/admin/*` on tenant/custom hosts to the platform apex (auth + dashboard live there). */
+export function redirectAdminToPlatformOrigin(req: NextRequest): NextResponse | null {
+  const platformHost = getPlatformHostname();
+  if (!platformHost) return null;
+
+  const protocol = requestProtocol(req);
+  const destination = new URL(
+    req.nextUrl.pathname + req.nextUrl.search,
+    `${protocol}://${platformHost}`,
+  );
+  return NextResponse.redirect(destination, 307);
 }

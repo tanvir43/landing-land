@@ -7,6 +7,7 @@ export {
   classifyHost,
   extractHost,
   extractHostFromHeaders,
+  getPlatformHostname,
   getPlatformHosts,
   getRootDomain,
   hostnameFromHostHeader,
