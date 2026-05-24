@@ -81,9 +81,10 @@ export function isPlatformHost(hostname: string): boolean {
 /** Primary platform hostname for redirects (admin, auth). */
 export function getPlatformHostname(): string | null {
   if (ROOT_DOMAIN) return ROOT_DOMAIN;
-  for (const host of PLATFORM_HOSTS) {
-    if (host !== "localhost" && host !== "127.0.0.1") return host;
-  }
+  const host = Array.from(PLATFORM_HOSTS).find(
+    (h) => h !== "localhost" && h !== "127.0.0.1",
+  );
+  if (host) return host;
   return storefrontCnameTargetHost();
 }
 
