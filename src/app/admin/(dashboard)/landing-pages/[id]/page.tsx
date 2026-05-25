@@ -6,6 +6,7 @@ import { getTenantScopeOrRedirect } from "@/lib/admin-scope";
 import { tenantMayDelete } from "@/lib/api-helpers";
 import { serializeProduct, serializeSettings } from "@/lib/serialize";
 import { getOrCreateSiteSettings } from "@/lib/settings";
+import { buildPublishedLandingLiveUrl } from "@/lib/published-landing-url";
 import { parseTenantTrackingSettings } from "@/lib/tenant-tracking-settings";
 import { LandingPageEditor } from "@/components/admin/LandingPageEditor";
 
@@ -40,6 +41,9 @@ export default async function EditLandingPagePage({ params }: Props) {
   const productsJson = products.map(serializeProduct);
   const settings = serializeSettings(settingsRow);
   const tenantTracking = parseTenantTrackingSettings(tenantRow?.trackingSettings ?? {});
+  const liveUrl = page.isPublished
+    ? await buildPublishedLandingLiveUrl(tenantId, page.slug)
+    : null;
 
   return (
     <div>
@@ -63,8 +67,9 @@ export default async function EditLandingPagePage({ params }: Props) {
               Analytics
             </Link>
             <Link
-              href={`/landing/${page.slug}`}
+              href={liveUrl!}
               target="_blank"
+              rel="noopener noreferrer"
               className="text-sm font-medium text-emerald-700 hover:underline"
             >
               View live →

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getTenantScopeOrRedirect } from "@/lib/admin-scope";
+import { buildPublishedLandingLiveUrl } from "@/lib/published-landing-url";
 
 export const metadata = {
   title: "Landing pages | Sniporder Admin",
@@ -16,6 +17,14 @@ export default async function AdminLandingPagesListPage() {
       product: { select: { name: true, nameEn: true } },
     },
   });
+
+  const liveUrls = new Map(
+    await Promise.all(
+      pages
+        .filter((p) => p.isPublished)
+        .map(async (p) => [p.id, await buildPublishedLandingLiveUrl(tenantId, p.slug)] as const),
+    ),
+  );
 
   return (
     <div>
@@ -101,8 +110,9 @@ export default async function AdminLandingPagesListPage() {
                         </Link>
                         {p.isPublished ? (
                           <Link
-                            href={`/landing/${p.slug}`}
+                            href={liveUrls.get(p.id)!}
                             target="_blank"
+                            rel="noopener noreferrer"
                             className="font-medium text-neutral-600 hover:underline"
                           >
                             View live
