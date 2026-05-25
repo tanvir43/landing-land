@@ -33,7 +33,13 @@ type TenantAdmin = {
   createdAt: string;
 };
 
-export function TenantsManager({ tenants }: { tenants: TenantRow[] }) {
+export function TenantsManager({
+  tenants,
+  storefrontCnameTarget = "shops.sniporder.com",
+}: {
+  tenants: TenantRow[];
+  storefrontCnameTarget?: string;
+}) {
   const router = useRouter();
   const [showCreate, setShowCreate] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -261,7 +267,12 @@ export function TenantsManager({ tenants }: { tenants: TenantRow[] }) {
                       {isExpanded ? (
                         <tr className="bg-neutral-50/40">
                           <td colSpan={5} className="px-4 py-4 space-y-6">
-                            <TenantDomainsPanel tenantId={t.id} tenantSlug={t.slug} />
+                            <TenantDomainsPanel
+                              tenantId={t.id}
+                              tenantSlug={t.slug}
+                              cnameTarget={storefrontCnameTarget}
+                              guidelineVariant="super_admin"
+                            />
                             <TenantAdminsPanel tenantId={t.id} tenantName={t.name} />
                           </td>
                         </tr>

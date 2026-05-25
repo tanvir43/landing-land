@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import toast from "react-hot-toast";
+import { CustomDomainSetupGuideline } from "@/components/admin/CustomDomainSetupGuideline";
 
 export type TenantDomainStatus = "pending" | "active" | "failed" | "removed";
 
@@ -114,8 +115,10 @@ function DnsInstructions({ domain }: { domain: TenantDomainRow }) {
       </div>
       <p className="mt-3 text-xs text-neutral-500">{domain.dns.apexNote}</p>
       <p className="mt-2 text-xs text-neutral-500">
-        Also add this hostname in your hosting provider (e.g. Vercel project domains) so HTTPS
-        certificates can be issued.
+        Add both <span className="font-mono">{domain.hostname}</span> and{" "}
+        <span className="font-mono">www.{domain.hostname}</span> in your hosting provider (e.g.
+        Vercel → Domains) so HTTPS certificates can be issued. See the setup guide above for the full
+        checklist.
       </p>
     </div>
   );
@@ -289,10 +292,15 @@ export function TenantDomainsPanel({
   tenantId,
   tenantSlug,
   compact = false,
+  cnameTarget: cnameTargetProp,
+  guidelineVariant = "tenant",
 }: {
   tenantId: string;
   tenantSlug?: string;
   compact?: boolean;
+  /** DNS target shown in the setup guide (from server env). */
+  cnameTarget?: string;
+  guidelineVariant?: "tenant" | "super_admin";
 }) {
   const router = useRouter();
   const [domains, setDomains] = useState<TenantDomainRow[] | null>(null);
@@ -353,6 +361,8 @@ export function TenantDomainsPanel({
   }
 
   const primaryActive = domains?.find((d) => d.isPrimary && d.status === "active");
+  const cnameTarget =
+    cnameTargetProp ?? domains?.[0]?.dns.cnameTarget ?? "shops.sniporder.com";
 
   return (
     <div
@@ -365,18 +375,24 @@ export function TenantDomainsPanel({
       <div>
         <h3 className="text-sm font-semibold text-neutral-900">Custom domains</h3>
         <p className="mt-1 text-xs text-neutral-600">
-          Connect your own domain for short storefront URLs like{" "}
-          <span className="font-mono">https://your-domain/product-slug</span>.
+          Connect your own domain for branded storefront URLs. Follow the setup guide, then connect
+          and verify below.
           {tenantSlug ? (
             <>
               {" "}
-              Subdomain{" "}
-              <span className="font-mono">{tenantSlug}.sniporder.com</span> works without DNS
-              setup.
+              Your free subdomain{" "}
+              <span className="font-mono">{tenantSlug}.sniporder.com</span> works without DNS.
             </>
           ) : null}
         </p>
       </div>
+
+      <CustomDomainSetupGuideline
+        cnameTarget={cnameTarget}
+        tenantSlug={tenantSlug}
+        variant={guidelineVariant}
+        defaultOpen={compact}
+      />
 
       <form
         onSubmit={onConnect}

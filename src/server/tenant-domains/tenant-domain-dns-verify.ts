@@ -145,7 +145,7 @@ export async function verifyHostnameDns(
           message:
             host === checkedHost
               ? "DNS verified — domain points to Sniporder."
-              : `DNS verified via www.${checkedHost}. Consider redirecting apex to www.`,
+              : `DNS verified via www.${checkedHost}. Point apex (@) to the same target so both work.`,
           checkedHost: host,
           expectedTarget: target,
           method: result.method,

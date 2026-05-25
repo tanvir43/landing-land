@@ -35,12 +35,17 @@ export function buildDnsInstructions(hostname: string): TenantDomainDnsInstructi
     records: [
       {
         type: "CNAME",
-        host: hostname,
+        host: "@",
+        target: cnameTarget,
+        ttl: "Auto / 300",
+      },
+      {
+        type: "CNAME",
+        host: "www",
         target: cnameTarget,
         ttl: "Auto / 300",
       },
     ],
-    apexNote:
-      "Apex domains (example.com) often cannot use a plain CNAME. Use your registrar’s ALIAS/ANAME/flattened record to the target above, or point www and redirect apex to www.",
+    apexNote: `Apex (${hostname}): use @ with ALIAS/ANAME/CNAME flattening to the target above if a plain CNAME on @ is not allowed — not a URL Redirect. Some registrars use the bare domain instead of @. Do not redirect apex → www; Sniporder redirects www → apex.`,
   };
 }

@@ -8,6 +8,7 @@ import { TenantBrandingForm } from "@/components/admin/TenantBrandingForm";
 import { TenantMetaPixelForm } from "@/components/admin/TenantMetaPixelForm";
 import { TenantDomainsPanel } from "@/components/admin/TenantDomainsPanel";
 import { parseTenantTrackingSettings } from "@/lib/tenant-tracking-settings";
+import { getStorefrontCnameTarget } from "@/server/tenant-domains";
 import { ShowcaseFeaturedStorefrontForm } from "@/components/admin/ShowcaseFeaturedStorefrontForm";
 
 export const metadata = {
@@ -86,11 +87,19 @@ export default async function AdminSettingsPage() {
         <section>
           <h2 className="text-2xl font-bold text-neutral-900">Custom domains</h2>
           <p className="mt-1 max-w-2xl text-neutral-600">
-            Connect your own domain for branded storefront URLs. Configure DNS at your registrar,
-            then verify to go live.
+            Run your published landing pages on your own domain (e.g.{" "}
+            <span className="font-mono text-sm">yourbrand.com</span>). Open the setup guide for
+            step-by-step DNS, hosting, and verification instructions, then connect your hostname
+            below.
           </p>
           <div className="mt-6 max-w-3xl">
-            <TenantDomainsPanel tenantId={tenant.id} tenantSlug={tenant.slug} compact />
+            <TenantDomainsPanel
+              tenantId={tenant.id}
+              tenantSlug={tenant.slug}
+              compact
+              cnameTarget={getStorefrontCnameTarget()}
+              guidelineVariant="tenant"
+            />
           </div>
         </section>
       ) : null}

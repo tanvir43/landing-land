@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth-options";
 import { prisma } from "@/lib/prisma";
 import { TenantsManager } from "@/components/admin/TenantsManager";
+import { getStorefrontCnameTarget } from "@/server/tenant-domains";
 
 export const dynamic = "force-dynamic";
 
@@ -44,11 +45,13 @@ export default async function TenantsPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold text-neutral-900">Tenants</h1>
-      <p className="mt-1 text-neutral-600">
-        Manage every workspace on the platform. Visible to super admins only.
+      <p className="mt-1 max-w-3xl text-neutral-600">
+        Manage every workspace on the platform. Visible to super admins only. When expanding a
+        tenant, use the custom domain setup guide to configure DNS, Vercel/hosting, and verification
+        for that tenant&apos;s storefront.
       </p>
 
-      <TenantsManager tenants={rows} />
+      <TenantsManager tenants={rows} storefrontCnameTarget={getStorefrontCnameTarget()} />
     </div>
   );
 }
