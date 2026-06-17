@@ -10,17 +10,11 @@ import { TenantDomainsPanel } from "@/components/admin/TenantDomainsPanel";
 import { parseTenantTrackingSettings } from "@/lib/tenant-tracking-settings";
 import { getStorefrontCnameTarget } from "@/server/tenant-domains";
 import { ShowcaseFeaturedStorefrontForm } from "@/components/admin/ShowcaseFeaturedStorefrontForm";
+import { parseTenantBranding } from "@/lib/tenant-branding";
 
 export const metadata = {
   title: "Settings | Sniporder Admin",
 };
-
-type Branding = { displayName?: string; accentColor?: string; logoUrl?: string };
-
-function parseBranding(v: unknown): Branding {
-  if (v && typeof v === "object" && !Array.isArray(v)) return v as Branding;
-  return {};
-}
 
 export default async function AdminSettingsPage() {
   const { tenantId, role } = await getTenantScopeOrRedirect();
@@ -57,7 +51,7 @@ export default async function AdminSettingsPage() {
       }
     : null;
 
-  const branding = tenant ? parseBranding(tenant.branding) : {};
+  const branding = tenant ? parseTenantBranding(tenant.branding) : {};
   const tenantTracking = tenant ? parseTenantTrackingSettings(tenant.trackingSettings) : {};
 
   return (
@@ -65,19 +59,17 @@ export default async function AdminSettingsPage() {
       {tenant ? (
         <section>
           <h1 className="text-2xl font-bold text-neutral-900">Tenant branding</h1>
-          <p className="mt-1 text-neutral-600">
-            Personalize the admin chrome for your workspace. These values appear in the
-            sidebar and headers.
+          <p className="mt-1 max-w-2xl text-neutral-600">
+            Your display name and accent color personalize the admin workspace. Upload a store
+            logo and choose header or footer placement on published landing pages — for all
+            templates or per template.
           </p>
-          <div className="mt-6 max-w-2xl">
+          <div className="mt-6 max-w-3xl">
             <TenantBrandingForm
               tenantId={tenant.id}
               slug={tenant.slug}
-              initial={{
-                displayName: branding.displayName ?? tenant.name,
-                accentColor: branding.accentColor ?? "",
-                logoUrl: branding.logoUrl ?? "",
-              }}
+              tenantName={tenant.name}
+              initialBranding={branding}
             />
           </div>
         </section>
@@ -106,6 +98,7 @@ export default async function AdminSettingsPage() {
 
       {tenant ? (
         <section>
+          <h2 className="sr-only">Tracking settings</h2>
           <TenantMetaPixelForm tenantId={tenant.id} slug={tenant.slug} initial={tenantTracking} />
         </section>
       ) : null}
@@ -125,8 +118,8 @@ export default async function AdminSettingsPage() {
         ) : (
           <p className="mt-2 text-sm text-neutral-600">
             Global landing defaults are managed by Sniporder. Use{" "}
-            <span className="font-medium text-neutral-800">Tenant branding</span> above and
-            per-landing content in the landing page editor for your workspace.
+            <span className="font-medium text-neutral-800">Tenant branding</span> for your store
+            logo placement, and the landing page editor for page-specific content.
           </p>
         )}
       </section>

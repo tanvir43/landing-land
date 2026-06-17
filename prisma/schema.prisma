@@ -33,7 +33,7 @@ model Tenant {
   name      String
   plan      String   @default("free")
   isActive  Boolean  @default(true)
-  /// JSON: { displayName?, accentColor?, logoUrl? }
+  /// JSON: { displayName?, accentColor?, logoUrl?, landingLogo?: { enabled?, placement?, scope?, templateOverrides? } }
   branding  Json     @default("{}")
   /// Reserved for per-tenant overrides of SiteSettings in a later slice.
   settings  Json     @default("{}")
@@ -53,8 +53,9 @@ model Tenant {
   orders       Order[]
   landingPages LandingPage[]
   leads        Lead[]
-  tenantImages TenantImage[]
-  domains      TenantDomain[]
+  tenantImages   TenantImage[]
+  domains        TenantDomain[]
+  productUpsells ProductUpsell[]
 }
 
 enum TenantDomainStatus {
@@ -103,10 +104,51 @@ model Product {
   stock         Int           @default(0)
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
-  landingPages  LandingPage[]
-  tenantImages  TenantImage[]
+  landingPages        LandingPage[]
+  tenantImages        TenantImage[]
+  upsellRulesAsMain   ProductUpsell[] @relation("UpsellMain")
+  upsellRulesAsUpsell ProductUpsell[] @relation("UpsellTarget")
 
   @@index([tenantId])
+}
+
+enum ProductUpsellDiscountType {
+  none
+  fixed
+  percent
+}
+
+enum ProductUpsellDisplayType {
+  list
+  card
+  carousel
+}
+
+/// Upsell offer rule: main campaign product → add-on product within a tenant.
+model ProductUpsell {
+  id              String                    @id @default(cuid())
+  tenantId        String
+  tenant          Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  mainProductId   String
+  mainProduct     Product                   @relation("UpsellMain", fields: [mainProductId], references: [id], onDelete: Cascade)
+  upsellProductId String
+  upsellProduct   Product                   @relation("UpsellTarget", fields: [upsellProductId], references: [id], onDelete: Cascade)
+  /// Lower number = shown first.
+  priority        Int                       @default(100)
+  benefitBn       String                    @db.Text
+  benefitEn       String?
+  discountType    ProductUpsellDiscountType @default(none)
+  /// Fixed amount (BDT) or percent (0–100); null when discountType is none.
+  discountValue   Decimal?                  @db.Decimal(12, 2)
+  displayType     ProductUpsellDisplayType  @default(carousel)
+  defaultSelected Boolean                   @default(false)
+  isActive        Boolean                   @default(true)
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+
+  @@unique([mainProductId, upsellProductId])
+  @@index([tenantId])
+  @@index([mainProductId, priority])
 }
 
 model Order {

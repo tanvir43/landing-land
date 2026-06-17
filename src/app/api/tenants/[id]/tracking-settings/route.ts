@@ -7,6 +7,7 @@ import {
   readTenantTrackingJson,
   serializeTenantTrackingSettingsPatch,
   trimMetaPixelIdInput,
+  trimGa4MeasurementIdInput,
 } from "@/lib/tenant-tracking-settings";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +36,7 @@ export async function PATCH(request: Request, context: Ctx) {
     metaConversionsApiEnabled?: unknown;
     metaConversionsAccessToken?: unknown;
     clearMetaConversionsAccessToken?: unknown;
+    googleAnalyticsMeasurementId?: unknown;
   };
   try {
     body = await request.json();
@@ -49,9 +51,27 @@ export async function PATCH(request: Request, context: Ctx) {
   const metaConversionsApiEnabled =
     typeof body.metaConversionsApiEnabled === "boolean" ? body.metaConversionsApiEnabled : true;
 
+  const googleAnalyticsMeasurementId =
+    typeof body.googleAnalyticsMeasurementId === "string"
+      ? body.googleAnalyticsMeasurementId.trim()
+      : undefined;
+
   if (defaultMetaPixelId && !trimMetaPixelIdInput(defaultMetaPixelId)) {
     return NextResponse.json(
       { error: "defaultMetaPixelId must be a numeric Meta Pixel id (5–20 digits)" },
+      { status: 400 },
+    );
+  }
+
+  if (
+    googleAnalyticsMeasurementId &&
+    !trimGa4MeasurementIdInput(googleAnalyticsMeasurementId)
+  ) {
+    return NextResponse.json(
+      {
+        error:
+          "googleAnalyticsMeasurementId must be a GA4 Measurement ID (e.g. G-ABC123XYZ)",
+      },
       { status: 400 },
     );
   }
@@ -60,6 +80,7 @@ export async function PATCH(request: Request, context: Ctx) {
     metaPixelEnabled,
     defaultMetaPixelId,
     metaConversionsApiEnabled,
+    googleAnalyticsMeasurementId,
   });
 
   try {
@@ -69,6 +90,9 @@ export async function PATCH(request: Request, context: Ctx) {
     }
     const prev = readTenantTrackingJson(tenant.trackingSettings);
     const merged = { ...prev, ...nextSlice } as Record<string, unknown>;
+    if (!googleAnalyticsMeasurementId) {
+      delete merged.googleAnalyticsMeasurementId;
+    }
     if (body.clearMetaConversionsAccessToken === true) {
       delete merged.metaConversionsAccessToken;
     } else if (typeof body.metaConversionsAccessToken === "string") {

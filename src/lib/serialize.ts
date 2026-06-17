@@ -1,6 +1,6 @@
 import type { Product, Order, SiteSettings, LandingPage } from "@/generated/prisma/client";
 import { sanitizeLandingTrackingJsonForClient } from "@/lib/landing-blocks";
-import { decimalToNumber, parseVariants } from "@/lib/types";
+import { decimalToNumber, parseOrderLineItems, parseVariants } from "@/lib/types";
 
 export function serializeProduct(p: Product) {
   return {
@@ -28,7 +28,7 @@ export function serializeOrder(o: Order) {
     customerName: o.customerName,
     customerPhone: o.customerPhone,
     customerAddress: o.customerAddress,
-    items: o.items,
+    items: parseOrderLineItems(o.items),
     totalAmount: decimalToNumber(o.totalAmount),
     deliveryCharge: decimalToNumber(o.deliveryCharge),
     paymentMethod: o.paymentMethod,

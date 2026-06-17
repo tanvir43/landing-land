@@ -54,7 +54,9 @@ export type LandingMediaSlotId =
   | "vsf.problem.after"
   | "vsf.demo.card"
   | "vsf.proof.reel"
-  | "vsf.proof.review";
+  | "vsf.proof.review"
+  | "ebc.hero.cover"
+  | "ebc.preview.frame";
 
 export type LandingMediaSlotConfig = {
   /** Outer frame: positioning, aspect, overflow, surface bg, radius (where applicable). */
@@ -488,6 +490,28 @@ export const LANDING_MEDIA_SLOTS: Record<LandingMediaSlotId, LandingMediaSlotCon
     imageClassName: "object-cover object-center",
     sizes: "(max-width: 768px) 72vw, 16rem",
     defaultQuality: 85,
+  },
+  /**
+   * Educational Book Commerce — hero book cover (portrait 3∶4).
+   * Primary product image (`Product.images[0]`) in S1.
+   */
+  "ebc.hero.cover": {
+    frameClassName:
+      "relative aspect-[3/4] w-full max-h-[min(72svh,520px)] overflow-hidden rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)]/80 bg-[var(--lp-surface-alt)]",
+    imageClassName: "object-cover object-[center_38%]",
+    sizes: "(min-width: 768px) 42vw, 100vw",
+    defaultQuality: 88,
+  },
+  /**
+   * Educational Book Commerce — preview carousel frame (3∶4 page spread).
+   * Used in S3 horizontal swipe rail; `snap-center` pairs with scroll-snap.
+   */
+  "ebc.preview.frame": {
+    frameClassName:
+      "relative aspect-[3/4] w-full shrink-0 snap-center overflow-hidden rounded-[var(--lp-radius-md)] border border-[var(--lp-border)]/70 bg-[var(--lp-surface-alt)]",
+    imageClassName: "object-cover object-center",
+    sizes: "(max-width: 768px) 72vw, 14rem",
+    defaultQuality: 86,
   },
 };
 

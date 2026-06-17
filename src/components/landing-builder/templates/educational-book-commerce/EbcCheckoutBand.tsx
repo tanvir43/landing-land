@@ -1,0 +1,452 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import toast from "react-hot-toast";
+import type { LandingProduct, LandingSettings } from "@/components/landing/types";
+import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
+import { checkoutPrimaryCtaCoreClassName } from "@/lib/cta-button-style";
+import { trackCheckoutFromProduct, trackPurchaseSingleProduct } from "@/lib/tracking";
+import { postMetaConversionFromBrowser } from "@/lib/meta-capi/post-conversion-from-browser";
+import { purchasePayloadSingleProduct } from "@/lib/meta-pixel/product-payload";
+import { submitAbandonedCheckoutLead } from "@/lib/submit-abandoned-checkout-lead";
+import {
+  checkoutFieldInputClassName,
+  checkoutPhoneDigitCount,
+  isValidBdMobilePhone,
+} from "@/lib/checkout-form";
+import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
+import { OrderSummaryLive } from "@/components/landing/OrderSummaryLive";
+import { UpsellPanel, type UpsellOffer, type UpsellSelection } from "@/components/landing/UpsellPanel";
+import {
+  computeLiveOrderTotals,
+  mainProductUnitPrice,
+} from "@/lib/upsell-pricing";
+import { EbcSectionShell } from "./EbcSectionShell";
+import { ebcLeadingVar } from "./ebc-utils";
+
+type CheckoutBlock = Extract<LandingBlock, { type: "checkout" }>;
+
+export type EbcCheckoutBandProps = {
+  block: CheckoutBlock;
+  product: LandingProduct;
+  settings: LandingSettings;
+  landingPageId: string;
+  locale: LandingThemeLocale;
+  toneIndex: number;
+  preview?: boolean;
+};
+
+function formLabels(locale: LandingThemeLocale) {
+  if (locale === "bn") {
+    return {
+      name: "আপনার নাম",
+      phone: "মোবাইল নম্বর",
+      address: "ডেলিভারি ঠিকানা",
+      quantity: "পরিমাণ",
+      placeOrder: "অর্ডার কনফার্ম করুন",
+      placing: "অর্ডার হচ্ছে…",
+      previewNote: "প্রিভিউ — লাইভ পেজে গিয়ে অর্ডার করুন।",
+      orderNumber: "আপনার অর্ডার নম্বর",
+      orderThanks: "শীঘ্রই আমরা যোগাযোগ করব।",
+      fillRequired: "নাম, ফোন ও ঠিকানা পূরণ করুন",
+      invalidPhone: "সঠিক বাংলাদেশি মোবাইল নম্বর দিন (01XXXXXXXXX)",
+    };
+  }
+  return {
+    name: "Full name",
+    phone: "Mobile number",
+    address: "Delivery address",
+    quantity: "Quantity",
+    placeOrder: "Place order",
+    placing: "Placing…",
+    previewNote: "Preview — open the live page to place an order.",
+    orderNumber: "Your order number",
+    orderThanks: "We will contact you shortly.",
+    fillRequired: "Please fill name, phone, and address",
+    invalidPhone: "Enter a valid Bangladesh mobile number (01XXXXXXXXX)",
+  };
+}
+
+/**
+ * Educational commerce checkout terminal: COD fields, upsell panel, live summary, submit.
+ */
+export function EbcCheckoutBand({
+  block,
+  product,
+  settings,
+  landingPageId,
+  locale,
+  toneIndex,
+  preview = false,
+}: EbcCheckoutBandProps) {
+  const labels = formLabels(locale);
+  const leading = ebcLeadingVar(locale);
+  const defaultVariant = product.variants[0]?.label ?? null;
+
+  const [variantLabel] = useState<string | null>(defaultVariant);
+  const [quantity, setQuantity] = useState(1);
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerAddress, setCustomerAddress] = useState("");
+  const [upsellSelections, setUpsellSelections] = useState<UpsellSelection[]>([]);
+  const [upsellOffers, setUpsellOffers] = useState<UpsellOffer[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [orderNumber, setOrderNumber] = useState<string | null>(null);
+
+  const previewRef = useRef(preview);
+  previewRef.current = preview;
+  const orderSucceededRef = useRef(false);
+  const abandonSentRef = useRef(false);
+  const initiateCheckoutTrackedRef = useRef(false);
+  const formRef = useRef({
+    customerName,
+    customerPhone,
+    customerAddress,
+    variantLabel,
+    quantity,
+    upsellSelections,
+  });
+  formRef.current = {
+    customerName,
+    customerPhone,
+    customerAddress,
+    variantLabel,
+    quantity,
+    upsellSelections,
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(`/api/public/upsells/${encodeURIComponent(product.id)}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) {
+          if (!cancelled) setUpsellOffers([]);
+          return;
+        }
+        const data = (await res.json()) as UpsellOffer[];
+        if (!cancelled) setUpsellOffers(Array.isArray(data) ? data : []);
+      } catch {
+        if (!cancelled) setUpsellOffers([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [product.id]);
+
+  const flushAbandonedCheckoutLead = useCallback(() => {
+    if (previewRef.current) return;
+    if (orderSucceededRef.current) return;
+    if (abandonSentRef.current) return;
+    const f = formRef.current;
+    const phone = f.customerPhone.trim();
+    if (checkoutPhoneDigitCount(phone) < 6) return;
+    abandonSentRef.current = true;
+    submitAbandonedCheckoutLead({
+      landingPageId,
+      phone,
+      name: f.customerName.trim() || undefined,
+      address: f.customerAddress.trim() || undefined,
+      items: [
+        {
+          productName: product.name,
+          variantName: f.variantLabel,
+          quantity: f.quantity,
+        },
+        ...f.upsellSelections.map((s) => {
+          const offer = upsellOffers.find((o) => o.id === s.ruleId);
+          return {
+            productName: offer?.product.name ?? "Upsell",
+            variantName: null,
+            quantity: s.quantity,
+          };
+        }),
+      ],
+    });
+  }, [landingPageId, product.name, upsellOffers]);
+
+  useEffect(() => {
+    const onPageHide = () => flushAbandonedCheckoutLead();
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      flushAbandonedCheckoutLead();
+    };
+  }, [flushAbandonedCheckoutLead]);
+
+  const checkoutSubtotal = useMemo(
+    () =>
+      computeLiveOrderTotals({
+        product,
+        mainQuantity: quantity,
+        variantLabel,
+        upsellOffers,
+        upsellSelections,
+        deliveryCharge: settings.deliveryChargeDefault,
+        locale,
+      }).subtotal,
+    [
+      product,
+      quantity,
+      variantLabel,
+      upsellOffers,
+      upsellSelections,
+      settings.deliveryChargeDefault,
+      locale,
+    ],
+  );
+
+  const onPhoneFocus = useCallback(() => {
+    if (previewRef.current) return;
+    if (initiateCheckoutTrackedRef.current) return;
+    initiateCheckoutTrackedRef.current = true;
+    trackCheckoutFromProduct(product, checkoutSubtotal, quantity);
+  }, [product, checkoutSubtotal, quantity]);
+
+  async function placeOrder() {
+    if (preview) {
+      toast(labels.previewNote);
+      return;
+    }
+    if (!customerName.trim() || !customerPhone.trim() || !customerAddress.trim()) {
+      toast.error(labels.fillRequired);
+      return;
+    }
+    if (!isValidBdMobilePhone(customerPhone)) {
+      toast.error(labels.invalidPhone);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const items: Array<{
+        productId: string;
+        variantLabel?: string | null;
+        quantity: number;
+        itemType: "main" | "upsell";
+        upsellRuleId?: string;
+      }> = [
+        {
+          productId: product.id,
+          variantLabel,
+          quantity,
+          itemType: "main",
+        },
+        ...upsellSelections.map((s) => ({
+          productId: s.productId,
+          quantity: s.quantity,
+          itemType: "upsell" as const,
+          upsellRuleId: s.ruleId,
+        })),
+      ];
+
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: customerName.trim(),
+          customerPhone: customerPhone.trim(),
+          customerAddress: customerAddress.trim(),
+          paymentMethod: "cod",
+          landingPageId,
+          items,
+        }),
+      });
+      const data = (await res.json()) as { orderNumber?: string; error?: string };
+      if (!res.ok) throw new Error(data.error || "Order failed");
+
+      orderSucceededRef.current = true;
+      setOrderNumber(data.orderNumber ?? null);
+
+      const delivery = settings.deliveryChargeDefault;
+      const purchaseBase = purchasePayloadSingleProduct(
+        product,
+        variantLabel,
+        quantity,
+        delivery,
+        typeof data.orderNumber === "string" ? data.orderNumber : undefined,
+      );
+      const metaEventId = crypto.randomUUID();
+      trackPurchaseSingleProduct(
+        product,
+        variantLabel,
+        quantity,
+        delivery,
+        typeof data.orderNumber === "string" ? data.orderNumber : undefined,
+        metaEventId,
+      );
+      void postMetaConversionFromBrowser({
+        landingPageId,
+        eventName: "Purchase",
+        eventId: metaEventId,
+        phone: customerPhone.trim(),
+        value: purchaseBase.value,
+        currency: purchaseBase.currency,
+        contentIds: purchaseBase.content_ids,
+        numItems: purchaseBase.num_items,
+        contentName: purchaseBase.content_name,
+      });
+      toast.success(locale === "bn" ? "অর্ডার সম্পন্ন!" : "Order placed!");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Order failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const heading = block.heading?.trim() ?? (locale === "bn" ? "অর্ডার কনফার্ম করুন" : "Place your order");
+  const unitPrice = mainProductUnitPrice(product, variantLabel);
+  const ctaInert = Boolean(preview);
+
+  if (orderNumber) {
+    return (
+      <EbcSectionShell toneIndex={toneIndex}>
+        <div className="mx-auto w-full max-w-lg px-4 sm:px-6">
+          <div className="rounded-2xl border border-[var(--lp-primary-300)] bg-[var(--lp-primary-50)] p-6 text-center text-[var(--lp-primary-900)]">
+            <p className="text-[var(--lp-primary-800)] opacity-90">{labels.orderNumber}</p>
+            <p className="mt-2 font-mono text-2xl font-bold text-[var(--lp-primary)]">{orderNumber}</p>
+            <p className="mt-2 text-sm text-[var(--lp-primary-800)] opacity-90">{labels.orderThanks}</p>
+          </div>
+        </div>
+      </EbcSectionShell>
+    );
+  }
+
+  return (
+    <EbcSectionShell toneIndex={toneIndex}>
+      <div
+        className="mx-auto w-full max-w-lg px-4 sm:px-6"
+        style={{ lineHeight: leading }}
+        data-maslama-vc="ebc-checkout-band"
+      >
+        <h2 className="text-xl font-semibold text-[var(--lp-text)] sm:text-2xl">{heading}</h2>
+
+        <div className="mt-6 space-y-6 text-[var(--lp-text)]">
+          <div className="rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)] p-4">
+            <div className="flex gap-4">
+              <LandingMediaSlot
+                slot="checkout.productThumb"
+                src={product.images[0] ?? null}
+                alt=""
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-pretty font-bengali text-base font-semibold leading-relaxed text-[var(--lp-text)] [overflow-wrap:normal] [word-break:normal]">
+                  {locale === "bn" ? product.name : product.nameEn || product.name}
+                </p>
+                <p className="mt-1 text-sm font-semibold tabular-nums text-[var(--lp-primary)]">
+                  {unitPrice.toLocaleString("en-BD")} ৳
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-sm font-medium text-[var(--lp-muted)]">{labels.quantity}</span>
+                  <button
+                    type="button"
+                    className="flex h-8 w-8 items-center justify-center rounded border border-[var(--lp-border)] bg-[var(--lp-surface-alt)] text-[var(--lp-text)] hover:bg-[var(--lp-surface)]"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    aria-label={locale === "bn" ? "পরিমাণ কমান" : "Decrease quantity"}
+                  >
+                    −
+                  </button>
+                  <span className="min-w-[1.5rem] text-center text-sm font-semibold tabular-nums">
+                    {quantity}
+                  </span>
+                  <button
+                    type="button"
+                    className="flex h-8 w-8 items-center justify-center rounded border border-[var(--lp-border)] bg-[var(--lp-surface-alt)] text-[var(--lp-text)] hover:bg-[var(--lp-surface)]"
+                    onClick={() => setQuantity((q) => Math.min(999, q + 1))}
+                    aria-label={locale === "bn" ? "পরিমাণ বাড়ান" : "Increase quantity"}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-[var(--lp-text)]">
+                {labels.name}
+              </label>
+              <input
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                className={checkoutFieldInputClassName}
+                disabled={preview}
+                autoComplete="name"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-[var(--lp-text)]">
+                {labels.phone}
+              </label>
+              <input
+                value={customerPhone}
+                onChange={(e) => setCustomerPhone(e.target.value)}
+                onFocus={onPhoneFocus}
+                className={checkoutFieldInputClassName}
+                disabled={preview}
+                inputMode="tel"
+                autoComplete="tel"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-[var(--lp-text)]">
+                {labels.address}
+              </label>
+              <textarea
+                rows={3}
+                value={customerAddress}
+                onChange={(e) => setCustomerAddress(e.target.value)}
+                className={checkoutFieldInputClassName}
+                disabled={preview}
+                autoComplete="street-address"
+              />
+            </div>
+          </div>
+
+          <UpsellPanel
+            mainProductId={product.id}
+            locale={locale}
+            value={upsellSelections}
+            onChange={setUpsellSelections}
+            initialOffers={upsellOffers}
+          />
+
+          <OrderSummaryLive
+            product={product}
+            mainQuantity={quantity}
+            variantLabel={variantLabel}
+            upsellOffers={upsellOffers}
+            upsellSelections={upsellSelections}
+            settings={settings}
+            locale={locale}
+          />
+
+          {preview ? (
+            <p className="rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface)] px-3 py-2 text-center text-sm text-[var(--lp-muted)]">
+              {labels.previewNote}
+            </p>
+          ) : null}
+
+          <button
+            type="button"
+            disabled={!ctaInert && loading}
+            aria-disabled={ctaInert || loading}
+            tabIndex={ctaInert ? -1 : undefined}
+            onClick={() => void placeOrder()}
+            className={
+              preview
+                ? "w-full cursor-default rounded-xl border border-neutral-300 bg-neutral-200 py-3 font-bold tracking-tight text-neutral-700 shadow-sm pointer-events-none"
+                : `w-full ${checkoutPrimaryCtaCoreClassName} disabled:translate-y-0 disabled:opacity-50 disabled:shadow-lg disabled:hover:brightness-100 disabled:hover:saturate-100`
+            }
+          >
+            {loading ? labels.placing : labels.placeOrder}
+          </button>
+        </div>
+      </div>
+    </EbcSectionShell>
+  );
+}

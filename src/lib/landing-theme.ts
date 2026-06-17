@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { normalizeThemeHex, type LandingTheme } from "@/lib/landing-blocks";
 import { getCategorySkinPreset } from "@/lib/landing-category-skins";
+import { getEducationalSkinPreset } from "@/lib/educational-theme";
 import { getLandingThemeVariantById } from "@/lib/landing-theme-variants";
 
 /**
@@ -390,15 +391,22 @@ export function landingThemeStyle(
       ? getCategorySkinPreset(templateId.trim(), theme.commerceCategorySkin.trim())
       : undefined;
 
-  const variantPreset =
+  const educationalPreset =
     categoryPreset != null
+      ? undefined
+      : templateId?.trim() && theme.educationalSkin?.trim()
+        ? getEducationalSkinPreset(templateId.trim(), theme.educationalSkin.trim())
+        : undefined;
+
+  const variantPreset =
+    categoryPreset != null || educationalPreset != null
       ? undefined
       : theme.themeVariant
         ? getLandingThemeVariantById(theme.themeVariant)
         : undefined;
 
-  const skinTheme = categoryPreset?.theme;
-  const skinSurfaces = categoryPreset?.surfaces;
+  const skinTheme = categoryPreset?.theme ?? educationalPreset?.theme;
+  const skinSurfaces = categoryPreset?.surfaces ?? educationalPreset?.surfaces;
 
   const dark =
     theme.bgStyle === "dark" ||

@@ -6,7 +6,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -14,7 +13,6 @@ import type { LandingProduct } from "@/components/landing/types";
 import { injectFbqBootstrap, initMetaPixelOnce, loadAndInitMetaPixel } from "./load-fbq";
 import { setMetaPixelEmitter } from "./emit-meta-pixel";
 import type { MetaStandardEvent } from "./types";
-import { addToCartPayloadForLine, viewContentPayloadForProduct } from "./product-payload";
 
 /** Meta Pixel deduplication: `eventID` must be fbq's 4th argument, not inside custom data (see Meta CAPI dedup docs). */
 function splitPixelEventPayload(payload?: Record<string, unknown>): {
@@ -67,9 +65,6 @@ export function MetaPixelProvider({
   children: ReactNode;
 }) {
   const [ready, setReady] = useState(false);
-  const pageViewSent = useRef(false);
-  const viewContentSent = useRef(false);
-  const initiateCheckoutSent = useRef(false);
 
   const track = useCallback(
     (event: MetaStandardEvent, payload?: Record<string, unknown>) => {
@@ -78,7 +73,6 @@ export function MetaPixelProvider({
       initMetaPixelOnce(pixelId);
       const fbq = window.fbq;
       if (typeof fbq !== "function") return;
-      if (event === "InitiateCheckout" && initiateCheckoutSent.current) return;
       const { customData, eventIdForDedup } = splitPixelEventPayload(payload);
       const hasCustom = Object.keys(customData).length > 0;
       if (eventIdForDedup) {
@@ -92,7 +86,6 @@ export function MetaPixelProvider({
       } else {
         fbq("track", event);
       }
-      if (event === "InitiateCheckout") initiateCheckoutSent.current = true;
     },
     [active, preview, pixelId],
   );
@@ -127,97 +120,6 @@ export function MetaPixelProvider({
       cancelled = true;
     };
   }, [active, preview, pixelId]);
-
-  useEffect(() => {
-    if (!ready || preview || !active) return;
-    if (pageViewSent.current) return;
-    pageViewSent.current = true;
-    track("PageView");
-  }, [ready, preview, active, track]);
-
-  useEffect(() => {
-    if (!ready || preview || !active) return;
-    if (viewContentSent.current) return;
-    const roots = document.querySelectorAll<HTMLElement>("[data-maslama-vc]");
-    if (roots.length === 0) return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          if (viewContentSent.current) return;
-          viewContentSent.current = true;
-          track("ViewContent", viewContentPayloadForProduct(product));
-          io.disconnect();
-          return;
-        }
-      },
-      { root: null, threshold: 0.2, rootMargin: "0px 0px -8% 0px" },
-    );
-
-    roots.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [ready, preview, active, track, product]);
-
-  useEffect(() => {
-    if (!ready || preview || !active) return;
-    const onClick = (ev: MouseEvent) => {
-      const t = ev.target;
-      if (!(t instanceof Element)) return;
-      const a = t.closest("a[href]");
-      if (!a) return;
-      const href = a.getAttribute("href") ?? "";
-      if (!href.includes("#checkout-")) return;
-      const line = {
-        productId: product.id,
-        variantLabel: product.variants[0]?.label ?? null,
-        quantity: 1,
-        product,
-      };
-      track("AddToCart", addToCartPayloadForLine(line));
-    };
-    document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
-  }, [ready, preview, active, track, product]);
-
-  useEffect(() => {
-    if (!ready || preview || !active) return;
-    const roots = document.querySelectorAll<HTMLElement>('[id^="checkout-"]');
-    if (roots.length === 0) return;
-    const vc = viewContentPayloadForProduct(product);
-    let sent = false;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          if (sent) return;
-          sent = true;
-          track("InitiateCheckout", {
-            content_ids: [product.id],
-            value: vc.value,
-            currency: vc.currency,
-            num_items: 1,
-          });
-          io.disconnect();
-          return;
-        }
-      },
-      { root: null, threshold: 0.15, rootMargin: "0px" },
-    );
-    roots.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [ready, preview, active, track, product]);
-
-  useEffect(() => {
-    if (!ready || preview || !active) return;
-    const onLead = (ev: Event) => {
-      const ce = ev as CustomEvent<Record<string, unknown> | undefined>;
-      const detail = ce.detail && typeof ce.detail === "object" ? ce.detail : undefined;
-      track("Lead", detail);
-    };
-    window.addEventListener("maslama:meta-lead", onLead as EventListener);
-    return () => window.removeEventListener("maslama:meta-lead", onLead as EventListener);
-  }, [ready, preview, active, track]);
 
   const value = useMemo<Ctx>(
     () => ({

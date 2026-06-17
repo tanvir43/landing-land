@@ -17,6 +17,9 @@ export function TenantMetaPixelForm({
   const router = useRouter();
   const [metaPixelEnabled, setMetaPixelEnabled] = useState(initial.metaPixelEnabled === true);
   const [defaultMetaPixelId, setDefaultMetaPixelId] = useState(initial.defaultMetaPixelId ?? "");
+  const [googleAnalyticsMeasurementId, setGoogleAnalyticsMeasurementId] = useState(
+    initial.googleAnalyticsMeasurementId ?? "",
+  );
   const [metaConversionsApiEnabled, setMetaConversionsApiEnabled] = useState(
     initial.metaConversionsApiEnabled !== false,
   );
@@ -34,6 +37,7 @@ export function TenantMetaPixelForm({
         body: JSON.stringify({
           metaPixelEnabled,
           defaultMetaPixelId: defaultMetaPixelId.trim(),
+          googleAnalyticsMeasurementId: googleAnalyticsMeasurementId.trim(),
           metaConversionsApiEnabled,
           ...(clearMetaConversionsAccessToken
             ? { clearMetaConversionsAccessToken: true }
@@ -62,13 +66,13 @@ export function TenantMetaPixelForm({
       onSubmit={onSubmit}
       className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm"
     >
-      <h2 className="text-lg font-semibold text-neutral-900">Marketing — Meta Pixel</h2>
+      <h2 className="text-lg font-semibold text-neutral-900">Marketing — Tracking</h2>
       <p className="mt-1 text-xs text-neutral-500">
         Tenant: <span className="font-mono">{slug}</span>
       </p>
       <p className="mt-2 text-sm text-neutral-600">
-        Default pixel for all published landing pages. Pages can optionally use a custom pixel in the
-        landing editor (Tracking).
+        Default Meta Pixel and Google Analytics for all published landing pages. Pages can optionally
+        override Meta Pixel in the landing editor (Tracking).
       </p>
 
       <label className="mt-6 flex cursor-pointer items-start gap-3 text-sm">
@@ -98,6 +102,20 @@ export function TenantMetaPixelForm({
         <span className="mt-1 block text-xs text-neutral-500">
           Used when the browser pixel is enabled, and for Conversions API (server) when a CAPI token is saved — even if
           “Enable Meta Pixel” is off.
+        </span>
+      </label>
+
+      <label className="mt-6 block text-sm">
+        <span className="text-neutral-700">Google Analytics Measurement ID</span>
+        <input
+          value={googleAnalyticsMeasurementId}
+          onChange={(e) => setGoogleAnalyticsMeasurementId(e.target.value)}
+          placeholder="G-ABC123XYZ"
+          className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm"
+        />
+        <span className="mt-1 block text-xs text-neutral-500">
+          Optional. GA4 Measurement ID from Google Analytics → Admin → Data streams. Example:{" "}
+          <span className="font-mono">G-ABC123XYZ</span>
         </span>
       </label>
 

@@ -5,16 +5,29 @@ import { prisma } from "@/lib/prisma";
 import { requireTenantScopedAdmin } from "@/lib/api-helpers";
 import { resolveTenantId } from "@/lib/tenant";
 import { serializeOrder } from "@/lib/serialize";
-import { decimalToNumber, parseVariants, type OrderLineItem } from "@/lib/types";
+import {
+  decimalToNumber,
+  parseVariants,
+  type OrderLineItem,
+  type OrderLineItemItemType,
+} from "@/lib/types";
 import { getOrCreateSiteSettings } from "@/lib/settings";
+import { resolveUpsellOffer } from "@/lib/upsell-pricing.server";
 
 const ALLOWED_PAYMENT = new Set(["cod", "bkash", "nagad", "online"]);
+const EDUCATIONAL_TEMPLATE_ID = "educational-book-commerce";
 
 type OrderItemInput = {
   productId: string;
   variantLabel?: string | null;
   quantity: number;
+  itemType?: OrderLineItemItemType;
+  upsellRuleId?: string;
 };
+
+type BuildLineItemsResult =
+  | { ok: true; lineItems: OrderLineItem[]; subtotal: number }
+  | { ok: false; error: string };
 
 function effectiveUnitPrice(
   price: number,
@@ -28,6 +41,239 @@ function effectiveUnitPrice(
   }
   if (discountPrice != null && discountPrice > 0) return discountPrice;
   return price;
+}
+
+function parseQuantity(raw: unknown): number | null {
+  if (typeof raw !== "number" || raw < 1 || !Number.isFinite(raw)) return null;
+  return Math.min(999, Math.floor(raw));
+}
+
+function parseOrderItemInput(raw: unknown): OrderItemInput | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const productId = typeof r.productId === "string" ? r.productId.trim() : "";
+  const quantity = parseQuantity(r.quantity);
+  if (!productId || quantity === null) return null;
+
+  const item: OrderItemInput = { productId, quantity };
+  if (r.variantLabel != null && String(r.variantLabel).trim() !== "") {
+    item.variantLabel = String(r.variantLabel);
+  }
+  if (r.itemType === "main" || r.itemType === "upsell") {
+    item.itemType = r.itemType;
+  }
+  if (typeof r.upsellRuleId === "string" && r.upsellRuleId.trim() !== "") {
+    item.upsellRuleId = r.upsellRuleId.trim();
+  }
+  return item;
+}
+
+function productTenantMismatch(
+  productTenantId: string | null,
+  orderTenantId: string,
+): boolean {
+  return Boolean(productTenantId && productTenantId !== orderTenantId);
+}
+
+async function buildLegacyLineItems(
+  inputs: OrderItemInput[],
+  orderTenantId: string,
+  landingProductId: string | null,
+): Promise<BuildLineItemsResult> {
+  for (const raw of inputs) {
+    if (raw.itemType === "upsell" || raw.upsellRuleId) {
+      return { ok: false, error: "Upsell items are not supported for this landing page" };
+    }
+  }
+
+  const lineItems: OrderLineItem[] = [];
+  let subtotal = 0;
+
+  for (const raw of inputs) {
+    const product = await prisma.product.findUnique({
+      where: { id: raw.productId },
+    });
+    if (!product || !product.isActive) {
+      return {
+        ok: false,
+        error: `Product not available: ${raw.productId}`,
+      };
+    }
+    if (productTenantMismatch(product.tenantId, orderTenantId)) {
+      return { ok: false, error: "Product not available for this storefront" };
+    }
+    if (landingProductId != null && product.id !== landingProductId) {
+      return {
+        ok: false,
+        error: "Order items must match the campaign product for this landing page",
+      };
+    }
+    const qty = raw.quantity;
+    if (product.stock < qty) {
+      return { ok: false, error: `Insufficient stock for ${product.name}` };
+    }
+
+    const variants = parseVariants(product.variants);
+    const variantLabel =
+      raw.variantLabel != null && String(raw.variantLabel).trim() !== ""
+        ? String(raw.variantLabel)
+        : null;
+    const unit = effectiveUnitPrice(
+      decimalToNumber(product.price),
+      product.discountPrice != null ? decimalToNumber(product.discountPrice) : null,
+      variants,
+      variantLabel,
+    );
+    subtotal += unit * qty;
+    lineItems.push({
+      productId: product.id,
+      productName: product.name,
+      productNameEn: product.nameEn,
+      variantLabel,
+      quantity: qty,
+      unitPrice: unit,
+    });
+  }
+
+  return { ok: true, lineItems, subtotal };
+}
+
+async function buildEducationalLineItems(
+  inputs: OrderItemInput[],
+  orderTenantId: string,
+  landingProductId: string,
+): Promise<BuildLineItemsResult> {
+  const mainInputs: OrderItemInput[] = [];
+  const upsellInputs: OrderItemInput[] = [];
+
+  for (const raw of inputs) {
+    const isUpsellLine =
+      raw.itemType === "upsell" || Boolean(raw.upsellRuleId);
+
+    if (isUpsellLine) {
+      if (raw.itemType === "main") {
+        return {
+          ok: false,
+          error: "Invalid line item: upsellRuleId cannot be set on a main item",
+        };
+      }
+      if (!raw.upsellRuleId) {
+        return { ok: false, error: "upsellRuleId is required for upsell line items" };
+      }
+      upsellInputs.push({ ...raw, itemType: "upsell" });
+      continue;
+    }
+
+    const inferredMain =
+      raw.itemType === "main" ||
+      (raw.itemType !== "upsell" && raw.productId === landingProductId);
+
+    if (inferredMain) {
+      mainInputs.push({ ...raw, itemType: "main" });
+    } else {
+      return {
+        ok: false,
+        error: "Invalid line item: product does not match campaign or missing upsellRuleId",
+      };
+    }
+  }
+
+  if (mainInputs.length !== 1) {
+    return { ok: false, error: "Exactly one main product line is required" };
+  }
+
+  const mainInput = mainInputs[0]!;
+  if (mainInput.productId !== landingProductId) {
+    return { ok: false, error: "Main product must match the landing page product" };
+  }
+
+  const ruleIds = upsellInputs.map((u) => u.upsellRuleId!);
+  if (new Set(ruleIds).size !== ruleIds.length) {
+    return { ok: false, error: "Duplicate upsell selection" };
+  }
+
+  const lineItems: OrderLineItem[] = [];
+  let subtotal = 0;
+
+  const mainProduct = await prisma.product.findUnique({
+    where: { id: landingProductId },
+  });
+  if (!mainProduct || !mainProduct.isActive) {
+    return { ok: false, error: "Main product not available" };
+  }
+  if (productTenantMismatch(mainProduct.tenantId, orderTenantId)) {
+    return { ok: false, error: "Product not available for this storefront" };
+  }
+  if (mainProduct.stock < mainInput.quantity) {
+    return { ok: false, error: `Insufficient stock for ${mainProduct.name}` };
+  }
+
+  const mainVariants = parseVariants(mainProduct.variants);
+  const mainVariantLabel =
+    mainInput.variantLabel != null && String(mainInput.variantLabel).trim() !== ""
+      ? String(mainInput.variantLabel)
+      : null;
+  const mainUnit = effectiveUnitPrice(
+    decimalToNumber(mainProduct.price),
+    mainProduct.discountPrice != null ? decimalToNumber(mainProduct.discountPrice) : null,
+    mainVariants,
+    mainVariantLabel,
+  );
+  subtotal += mainUnit * mainInput.quantity;
+  lineItems.push({
+    productId: mainProduct.id,
+    productName: mainProduct.name,
+    productNameEn: mainProduct.nameEn,
+    variantLabel: mainVariantLabel,
+    quantity: mainInput.quantity,
+    unitPrice: mainUnit,
+    itemType: "main",
+  });
+
+  if (upsellInputs.length > 0) {
+    const rules = await prisma.productUpsell.findMany({
+      where: {
+        id: { in: ruleIds },
+        mainProductId: landingProductId,
+        tenantId: orderTenantId,
+      },
+      include: { upsellProduct: true },
+    });
+    const ruleById = new Map(rules.map((rule) => [rule.id, rule]));
+
+    for (const upsellInput of upsellInputs) {
+      const rule = ruleById.get(upsellInput.upsellRuleId!);
+      if (!rule) {
+        return { ok: false, error: `Invalid upsell: ${upsellInput.upsellRuleId}` };
+      }
+      if (upsellInput.productId !== rule.upsellProductId) {
+        return { ok: false, error: "Upsell product does not match offer" };
+      }
+
+      const upsellProduct = rule.upsellProduct;
+      const offer = resolveUpsellOffer(rule, upsellProduct);
+      if (!offer) {
+        return { ok: false, error: `Upsell not available: ${upsellProduct.name}` };
+      }
+      if (upsellProduct.stock < upsellInput.quantity) {
+        return { ok: false, error: `Insufficient stock for ${upsellProduct.name}` };
+      }
+
+      subtotal += offer.offerPrice * upsellInput.quantity;
+      lineItems.push({
+        productId: upsellProduct.id,
+        productName: upsellProduct.name,
+        productNameEn: upsellProduct.nameEn,
+        variantLabel: null,
+        quantity: upsellInput.quantity,
+        unitPrice: offer.offerPrice,
+        itemType: "upsell",
+        upsellRuleId: rule.id,
+      });
+    }
+  }
+
+  return { ok: true, lineItems, subtotal };
 }
 
 export async function GET(request: Request) {
@@ -71,6 +317,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "items array required" }, { status: 400 });
     }
 
+    const inputs: OrderItemInput[] = [];
+    for (const raw of rawItems) {
+      const parsed = parseOrderItemInput(raw);
+      if (!parsed) {
+        return NextResponse.json({ error: "Invalid line item" }, { status: 400 });
+      }
+      inputs.push(parsed);
+    }
+
     const paymentMethod =
       typeof rawPayment === "string" && ALLOWED_PAYMENT.has(rawPayment)
         ? rawPayment
@@ -82,65 +337,20 @@ export async function POST(request: Request) {
 
     let resolvedLandingPageId: string | null = null;
     let landingProductId: string | null = null;
+    let isEducationalCommerce = false;
     let orderTenantId: string | null = publicTenantId;
+
     if (rawLandingPageId != null && String(rawLandingPageId).trim() !== "") {
       const lpId = String(rawLandingPageId).trim();
       const lp = await prisma.landingPage.findUnique({ where: { id: lpId } });
       if (lp && lp.isPublished) {
         resolvedLandingPageId = lp.id;
         landingProductId = lp.productId;
+        isEducationalCommerce = lp.templateId === EDUCATIONAL_TEMPLATE_ID;
         // Orders inherit the landing page's tenant when one is attached, which keeps
         // orders scoped to the right tenant even if host-based resolution failed.
         orderTenantId = lp.tenantId ?? publicTenantId;
       }
-    }
-
-    const lineItems: OrderLineItem[] = [];
-    let subtotal = 0;
-
-    for (const raw of rawItems as OrderItemInput[]) {
-      if (!raw?.productId || typeof raw.quantity !== "number" || raw.quantity < 1) {
-        return NextResponse.json({ error: "Invalid line item" }, { status: 400 });
-      }
-      const product = await prisma.product.findUnique({
-        where: { id: raw.productId },
-      });
-      if (!product || !product.isActive) {
-        return NextResponse.json(
-          { error: `Product not available: ${raw.productId}` },
-          { status: 400 },
-        );
-      }
-      if (orderTenantId && product.tenantId && product.tenantId !== orderTenantId) {
-        return NextResponse.json({ error: "Product not available for this storefront" }, { status: 400 });
-      }
-      if (landingProductId != null && product.id !== landingProductId) {
-        return NextResponse.json(
-          { error: "Order items must match the campaign product for this landing page" },
-          { status: 400 },
-        );
-      }
-      const variants = parseVariants(product.variants);
-      const variantLabel =
-        raw.variantLabel != null && String(raw.variantLabel).trim() !== ""
-          ? String(raw.variantLabel)
-          : null;
-      const unit = effectiveUnitPrice(
-        decimalToNumber(product.price),
-        product.discountPrice != null ? decimalToNumber(product.discountPrice) : null,
-        variants,
-        variantLabel,
-      );
-      const qty = Math.min(999, Math.floor(raw.quantity));
-      subtotal += unit * qty;
-      lineItems.push({
-        productId: product.id,
-        productName: product.name,
-        productNameEn: product.nameEn,
-        variantLabel,
-        quantity: qty,
-        unitPrice: unit,
-      });
     }
 
     if (!orderTenantId) {
@@ -150,6 +360,16 @@ export async function POST(request: Request) {
       );
     }
 
+    const buildResult =
+      isEducationalCommerce && landingProductId
+        ? await buildEducationalLineItems(inputs, orderTenantId, landingProductId)
+        : await buildLegacyLineItems(inputs, orderTenantId, landingProductId);
+
+    if (!buildResult.ok) {
+      return NextResponse.json({ error: buildResult.error }, { status: 400 });
+    }
+
+    const { lineItems, subtotal } = buildResult;
     const totalAmount = subtotal + deliveryCharge;
     const orderNumber = `MSL-${Date.now().toString(36).toUpperCase()}`;
 

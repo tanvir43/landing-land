@@ -1,6 +1,6 @@
 "use client";
 
-import { emitMetaPixel } from "@/lib/meta-pixel/emit-meta-pixel";
+import { trackLead } from "@/lib/tracking";
 import { postMetaConversionFromBrowser } from "@/lib/meta-capi/post-conversion-from-browser";
 import { META_PIXEL_CURRENCY } from "@/lib/meta-pixel/product-payload";
 
@@ -19,7 +19,7 @@ export function trackLandingLeadWithCapi(opts: {
 }): void {
   const eventId = opts.eventId ?? crypto.randomUUID();
   const currency = opts.currency ?? META_PIXEL_CURRENCY;
-  emitMetaPixel("Lead", {
+  trackLead({
     eventID: eventId,
     ...(opts.value != null && Number.isFinite(opts.value)
       ? { value: opts.value, currency }

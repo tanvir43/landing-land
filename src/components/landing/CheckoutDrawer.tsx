@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import toast from "react-hot-toast";
 import { checkoutPrimaryCtaCoreClassName } from "@/lib/cta-button-style";
-import { emitMetaPixel } from "@/lib/meta-pixel/emit-meta-pixel";
+import { trackCheckoutFromCart, trackPurchaseFromCart } from "@/lib/tracking";
 import { postMetaConversionFromBrowser } from "@/lib/meta-capi/post-conversion-from-browser";
 import { purchasePayloadFromCart } from "@/lib/meta-pixel/product-payload";
 import { submitAbandonedCheckoutLead } from "@/lib/submit-abandoned-checkout-lead";
@@ -105,7 +105,7 @@ export function CheckoutDrawer({
       orderSucceededRef.current = false;
       if (!initiateCheckoutEmittedRef.current && cart.length > 0) {
         initiateCheckoutEmittedRef.current = true;
-        emitMetaPixel("InitiateCheckout", purchasePayloadFromCart(cart, 0, undefined));
+        trackCheckoutFromCart(cart, 0);
       }
       return;
     }
@@ -183,7 +183,12 @@ export function CheckoutDrawer({
         typeof data.orderNumber === "string" ? data.orderNumber : undefined,
       );
       const metaEventId = crypto.randomUUID();
-      emitMetaPixel("Purchase", { ...purchaseBase, eventID: metaEventId });
+      trackPurchaseFromCart(
+        cartSnapshot,
+        delivery,
+        typeof data.orderNumber === "string" ? data.orderNumber : undefined,
+        metaEventId,
+      );
       const lpId = landingPageId?.trim();
       if (lpId) {
         void postMetaConversionFromBrowser({

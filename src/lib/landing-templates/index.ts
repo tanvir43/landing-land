@@ -33,6 +33,7 @@ import luxuryBrandCommerce from "./catalog/luxury-brand-commerce";
 import minimalMono from "./catalog/minimal-mono";
 import servicesAzure from "./catalog/services-azure";
 import saasAuroraProductLed from "./catalog/saas-aurora-product-led";
+import educationalBookCommerce from "./catalog/educational-book-commerce";
 import { defaultCheckoutBlockForLocale } from "./default-checkout";
 import type {
   LandingLocale,
@@ -54,6 +55,7 @@ export { defaultCheckoutBlockForLocale };
  * from the database via `LandingPage.templateId`).
  */
 export const ALL_TEMPLATES: readonly LandingTemplate[] = [
+  educationalBookCommerce,
   bdVideoSalesFunnelElite,
   bdTrustedBrandStoryCommerce,
   bdFlashSaleConversionPro,

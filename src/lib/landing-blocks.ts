@@ -1,4 +1,4 @@
-import { trimMetaCapiTokenInput } from "@/lib/tenant-tracking-settings";
+import { trimGa4MeasurementIdInput, trimMetaCapiTokenInput } from "@/lib/tenant-tracking-settings";
 import {
   parseLandingImageObjectFit,
   parseLandingImageObjectPosition,
@@ -273,6 +273,11 @@ export type LandingTheme = {
    * precedence over `themeVariant` at render time.
    */
   commerceCategorySkin?: string;
+  /**
+   * Curated educational book skin (`educational-book-commerce` only).
+   * See `educational-theme/`. Unknown ids are ignored at render time.
+   */
+  educationalSkin?: string;
 };
 
 export type LandingSeo = {
@@ -361,6 +366,11 @@ export function parseTheme(raw: unknown): LandingTheme {
     const cs = raw.commerceCategorySkin.trim();
     if (/^[a-z0-9-]{2,48}$/.test(cs)) commerceCategorySkin = cs;
   }
+  let educationalSkin: string | undefined;
+  if (typeof raw.educationalSkin === "string") {
+    const es = raw.educationalSkin.trim();
+    if (/^[a-z0-9-]{2,48}$/.test(es)) educationalSkin = es;
+  }
   return {
     primary: normalizeThemeHex(raw.primary),
     accent: normalizeThemeHex(raw.accent),
@@ -369,6 +379,7 @@ export function parseTheme(raw: unknown): LandingTheme {
     fontDisplay,
     themeVariant,
     commerceCategorySkin,
+    educationalSkin,
   };
 }
 
@@ -383,7 +394,7 @@ export function parseSeo(raw: unknown): LandingSeo {
 
 export function parseTracking(raw: unknown): LandingTracking {
   if (!isRecord(raw)) return {};
-  const gaId = typeof raw.gaId === "string" ? raw.gaId : undefined;
+  const gaId = trimGa4MeasurementIdInput(raw.gaId);
   const fbPixelId = typeof raw.fbPixelId === "string" ? raw.fbPixelId : undefined;
   const customMetaPixelId =
     typeof raw.customMetaPixelId === "string" ? raw.customMetaPixelId : undefined;

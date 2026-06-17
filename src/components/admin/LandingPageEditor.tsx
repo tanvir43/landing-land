@@ -28,6 +28,11 @@ import {
 } from "@/lib/landing-blocks";
 import { LandingPageView } from "@/components/landing-builder/LandingPageView";
 import type { LandingSettings } from "@/components/landing/types";
+import {
+  parseTenantBranding,
+  resolveTenantLandingLogoSlots,
+  type TenantBranding,
+} from "@/lib/tenant-branding";
 import { ChangeThemeModal } from "@/components/admin/ChangeThemeModal";
 import {
   ThemeColorPickerRow,
@@ -58,6 +63,7 @@ import { TaalPataliFunnelSettingsForm } from "@/components/admin/TaalPataliFunne
 import { MaslamasLoittaShopFunnelSettingsForm } from "@/components/admin/MaslamasLoittaShopFunnelSettingsForm";
 import type { TenantTrackingSettings } from "@/lib/tenant-tracking-settings";
 import { resolveLandingMetaPixel } from "@/lib/meta-pixel/resolve-meta-pixel";
+import { resolveLandingGA4 } from "@/lib/ga4/resolve-landing-ga4";
 import { FULL_BLEED_BESPOKE_TEMPLATE_IDS } from "@/components/landing-builder/templates/registry";
 import { ImageUploadZone } from "@/components/admin/ImageUploadZone";
 import { deleteTenantImageClient } from "@/lib/images/client-delete";
@@ -116,6 +122,7 @@ export function LandingPageEditor({
   allowSwap = false,
   canPurgeTenantImages = true,
   tenantTracking = {} as TenantTrackingSettings,
+  tenantBranding,
 }: {
   initial: LandingPageEditorInitial;
   products: LandingProduct[];
@@ -141,6 +148,8 @@ export function LandingPageEditor({
   allowSwap?: boolean;
   /** When false, hero image removals and upload replacements skip Cloudinary DELETE. */
   canPurgeTenantImages?: boolean;
+  /** Workspace branding — drives store logo in preview (Settings → Tenant branding). */
+  tenantBranding?: TenantBranding;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<"settings" | "blocks">("settings");
@@ -248,6 +257,19 @@ export function LandingPageEditor({
     () => resolveLandingMetaPixel(tenantTracking, tracking),
     [tenantTracking, tracking],
   );
+  const previewGa4 = useMemo(
+    () => resolveLandingGA4(tenantTracking, tracking),
+    [tenantTracking, tracking],
+  );
+
+  const previewTenantLandingLogo = useMemo(() => {
+    const branding = parseTenantBranding(tenantBranding ?? {});
+    return resolveTenantLandingLogoSlots(
+      branding,
+      initial.templateId,
+      previewSettings.footerCompanyName,
+    );
+  }, [tenantBranding, initial.templateId, previewSettings.footerCompanyName]);
 
   // Two-way linking between the Blocks list (left) and the live preview
   // (right). `hovered` is transient; `selection` persists until another
@@ -889,23 +911,29 @@ export function LandingPageEditor({
                 Tracking
               </h3>
               <p className="mb-3 text-xs text-neutral-600">
-                Meta Pixel defaults live in{" "}
+                Meta Pixel and Google Analytics defaults live in{" "}
                 <Link href="/admin/settings" className="font-medium text-emerald-700 hover:underline">
                   Settings → Marketing
                 </Link>
-                . Enable “Use custom pixel” only when this page should send events to a different pixel than your
-                tenant default.
+                . Enable “Use custom pixel” only when this page should send events to a different
+                pixel than your tenant default. You can optionally override GA4 with a page-specific
+                Measurement ID below.
               </p>
               <div>
-                <label className="mb-1 block text-sm font-medium">Google Analytics ID</label>
+                <label className="mb-1 block text-sm font-medium">
+                  Google Analytics Measurement ID (page override)
+                </label>
                 <input
                   value={tracking.gaId ?? ""}
                   onChange={(e) =>
                     setTracking((tr) => ({ ...tr, gaId: e.target.value || undefined }))
                   }
                   className="w-full rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm"
-                  placeholder="G-XXXX"
+                  placeholder="G-ABC123XYZ"
                 />
+                <p className="mt-1 text-xs text-neutral-500">
+                  Optional. Leave blank to use your tenant default from Marketing settings.
+                </p>
               </div>
               <label className="mt-4 flex cursor-pointer items-start gap-2 text-sm">
                 <input
@@ -1393,6 +1421,8 @@ export function LandingPageEditor({
               locale={locale}
               highlight={highlight}
               metaPixel={previewMetaPixel}
+              ga4={previewGa4}
+              tenantLandingLogo={previewTenantLandingLogo}
               funnelConfig={
                 initial.templateId === "bd-taal-patali-funnel"
                   ? taalFunnelCfg

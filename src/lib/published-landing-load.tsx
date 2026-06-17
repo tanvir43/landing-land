@@ -11,6 +11,11 @@ import {
 } from "@/lib/landing-blocks";
 import { parseTenantTrackingSettings } from "@/lib/tenant-tracking-settings";
 import { resolveLandingMetaPixel } from "@/lib/meta-pixel/resolve-meta-pixel";
+import { resolveLandingGA4 } from "@/lib/ga4/resolve-landing-ga4";
+import {
+  parseTenantBranding,
+  resolveTenantLandingLogoSlots,
+} from "@/lib/tenant-branding";
 import { LandingPageView } from "@/components/landing-builder/LandingPageView";
 import { LandingTrackingScripts } from "@/components/landing-builder/LandingTrackingScripts";
 import { BackToSniporderBanner } from "@/components/showcase/BackToSniporderBanner";
@@ -31,7 +36,7 @@ export async function loadPublishedLandingViewModel(slug: string, tenantId: stri
     tenantKey
       ? prisma.tenant.findUnique({
           where: { id: tenantKey },
-          select: { trackingSettings: true },
+          select: { trackingSettings: true, branding: true, name: true },
         })
       : Promise.resolve(null),
   ]);
@@ -44,6 +49,13 @@ export async function loadPublishedLandingViewModel(slug: string, tenantId: stri
   const announcementBar = parseAnnouncementBar(page.announcementBar);
   const tenantTracking = parseTenantTrackingSettings(tenantRow?.trackingSettings ?? {});
   const metaPixel = resolveLandingMetaPixel(tenantTracking, tracking);
+  const ga4 = resolveLandingGA4(tenantTracking, tracking);
+  const tenantBranding = parseTenantBranding(tenantRow?.branding);
+  const tenantLandingLogo = resolveTenantLandingLogoSlots(
+    tenantBranding,
+    page.templateId,
+    settings.footerCompanyName || tenantRow?.name || "Store",
+  );
 
   return {
     page,
@@ -54,6 +66,8 @@ export async function loadPublishedLandingViewModel(slug: string, tenantId: stri
     tracking,
     announcementBar,
     metaPixel,
+    ga4,
+    tenantLandingLogo,
   };
 }
 
@@ -90,7 +104,7 @@ export function PublishedLandingPageView(props: {
   const { model, landingPageId, fromShowcase } = props;
   return (
     <>
-      <LandingTrackingScripts tracking={model.tracking} />
+      <LandingTrackingScripts ga4={model.ga4} />
       {fromShowcase ? <BackToSniporderBanner /> : null}
       <LandingPageView
         blocks={model.blocks}
@@ -103,6 +117,8 @@ export function PublishedLandingPageView(props: {
         locale={model.page.locale === "bn" ? "bn" : "en"}
         funnelConfig={model.page.funnelConfig}
         metaPixel={model.metaPixel}
+        ga4={model.ga4}
+        tenantLandingLogo={model.tenantLandingLogo}
       />
     </>
   );

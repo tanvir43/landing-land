@@ -28,6 +28,7 @@ import { BdOrganicCommerceEliteRenderer } from "./bd-organic-commerce-elite/BdOr
 import { BdFlashSaleConversionProRenderer } from "./bd-flash-sale-conversion-pro/BdFlashSaleConversionProRenderer";
 import { BdTrustedBrandStoryCommerceRenderer } from "./bd-trusted-brand-story-commerce/BdTrustedBrandStoryCommerceRenderer";
 import { BdVideoSalesFunnelEliteRenderer } from "./bd-video-sales-funnel-elite/BdVideoSalesFunnelEliteRenderer";
+import { EducationalBookCommerceRenderer } from "./educational-book-commerce/EducationalBookCommerceRenderer";
 
 /**
  * Props passed to a bespoke template renderer. These mirror what
@@ -109,6 +110,7 @@ export const bespokeRenderers: Record<string, BespokeRenderer> = {
   "food-maslama-standard": MaslamaStandardRenderer,
   "bd-taal-patali-funnel": TaalPataliStepBespokeRenderer,
   "bd-maslamas-loitta-shop-funnel": MaslamasLoittaShopStepBespokeRenderer,
+  "educational-book-commerce": EducationalBookCommerceRenderer,
 };
 
 /**

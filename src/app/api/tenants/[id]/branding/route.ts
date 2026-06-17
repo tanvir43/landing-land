@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, resolveTenantScope } from "@/lib/api-helpers";
+import { mergeTenantBrandingPatch } from "@/lib/tenant-branding";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,6 @@ export async function PATCH(request: Request, context: Ctx) {
 
   const { id } = await context.params;
 
-  // Tenant admins may only edit their own tenant; super admins may edit any.
   const role = session.user.role;
   if (role === "tenant_admin" || role === "tenant_super_admin") {
     const scope = resolveTenantScope(session);
@@ -36,18 +36,22 @@ export async function PATCH(request: Request, context: Ctx) {
     return NextResponse.json({ error: "branding must be an object" }, { status: 400 });
   }
 
-  const allowed: Record<string, string> = {};
-  for (const key of ["displayName", "accentColor", "logoUrl"] as const) {
-    const v = (branding as Record<string, unknown>)[key];
-    if (typeof v === "string" && v.trim()) {
-      allowed[key] = v.trim();
-    }
-  }
+  const patch = branding as Record<string, unknown>;
 
   try {
+    const existing = await prisma.tenant.findUnique({
+      where: { id },
+      select: { branding: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+
+    const merged = mergeTenantBrandingPatch(existing.branding, patch);
+
     const tenant = await prisma.tenant.update({
       where: { id },
-      data: { branding: allowed as Prisma.InputJsonValue },
+      data: { branding: merged as Prisma.InputJsonValue },
     });
     return NextResponse.json({ id: tenant.id, branding: tenant.branding });
   } catch (e) {

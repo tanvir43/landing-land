@@ -8,8 +8,7 @@ import { mergeCheckoutProductThumbnail } from "@/lib/checkout-product-display";
 import { CheckoutDrawer } from "@/components/landing/CheckoutDrawer";
 import { useCallback, useMemo, type Dispatch, type SetStateAction } from "react";
 import type { CartLine } from "@/components/landing/types";
-import { emitMetaPixel } from "@/lib/meta-pixel/emit-meta-pixel";
-import { addToCartPayloadForLine } from "@/lib/meta-pixel/product-payload";
+import { trackAddToCart } from "@/lib/tracking";
 
 export function CheckoutBlock({
   block,
@@ -51,15 +50,12 @@ export function CheckoutBlock({
       },
     ]);
     setCartOpen(true);
-    emitMetaPixel(
-      "AddToCart",
-      addToCartPayloadForLine({
-        productId: displayProduct.id,
-        variantLabel: defaultVariant,
-        quantity: 1,
-        product: displayProduct,
-      }),
-    );
+    trackAddToCart({
+      productId: displayProduct.id,
+      variantLabel: defaultVariant,
+      quantity: 1,
+      product: displayProduct,
+    });
   }, [displayProduct, setCart, setCartOpen]);
 
   if (block.layout === "drawer") {

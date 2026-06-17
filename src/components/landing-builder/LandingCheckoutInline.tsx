@@ -4,15 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import type { LandingProduct, LandingSettings } from "@/components/landing/types";
 import { checkoutPrimaryCtaCoreClassName } from "@/lib/cta-button-style";
-import { emitMetaPixel } from "@/lib/meta-pixel/emit-meta-pixel";
+import { trackCheckoutFromProduct, trackPurchaseSingleProduct } from "@/lib/tracking";
 import { postMetaConversionFromBrowser } from "@/lib/meta-capi/post-conversion-from-browser";
-import { purchasePayloadSingleProduct, viewContentPayloadForProduct } from "@/lib/meta-pixel/product-payload";
+import { purchasePayloadSingleProduct } from "@/lib/meta-pixel/product-payload";
 import { submitAbandonedCheckoutLead } from "@/lib/submit-abandoned-checkout-lead";
 import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
-
-function digitCount(s: string): number {
-  return (s.match(/\d/g) ?? []).length;
-}
+import { checkoutPhoneDigitCount } from "@/lib/checkout-form";
 
 function unitPrice(p: LandingProduct, variantLabel: string | null): number {
   if (variantLabel) {
@@ -75,7 +72,7 @@ export function LandingCheckoutInline({
     if (abandonSentRef.current) return;
     const f = formRef.current;
     const phone = f.customerPhone.trim();
-    if (digitCount(phone) < 6) return;
+    if (checkoutPhoneDigitCount(phone) < 6) return;
     abandonSentRef.current = true;
     submitAbandonedCheckoutLead({
       landingPageId,
@@ -151,7 +148,14 @@ export function LandingCheckoutInline({
         typeof data.orderNumber === "string" ? data.orderNumber : undefined,
       );
       const metaEventId = crypto.randomUUID();
-      emitMetaPixel("Purchase", { ...purchaseBase, eventID: metaEventId });
+      trackPurchaseSingleProduct(
+        product,
+        variantLabel,
+        quantity,
+        delivery,
+        typeof data.orderNumber === "string" ? data.orderNumber : undefined,
+        metaEventId,
+      );
       void postMetaConversionFromBrowser({
         landingPageId,
         eventName: "Purchase",
@@ -260,13 +264,7 @@ export function LandingCheckoutInline({
           if (previewRef.current) return;
           if (initiateCheckoutTrackedRef.current) return;
           initiateCheckoutTrackedRef.current = true;
-          const vc = viewContentPayloadForProduct(product);
-          emitMetaPixel("InitiateCheckout", {
-            content_ids: [product.id],
-            value: subtotal,
-            currency: vc.currency,
-            num_items: quantity,
-          });
+          trackCheckoutFromProduct(product, subtotal, quantity);
         }}
       >
         <div className="grid gap-4 sm:grid-cols-2">

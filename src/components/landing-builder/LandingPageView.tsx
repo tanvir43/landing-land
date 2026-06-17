@@ -14,7 +14,15 @@ import { parseMaslamasLoittaShopFunnelConfig } from "@/lib/maslamas-loitta-shop-
 import type { BlockHighlight } from "./BlockHighlightWrap";
 import { MetaPixelProvider } from "@/lib/meta-pixel/MetaPixelProvider";
 import type { ResolvedLandingMetaPixel } from "@/lib/meta-pixel/types";
+import type { ResolvedLandingGA4 } from "@/lib/ga4/types";
+import { GoogleAnalyticsProvider } from "@/components/tracking/GoogleAnalyticsProvider";
+import { LandingFunnelTracking } from "@/components/tracking/LandingFunnelTracking";
 import { Phone } from "lucide-react";
+import type { ResolvedLandingLogoSlots } from "@/lib/tenant-branding";
+import {
+  TenantLandingLogo,
+  TenantLandingLogoHeaderBar,
+} from "@/components/landing-builder/TenantLandingLogo";
 
 const LP_VIEW_SENT = "__maslama_lp_view_sent" as const;
 
@@ -50,6 +58,8 @@ export function LandingPageView({
   funnelConfig,
   funnelEditorSection,
   metaPixel,
+  ga4,
+  tenantLandingLogo,
 }: {
   blocks: LandingBlock[];
   product: LandingProduct;
@@ -87,6 +97,10 @@ export function LandingPageView({
   funnelEditorSection?: string | null;
   /** Resolved Meta Pixel for this page (tenant default + optional page override). */
   metaPixel?: ResolvedLandingMetaPixel;
+  /** Resolved GA4 measurement id (tenant default + optional page override). */
+  ga4?: ResolvedLandingGA4;
+  /** Tenant store logo placement (header/footer) from workspace branding. */
+  tenantLandingLogo?: ResolvedLandingLogoSlots | null;
 }) {
   const [cartOpen, setCartOpen] = useState(false);
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -144,6 +158,8 @@ export function LandingPageView({
     ? settings.footerCopyrightLine.trim()
     : `© ${year} ${settings.footerCompanyName}. All rights reserved.`;
   const showMainStore = Boolean(settings.footerStoreUrl?.trim());
+  const showTenantHeaderLogo = Boolean(tenantLandingLogo?.header);
+  const showTenantFooterLogo = Boolean(tenantLandingLogo?.footer);
 
   const BespokeRenderer = getBespokeRenderer(templateId);
   const fullBleedBespoke =
@@ -194,6 +210,13 @@ export function LandingPageView({
       }
       style={style}
     >
+      {showTenantHeaderLogo && tenantLandingLogo ? (
+        <TenantLandingLogoHeaderBar
+          logoUrl={tenantLandingLogo.logoUrl}
+          displayName={tenantLandingLogo.displayName}
+        />
+      ) : null}
+
       {fullBleedBespoke ? null : announcementBar?.hidden === true ? null : announcementBar?.enabled !== false && announcementBar?.text ? (
         <div className="sticky top-0 z-40 border-b border-[var(--lp-border)] bg-[var(--lp-topbar,var(--lp-primary))] px-3 py-2 text-center text-xs text-[var(--lp-topbar-ink,var(--lp-primary-ink))] backdrop-blur break-words sm:px-4 sm:text-sm">
           {announcementBar.text}
@@ -254,6 +277,22 @@ export function LandingPageView({
         )}
       </div>
 
+      {fullBleedBespoke && showTenantFooterLogo && tenantLandingLogo ? (
+        <footer
+          className="border-t border-[var(--lp-border)] bg-[var(--lp-surface)] py-8 text-[var(--lp-text)]"
+          data-tenant-landing-logo="footer"
+        >
+          <div className="mx-auto flex min-w-0 max-w-5xl flex-col items-center gap-3 px-4 text-center">
+            <TenantLandingLogo
+              logoUrl={tenantLandingLogo.logoUrl}
+              displayName={tenantLandingLogo.displayName}
+              variant="footer"
+            />
+            <p className="text-xs text-[var(--lp-muted)]">{footerCopyLine}</p>
+          </div>
+        </footer>
+      ) : null}
+
       {fullBleedBespoke ? null : (
         <footer
           className={
@@ -261,9 +300,18 @@ export function LandingPageView({
               ? "border-t border-[var(--lp-border)] bg-[var(--lp-surface)] pt-10 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] text-[var(--lp-text)] md:py-10"
               : "border-t border-[var(--lp-border)] bg-[var(--lp-surface)] py-10 text-[var(--lp-text)]"
           }
+          data-tenant-landing-logo={showTenantFooterLogo ? "footer" : undefined}
         >
           <div className="mx-auto flex min-w-0 max-w-5xl flex-col gap-6 px-4 sm:flex-row sm:justify-between">
             <div className="min-w-0">
+              {showTenantFooterLogo && tenantLandingLogo ? (
+                <TenantLandingLogo
+                  logoUrl={tenantLandingLogo.logoUrl}
+                  displayName={tenantLandingLogo.displayName}
+                  variant="footer"
+                  className="mb-3"
+                />
+              ) : null}
               <p className="text-lg font-bold text-[var(--lp-text)]">{settings.footerCompanyName}</p>
               <p className="mt-1 whitespace-pre-line text-sm text-[var(--lp-muted)]">{settings.footerAddress}</p>
               {settings.footerNote ? (
@@ -307,6 +355,8 @@ export function LandingPageView({
     </div>
   );
 
+  const trackingActive = metaPixel?.active === true || ga4?.active === true;
+
   return (
     <MetaPixelProvider
       active={metaPixel?.active === true}
@@ -315,7 +365,14 @@ export function LandingPageView({
       product={product}
       deliveryCharge={settings.deliveryChargeDefault}
     >
-      {inner}
+      <GoogleAnalyticsProvider
+        active={ga4?.active === true}
+        measurementId={ga4?.measurementId ?? null}
+        preview={preview}
+      >
+        <LandingFunnelTracking active={trackingActive} preview={preview} product={product} />
+        {inner}
+      </GoogleAnalyticsProvider>
     </MetaPixelProvider>
   );
 }

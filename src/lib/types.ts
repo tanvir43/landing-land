@@ -3,6 +3,8 @@ export type ProductVariant = {
   price: number;
 };
 
+export type OrderLineItemItemType = "main" | "upsell";
+
 export type OrderLineItem = {
   productId: string;
   productName: string;
@@ -10,6 +12,10 @@ export type OrderLineItem = {
   variantLabel: string | null;
   quantity: number;
   unitPrice: number;
+  /** Present on new orders; omitted on legacy rows (treated as main). */
+  itemType?: OrderLineItemItemType;
+  /** Set when itemType is "upsell"; references ProductUpsell.id. */
+  upsellRuleId?: string;
 };
 
 export type OrderStatus =
@@ -28,6 +34,38 @@ export function decimalToNumber(d: unknown): number {
     return Number(String(d));
   }
   return Number(d);
+}
+
+export function parseOrderLineItems(raw: unknown): OrderLineItem[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(
+      (item): item is Record<string, unknown> =>
+        item != null && typeof item === "object",
+    )
+    .map((item) => {
+      const line: OrderLineItem = {
+        productId: String(item.productId ?? ""),
+        productName: String(item.productName ?? ""),
+        variantLabel:
+          item.variantLabel != null && String(item.variantLabel).trim() !== ""
+            ? String(item.variantLabel)
+            : null,
+        quantity: Number(item.quantity) || 0,
+        unitPrice: decimalToNumber(item.unitPrice),
+      };
+      if (typeof item.productNameEn === "string" && item.productNameEn.trim() !== "") {
+        line.productNameEn = item.productNameEn;
+      }
+      if (item.itemType === "main" || item.itemType === "upsell") {
+        line.itemType = item.itemType;
+      }
+      if (typeof item.upsellRuleId === "string" && item.upsellRuleId.trim() !== "") {
+        line.upsellRuleId = item.upsellRuleId.trim();
+      }
+      return line;
+    })
+    .filter((item) => item.productId !== "" && item.quantity > 0);
 }
 
 export function parseVariants(raw: unknown): ProductVariant[] {

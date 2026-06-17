@@ -8,6 +8,7 @@ import { serializeProduct, serializeSettings } from "@/lib/serialize";
 import { getOrCreateSiteSettings } from "@/lib/settings";
 import { buildPublishedLandingLiveUrl } from "@/lib/published-landing-url";
 import { parseTenantTrackingSettings } from "@/lib/tenant-tracking-settings";
+import { parseTenantBranding } from "@/lib/tenant-branding";
 import { LandingPageEditor } from "@/components/admin/LandingPageEditor";
 
 type Props = { params: Promise<{ id: string }> };
@@ -34,13 +35,14 @@ export default async function EditLandingPagePage({ params }: Props) {
     getOrCreateSiteSettings(),
     prisma.tenant.findUnique({
       where: { id: tenantId },
-      select: { trackingSettings: true },
+      select: { trackingSettings: true, branding: true },
     }),
   ]);
 
   const productsJson = products.map(serializeProduct);
   const settings = serializeSettings(settingsRow);
   const tenantTracking = parseTenantTrackingSettings(tenantRow?.trackingSettings ?? {});
+  const tenantBranding = parseTenantBranding(tenantRow?.branding);
   const liveUrl = page.isPublished
     ? await buildPublishedLandingLiveUrl(tenantId, page.slug)
     : null;
@@ -100,6 +102,7 @@ export default async function EditLandingPagePage({ params }: Props) {
         uploadScopedTenantId={tenantId}
         canPurgeTenantImages={canPurgeTenantImages}
         tenantTracking={tenantTracking}
+        tenantBranding={tenantBranding}
       />
     </div>
   );
