@@ -1,4 +1,4 @@
-import type { Product, ProductUpsell, ProductUpsellDiscountType } from "@prisma/client";
+import type { Product, ProductUpsell, ProductUpsellDiscountType } from "@/generated/prisma/client";
 import { decimalToNumber } from "@/lib/types";
 
 export type UpsellProductPriceInput = {
