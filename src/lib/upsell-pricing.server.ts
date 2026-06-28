@@ -68,8 +68,8 @@ export function computeUpsellOfferUnitPrice(
       return roundUpsellMoney(base * (1 - pct / 100));
     }
     default: {
-      const _exhaustive: never = rule.discountType;
-      return roundUpsellMoney(base);
+      const exhaustiveCheck: never = rule.discountType;
+      throw new Error(`Unhandled discount type: ${String(exhaustiveCheck)}`);
     }
   }
 }
