@@ -1,7 +1,7 @@
 import { getOrCreateSiteSettings } from "@/lib/settings";
 import { decimalToNumber } from "@/lib/types";
 import { prisma } from "@/lib/prisma";
-import { getTenantScopeOrRedirect } from "@/lib/admin-scope";
+import { getOptionalTenantScope } from "@/lib/admin-scope";
 import { parseShowcaseMarketing } from "@/lib/showcase-featured";
 import { SettingsForm } from "@/components/admin/SettingsForm";
 import { TenantBrandingForm } from "@/components/admin/TenantBrandingForm";
@@ -10,22 +10,29 @@ import { TenantDomainsPanel } from "@/components/admin/TenantDomainsPanel";
 import { parseTenantTrackingSettings } from "@/lib/tenant-tracking-settings";
 import { getStorefrontCnameTarget } from "@/server/tenant-domains";
 import { ShowcaseFeaturedStorefrontForm } from "@/components/admin/ShowcaseFeaturedStorefrontForm";
+import { ShowcaseGalleryForm } from "@/components/admin/ShowcaseGalleryForm";
+import { parseShowcaseGallery } from "@/lib/showcase-gallery";
 import { parseTenantBranding } from "@/lib/tenant-branding";
+import { TemplatePricingForm } from "@/components/admin/TemplatePricingForm";
+import { parseTemplatePricing } from "@/lib/template-pricing";
+import { ALL_TEMPLATES, getTemplateProductPlan } from "@/lib/landing-templates";
 
 export const metadata = {
   title: "Settings | Sniporder Admin",
 };
 
 export default async function AdminSettingsPage() {
-  const { tenantId, role } = await getTenantScopeOrRedirect();
+  const { tenantId, role } = await getOptionalTenantScope();
   const canEditGlobalLandingDefaults = role === "super_admin";
 
   const [s, tenant] = await Promise.all([
     canEditGlobalLandingDefaults ? getOrCreateSiteSettings() : Promise.resolve(null),
-    prisma.tenant.findUnique({
-      where: { id: tenantId },
-      select: { id: true, name: true, slug: true, branding: true, trackingSettings: true },
-    }),
+    tenantId
+      ? prisma.tenant.findUnique({
+          where: { id: tenantId },
+          select: { id: true, name: true, slug: true, branding: true, trackingSettings: true },
+        })
+      : Promise.resolve(null),
   ]);
 
   const initial = s
@@ -56,6 +63,16 @@ export default async function AdminSettingsPage() {
 
   return (
     <div className="space-y-10">
+      {canEditGlobalLandingDefaults && !tenant ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <p className="font-medium">Platform view — tenant settings hidden</p>
+          <p className="mt-1 text-amber-900/90">
+            Pick a tenant from the sidebar dropdown to edit branding, domains, and tracking. Platform
+            homepage settings below work without selecting a tenant.
+          </p>
+        </div>
+      ) : null}
+
       {tenant ? (
         <section>
           <h1 className="text-2xl font-bold text-neutral-900">Tenant branding</h1>
@@ -137,6 +154,44 @@ export default async function AdminSettingsPage() {
               initialTenantSlug={s.showcaseTenantSlug}
               initialLandingSlug={s.showcaseLandingSlug}
               initialMarketing={parseShowcaseMarketing(s.showcaseMarketing)}
+            />
+          </div>
+        </section>
+      ) : null}
+
+      {canEditGlobalLandingDefaults && s ? (
+        <section>
+          <h2 className="text-2xl font-bold text-neutral-900">Public homepage — live previews gallery</h2>
+          <p className="mt-1 max-w-2xl text-neutral-600">
+            Choose which published landing pages appear as live preview cards on the Sniporder
+            marketing homepage (<code className="rounded bg-neutral-100 px-1">/</code>). Each card
+            shows a scaled-down live preview; clicking it opens the full landing page in a new tab.
+          </p>
+          <div className="mt-8">
+            <ShowcaseGalleryForm initialGallery={parseShowcaseGallery(s.showcaseGallery)} />
+          </div>
+        </section>
+      ) : null}
+
+      {canEditGlobalLandingDefaults && s ? (
+        <section>
+          <h2 className="text-2xl font-bold text-neutral-900">Template pricing</h2>
+          <p className="mt-1 max-w-2xl text-neutral-600">
+            Set a price for each landing-page template. Prices appear on the public template catalog
+            (<code className="rounded bg-neutral-100 px-1">/templates</code>) where visitors browse
+            every theme as a live preview (super admin only).
+          </p>
+          <div className="mt-8">
+            <TemplatePricingForm
+              templates={ALL_TEMPLATES.map((t) => ({
+                id: t.id,
+                name: t.name,
+                productPlan: getTemplateProductPlan(t),
+                category: t.category,
+              }))}
+              initialPricing={parseTemplatePricing(
+                (s as { templatePricing?: unknown }).templatePricing,
+              )}
             />
           </div>
         </section>

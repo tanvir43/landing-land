@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ShowcaseLanding } from "@/components/showcase/ShowcaseLanding";
 import { getShowcaseFeaturedPublicConfig } from "@/lib/showcase-featured";
+import { getShowcaseGalleryCards } from "@/lib/showcase-gallery";
 
 export const metadata: Metadata = {
   title: "Sniporder — মিনিটের মধ্যে প্রফেশনাল ল্যান্ডিং পেজ",
@@ -9,6 +10,9 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const featured = await getShowcaseFeaturedPublicConfig();
-  return <ShowcaseLanding featured={featured} />;
+  const [featured, galleryCards] = await Promise.all([
+    getShowcaseFeaturedPublicConfig(),
+    getShowcaseGalleryCards(),
+  ]);
+  return <ShowcaseLanding featured={featured} galleryCards={galleryCards} />;
 }

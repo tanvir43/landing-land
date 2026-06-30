@@ -37,6 +37,7 @@ export const TEMPLATE_PRODUCT_PLAN_BY_ID: Readonly<Record<string, LandingTemplat
     "story-led-trust-commerce": "regular",
     "minimal-mono": "regular",
     "generic-aurora": "regular",
+    "kids-brain-development": "regular",
     /** Standard line: solid defaults + BD funnels + campaign skins */
     "bd-taal-patali-funnel": "standard",
     "bd-maslamas-loitta-shop-funnel": "standard",

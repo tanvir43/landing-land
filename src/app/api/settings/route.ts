@@ -5,6 +5,7 @@ import { requireSuperAdmin } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { serializeSettings } from "@/lib/serialize";
 import { getOrCreateSiteSettings } from "@/lib/settings";
+import { normalizeTemplatePricing } from "@/lib/template-pricing";
 import type { Prisma } from "@/generated/prisma/client";
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -30,6 +31,37 @@ async function validateShowcaseSelection(
     return `No published landing at /landing/${landingSlug} for that tenant. Publish a page or pick another slug.`;
   }
   return null;
+}
+
+type GalleryEntry = { tenantSlug: string; landingSlug: string };
+
+/**
+ * Validates and normalizes the curated homepage gallery. Each entry must reference an
+ * existing tenant and a published landing page. Duplicates are dropped, order preserved.
+ */
+async function normalizeShowcaseGallery(
+  raw: unknown,
+): Promise<{ value: GalleryEntry[] } | { error: string }> {
+  if (!Array.isArray(raw)) {
+    return { error: "showcaseGallery must be an array." };
+  }
+  const seen = new Set<string>();
+  const out: GalleryEntry[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      return { error: "Each gallery item must be an object." };
+    }
+    const src = entry as Record<string, unknown>;
+    const tenantSlug = String(src.tenantSlug ?? "").trim().toLowerCase();
+    const landingSlug = String(src.landingSlug ?? "").trim().toLowerCase();
+    const vErr = await validateShowcaseSelection(tenantSlug, landingSlug);
+    if (vErr) return { error: vErr };
+    const key = `${tenantSlug}/${landingSlug}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ tenantSlug, landingSlug });
+  }
+  return { value: out };
 }
 
 function normalizeShowcaseMarketing(body: unknown): Prisma.InputJsonValue {
@@ -92,6 +124,24 @@ export async function PUT(request: Request) {
       if (vErr) {
         return NextResponse.json({ error: vErr }, { status: 400 });
       }
+    }
+
+    let normalizedGallery: GalleryEntry[] | undefined;
+    if (body.showcaseGallery !== undefined) {
+      const result = await normalizeShowcaseGallery(body.showcaseGallery);
+      if ("error" in result) {
+        return NextResponse.json({ error: result.error }, { status: 400 });
+      }
+      normalizedGallery = result.value;
+    }
+
+    let normalizedPricing: Record<string, unknown> | undefined;
+    if (body.templatePricing !== undefined) {
+      const result = normalizeTemplatePricing(body.templatePricing);
+      if ("error" in result) {
+        return NextResponse.json({ error: result.error }, { status: 400 });
+      }
+      normalizedPricing = result.value;
     }
 
     const settings = await prisma.siteSettings.upsert({
@@ -169,6 +219,12 @@ export async function PUT(request: Request) {
         }),
         ...(body.showcaseMarketing !== undefined && {
           showcaseMarketing: normalizeShowcaseMarketing(body.showcaseMarketing),
+        }),
+        ...(normalizedGallery !== undefined && {
+          showcaseGallery: normalizedGallery as unknown as Prisma.InputJsonValue,
+        }),
+        ...(normalizedPricing !== undefined && {
+          templatePricing: normalizedPricing as unknown as Prisma.InputJsonValue,
         }),
       },
     });

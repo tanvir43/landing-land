@@ -23,6 +23,31 @@ export type AdminScope = {
   role: AdminRole;
 };
 
+/** Like `AdminScope` but `tenantId` may be null for super_admin in platform view. */
+export type OptionalAdminScope = {
+  session: Session;
+  tenantId: string | null;
+  role: AdminRole;
+};
+
+/**
+ * Server-component helper for pages that can render without an impersonated tenant
+ * (e.g. platform-wide settings). Super admins in platform view get `tenantId: null`
+ * instead of being redirected.
+ */
+export async function getOptionalTenantScope(): Promise<OptionalAdminScope> {
+  const session = await getAdminSessionOrRedirect();
+  const role = (session.user?.role ?? "tenant_admin") as AdminRole;
+
+  if (role === "super_admin") {
+    return { session, tenantId: readActiveTenantCookie(), role };
+  }
+
+  const tenantId = session.user?.tenantId ?? null;
+  if (!tenantId) redirect("/admin/login");
+  return { session, tenantId, role };
+}
+
 /**
  * Server-component helper: returns a concrete tenant scope, or redirects:
  * - unauthenticated -> /admin/login

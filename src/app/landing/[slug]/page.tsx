@@ -29,6 +29,7 @@ export default async function LandingSlugPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const sp = await searchParams;
   const fromShowcase = sp.from === "sniporder";
+  const isPreview = sp.preview === "1";
   const tenantId = await resolveTenantId(undefined, sp.tenant);
 
   const model = await loadPublishedLandingViewModel(slug, tenantId);
@@ -40,7 +41,8 @@ export default async function LandingSlugPage({ params, searchParams }: Props) {
     <PublishedLandingPageView
       model={model}
       landingPageId={model.page.id}
-      fromShowcase={fromShowcase}
+      fromShowcase={fromShowcase && !isPreview}
+      preview={isPreview}
     />
   );
 }

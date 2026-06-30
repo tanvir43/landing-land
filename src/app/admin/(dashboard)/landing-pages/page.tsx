@@ -2,21 +2,38 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getTenantScopeOrRedirect } from "@/lib/admin-scope";
 import { buildPublishedLandingLiveUrl } from "@/lib/published-landing-url";
+import { getOrCreateSiteSettings } from "@/lib/settings";
+import { parseShowcaseGallery } from "@/lib/showcase-gallery";
+import { ShowcaseToggleButton } from "@/components/admin/ShowcaseToggleButton";
 
 export const metadata = {
   title: "Landing pages | Sniporder Admin",
 };
 
 export default async function AdminLandingPagesListPage() {
-  const { tenantId } = await getTenantScopeOrRedirect();
+  const { tenantId, role } = await getTenantScopeOrRedirect();
+  const isSuperAdmin = role === "super_admin";
 
-  const pages = await prisma.landingPage.findMany({
-    where: { tenantId },
-    orderBy: { updatedAt: "desc" },
-    include: {
-      product: { select: { name: true, nameEn: true } },
-    },
-  });
+  const [pages, tenant, settings] = await Promise.all([
+    prisma.landingPage.findMany({
+      where: { tenantId },
+      orderBy: { updatedAt: "desc" },
+      include: {
+        product: { select: { name: true, nameEn: true } },
+      },
+    }),
+    prisma.tenant.findUnique({ where: { id: tenantId }, select: { slug: true } }),
+    isSuperAdmin ? getOrCreateSiteSettings() : Promise.resolve(null),
+  ]);
+
+  const tenantSlug = tenant?.slug ?? "";
+  const galleryKeys = new Set(
+    settings
+      ? parseShowcaseGallery(settings.showcaseGallery).map(
+          (item) => `${item.tenantSlug}/${item.landingSlug}`,
+        )
+      : [],
+  );
 
   const liveUrls = new Map(
     await Promise.all(
@@ -53,6 +70,7 @@ export default async function AdminLandingPagesListPage() {
                 <th className="px-4 py-3 font-medium">Slug</th>
                 <th className="px-4 py-3 font-medium">Product</th>
                 <th className="px-4 py-3 font-medium">Status</th>
+                {isSuperAdmin ? <th className="px-4 py-3 font-medium">Homepage</th> : null}
                 <th className="px-4 py-3 font-medium">Analytics</th>
                 <th className="px-4 py-3 font-medium">Updated</th>
                 <th className="px-4 py-3 font-medium">Actions</th>
@@ -61,7 +79,10 @@ export default async function AdminLandingPagesListPage() {
             <tbody className="divide-y divide-neutral-100">
               {pages.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-neutral-500">
+                  <td
+                    colSpan={isSuperAdmin ? 8 : 7}
+                    className="px-4 py-12 text-center text-neutral-500"
+                  >
                     No landing pages yet. Create one to start a product campaign.
                   </td>
                 </tr>
@@ -82,6 +103,19 @@ export default async function AdminLandingPagesListPage() {
                         </span>
                       )}
                     </td>
+                    {isSuperAdmin ? (
+                      <td className="px-4 py-3">
+                        {p.isPublished ? (
+                          <ShowcaseToggleButton
+                            tenantSlug={tenantSlug}
+                            landingSlug={p.slug}
+                            initialInGallery={galleryKeys.has(`${tenantSlug}/${p.slug}`)}
+                          />
+                        ) : (
+                          <span className="text-xs text-neutral-400">Publish first</span>
+                        )}
+                      </td>
+                    ) : null}
                     <td className="px-4 py-3">
                       {p.isPublished ? (
                         <Link

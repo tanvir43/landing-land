@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 
 import type { ShowcaseFeaturedPublicConfig } from "@/lib/showcase-featured";
+import type { ShowcaseGalleryCard } from "@/lib/showcase-gallery";
+import { ShowcaseGallery } from "@/components/showcase/ShowcaseGallery";
 
 const HERO_IMAGE =
   "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1920&q=80";
@@ -36,7 +38,13 @@ const features = [
   },
 ];
 
-export function ShowcaseLanding({ featured }: { featured: ShowcaseFeaturedPublicConfig }) {
+export function ShowcaseLanding({
+  featured,
+  galleryCards = [],
+}: {
+  featured: ShowcaseFeaturedPublicConfig;
+  galleryCards?: ShowcaseGalleryCard[];
+}) {
   const year = new Date().getFullYear();
   const exampleHref = featured.exampleHref;
 
@@ -130,6 +138,8 @@ export function ShowcaseLanding({ featured }: { featured: ShowcaseFeaturedPublic
           ))}
         </div>
       </section>
+
+      <ShowcaseGallery cards={galleryCards} />
 
       <section id="live-example" className="border-y border-neutral-200 bg-neutral-50">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-20 sm:px-6 lg:grid-cols-2">

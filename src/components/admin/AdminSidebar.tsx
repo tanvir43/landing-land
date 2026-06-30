@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import {
   LayoutDashboard,
   Package,
@@ -52,6 +53,17 @@ const corePart2 = [
 
 const tenantNavLinks = [...corePart1, templateOverridesLink, ...corePart2];
 
+/** Super-admin must impersonate a tenant before opening these routes. */
+const TENANT_SCOPED_HREFS = new Set([
+  "/admin/products",
+  "/admin/landing-pages",
+  "/admin/landing-templates/by-plan",
+  "/admin/template-access",
+  "/admin/orders",
+  "/admin/leads",
+  "/admin/billing/themes",
+]);
+
 type TenantOption = { id: string; name: string; slug: string };
 
 type Props = {
@@ -63,6 +75,7 @@ type Props = {
 
 export function AdminSidebar({ brand, role, activeTenantId, tenantsForPicker }: Props) {
   const pathname = usePathname();
+  const router = useRouter();
   const isSuperAdmin = role === "super_admin";
 
   const links = isSuperAdmin
@@ -114,6 +127,11 @@ export function AdminSidebar({ brand, role, activeTenantId, tenantsForPicker }: 
     `flex items-center gap-2 rounded-lg text-sm font-medium transition ${
       collapsed ? "justify-center px-2 py-2" : "px-3 py-2"
     } ${active ? "bg-emerald-800 text-white" : "text-emerald-200 hover:bg-emerald-900/60"}`;
+
+  function handleTenantScopedNav() {
+    toast.error("প্রথমে sidebar-এর dropdown থেকে একটি tenant নির্বাচন করুন।");
+    router.push("/admin/tenants");
+  }
 
   return (
     <aside
@@ -168,13 +186,32 @@ export function AdminSidebar({ brand, role, activeTenantId, tenantsForPicker }: 
       <nav className="flex flex-1 flex-col gap-0.5 p-2">
         {links.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || (href !== "/admin" && pathname.startsWith(href));
+          const needsTenant = isSuperAdmin && !activeTenantId && TENANT_SCOPED_HREFS.has(href);
+          const className = navItemClass(active);
+
+          if (needsTenant) {
+            return (
+              <button
+                key={href}
+                type="button"
+                onClick={() => handleTenantScopedNav()}
+                title={collapsed ? label : "Select a tenant first"}
+                aria-label={collapsed ? label : undefined}
+                className={`w-full text-left ${className}`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                {!collapsed ? <span className="truncate">{label}</span> : null}
+              </button>
+            );
+          }
+
           return (
             <Link
               key={href}
               href={href}
               title={collapsed ? label : undefined}
               aria-label={collapsed ? label : undefined}
-              className={navItemClass(active)}
+              className={className}
             >
               <Icon className="h-4 w-4 shrink-0" />
               {!collapsed ? <span className="truncate">{label}</span> : null}

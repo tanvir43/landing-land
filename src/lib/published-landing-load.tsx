@@ -100,11 +100,18 @@ export function PublishedLandingPageView(props: {
   model: ViewModel;
   landingPageId: string;
   fromShowcase: boolean;
+  /**
+   * When true the page is being rendered inside a non-interactive showcase
+   * preview (e.g. the homepage gallery iframe). All third-party tracking is
+   * suppressed: GA4 script tags are not injected and Meta Pixel / GA4 events
+   * and CAPI are disabled downstream via the `preview` flag.
+   */
+  preview?: boolean;
 }) {
-  const { model, landingPageId, fromShowcase } = props;
+  const { model, landingPageId, fromShowcase, preview = false } = props;
   return (
     <>
-      <LandingTrackingScripts ga4={model.ga4} />
+      {preview ? null : <LandingTrackingScripts ga4={model.ga4} />}
       {fromShowcase ? <BackToSniporderBanner /> : null}
       <LandingPageView
         blocks={model.blocks}
@@ -119,6 +126,7 @@ export function PublishedLandingPageView(props: {
         metaPixel={model.metaPixel}
         ga4={model.ga4}
         tenantLandingLogo={model.tenantLandingLogo}
+        preview={preview}
       />
     </>
   );

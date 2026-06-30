@@ -9,7 +9,9 @@ import { getOrCreateSiteSettings } from "@/lib/settings";
 import { buildPublishedLandingLiveUrl } from "@/lib/published-landing-url";
 import { parseTenantTrackingSettings } from "@/lib/tenant-tracking-settings";
 import { parseTenantBranding } from "@/lib/tenant-branding";
+import { parseShowcaseGallery } from "@/lib/showcase-gallery";
 import { LandingPageEditor } from "@/components/admin/LandingPageEditor";
+import { ShowcaseToggleButton } from "@/components/admin/ShowcaseToggleButton";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -35,7 +37,7 @@ export default async function EditLandingPagePage({ params }: Props) {
     getOrCreateSiteSettings(),
     prisma.tenant.findUnique({
       where: { id: tenantId },
-      select: { trackingSettings: true, branding: true },
+      select: { slug: true, trackingSettings: true, branding: true },
     }),
   ]);
 
@@ -46,6 +48,14 @@ export default async function EditLandingPagePage({ params }: Props) {
   const liveUrl = page.isPublished
     ? await buildPublishedLandingLiveUrl(tenantId, page.slug)
     : null;
+
+  const isSuperAdmin = role === "super_admin";
+  const tenantSlug = tenantRow?.slug ?? "";
+  const inShowcaseGallery =
+    isSuperAdmin &&
+    parseShowcaseGallery(settingsRow.showcaseGallery).some(
+      (item) => item.tenantSlug === tenantSlug && item.landingSlug === page.slug,
+    );
 
   return (
     <div>
@@ -76,6 +86,17 @@ export default async function EditLandingPagePage({ params }: Props) {
             >
               View live →
             </Link>
+            {isSuperAdmin ? (
+              <ShowcaseToggleButton
+                tenantSlug={tenantSlug}
+                landingSlug={page.slug}
+                initialInGallery={inShowcaseGallery}
+              />
+            ) : null}
+          </span>
+        ) : isSuperAdmin ? (
+          <span className="text-sm text-neutral-500">
+            Publish this page to showcase it on the homepage.
           </span>
         ) : null}
       </div>

@@ -85,6 +85,8 @@ export function serializeSettings(s: SiteSettings) {
     showcaseTenantSlug: s.showcaseTenantSlug,
     showcaseLandingSlug: s.showcaseLandingSlug,
     showcaseMarketing: s.showcaseMarketing,
+    showcaseGallery: s.showcaseGallery,
+    templatePricing: (s as { templatePricing?: unknown }).templatePricing ?? {},
     updatedAt: s.updatedAt.toISOString(),
   };
 }
