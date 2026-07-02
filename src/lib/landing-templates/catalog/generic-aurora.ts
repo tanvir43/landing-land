@@ -2,6 +2,10 @@ import type { LandingTemplate } from "../types";
 
 const id = "generic-aurora";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1618005182384-a855a4481b0e?auto=format&fit=crop&w=1600&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Aurora Gradient",
@@ -28,6 +32,8 @@ const template: LandingTemplate = {
         ctaLabel: "Pre-order now",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_features`,
@@ -92,6 +98,8 @@ const template: LandingTemplate = {
         ctaLabel: "প্রি-অর্ডার করুন",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_features`,

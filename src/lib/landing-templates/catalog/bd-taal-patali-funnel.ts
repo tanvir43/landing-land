@@ -2,6 +2,10 @@ import type { LandingTemplate } from "../types";
 
 const id = "bd-taal-patali-funnel";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1606312619070-0480e85e0e51?auto=format&fit=crop&w=1600&q=80",
+} as const;
+
 /**
  * Preset blocks are placeholders for the editor / translate pipeline; the
  * public storefront body is rendered by `TaalPataliStepBespokeRenderer`.
@@ -33,6 +37,8 @@ const template: LandingTemplate = {
         ctaLabel: "অর্ডার করুন",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_features`,
@@ -70,6 +76,8 @@ const template: LandingTemplate = {
         ctaLabel: "Order now",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_features`,

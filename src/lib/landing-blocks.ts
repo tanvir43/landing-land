@@ -36,6 +36,9 @@ export type HeroOverlayStrength = "strong" | "medium" | "light";
 /** `overlay`: text on image (legacy). `stacked`: image band, then text panel. */
 export type HeroLayoutMode = "overlay" | "stacked";
 
+/** Stacked hero image band height — `lg` shows a taller frame (e.g. kids products). */
+export type HeroBannerHeight = "md" | "lg";
+
 /**
  * Stable, human-readable identifier attached to template-seeded blocks so
  * the translate endpoint can pair a page's block with its counterpart in
@@ -66,6 +69,8 @@ export type LandingBlock =
       overlay?: HeroOverlayStrength;
       /** When omitted, treated as `overlay` for existing pages. */
       layout?: HeroLayoutMode;
+      /** Stacked layout only — taller image band when `lg`. */
+      bannerHeight?: HeroBannerHeight;
       videoEnabled?: boolean;
       videoUrl?: string;
       imageSectionEnabled?: boolean;
@@ -551,6 +556,9 @@ function validateHero(b: Record<string, unknown>, id: string): LandingBlock | nu
   const layoutRaw = b.layout;
   const layout: HeroLayoutMode | undefined =
     layoutRaw === "overlay" || layoutRaw === "stacked" ? layoutRaw : undefined;
+  const bannerHeightRaw = b.bannerHeight;
+  const bannerHeight: HeroBannerHeight | undefined =
+    bannerHeightRaw === "md" || bannerHeightRaw === "lg" ? bannerHeightRaw : undefined;
   const videoEnabled = b.videoEnabled === true;
   const videoUrlRaw = typeof b.videoUrl === "string" ? b.videoUrl.trim() : "";
   const videoUrl = videoUrlRaw.length > 0 ? videoUrlRaw : undefined;
@@ -584,6 +592,7 @@ function validateHero(b: Record<string, unknown>, id: string): LandingBlock | nu
     ...(ctaButtonTextColor ? { ctaButtonTextColor } : {}),
     overlay,
     layout,
+    ...(bannerHeight ? { bannerHeight } : {}),
     ...(videoEnabled ? { videoEnabled: true as const } : {}),
     ...(videoUrl ? { videoUrl } : {}),
     ...(imageSectionEnabled ? { imageSectionEnabled: true as const } : {}),

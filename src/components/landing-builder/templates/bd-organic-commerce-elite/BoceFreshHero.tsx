@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   ShoppingBag,
 } from "lucide-react";
+import type { LandingProduct } from "@/components/landing/types";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 import {
@@ -27,6 +28,7 @@ import {
   boceLeadingVar,
   bocePreferCompactLayout,
   boceSectionAnchor,
+  boceAnimateEntrance,
 } from "./boce-utils";
 
 type HeroBlock = Extract<LandingBlock, { type: "hero" }>;
@@ -45,25 +47,40 @@ type HeroBlock = Extract<LandingBlock, { type: "hero" }>;
  * Trust mini-row sits beneath the CTAs so the FIRST viewport already
  * communicates: fresh harvest · organic · COD · 72h delivery · return.
  */
+function resolveHeroBanner(block: HeroBlock, product: LandingProduct): string | null {
+  const fromBlock = block.bannerUrl?.trim();
+  if (fromBlock) return fromBlock;
+  const fromProduct = product.images
+    .map((u) => (typeof u === "string" ? u.trim() : ""))
+    .find(Boolean);
+  if (fromProduct) return fromProduct;
+  return "https://images.unsplash.com/photo-1610348725531-843dff563e2c?auto=format&fit=crop&w=1600&q=80";
+}
+
 export function BoceFreshHero({
   block,
+  product,
   checkoutAnchorId,
   locale,
+  preview,
   previewViewport,
 }: {
   block: HeroBlock;
+  product: LandingProduct;
   checkoutAnchorId: string | null;
   locale: LandingThemeLocale;
+  preview?: boolean;
   previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
+  const animate = boceAnimateEntrance(preview, reduced, previewViewport);
   const compact = bocePreferCompactLayout(previewViewport);
   const leading = boceLeadingVar(locale);
   const defaults = boceDefaultHeroCta(locale);
   const primaryHref = boceCheckoutHref(checkoutAnchorId);
   const ctaLabel = block.ctaLabel?.trim() || defaults.primary;
   const secondaryLabel = block.secondaryCtaLabel?.trim() || defaults.secondary;
-  const banner = block.bannerUrl?.trim() || null;
+  const banner = resolveHeroBanner(block, product);
 
   const trustChips =
     locale === "bn"
@@ -91,8 +108,8 @@ export function BoceFreshHero({
         <motion.p
           className={boceEyebrow}
           style={{ lineHeight: leading }}
-          initial={reduced ? false : { opacity: 0, y: -8 }}
-          animate={reduced ? undefined : { opacity: 1, y: 0 }}
+          initial={animate ? { opacity: 0, y: -8 } : false}
+          animate={animate ? { opacity: 1, y: 0 } : undefined}
           transition={{ duration: 0.4, ease: "easeOut" }}
         >
           <span
@@ -112,8 +129,8 @@ export function BoceFreshHero({
           lineHeight: locale === "bn" ? 1.18 : 1.06,
           maxWidth: compact ? "20ch" : "18ch",
         }}
-        initial={reduced ? false : { opacity: 0, y: 14 }}
-        animate={reduced ? undefined : { opacity: 1, y: 0 }}
+        initial={animate ? { opacity: 0, y: 14 } : false}
+        animate={animate ? { opacity: 1, y: 0 } : undefined}
         transition={{ duration: 0.5, ease: "easeOut", delay: 0.05 }}
       >
         {block.heading}
@@ -123,8 +140,8 @@ export function BoceFreshHero({
         <motion.p
           className="mt-5 max-w-prose text-[var(--lp-muted)]"
           style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
-          initial={reduced ? false : { opacity: 0, y: 10 }}
-          animate={reduced ? undefined : { opacity: 1, y: 0 }}
+          initial={animate ? { opacity: 0, y: 10 } : false}
+          animate={animate ? { opacity: 1, y: 0 } : undefined}
           transition={{ duration: 0.5, ease: "easeOut", delay: 0.12 }}
         >
           {block.sub}
@@ -133,8 +150,8 @@ export function BoceFreshHero({
 
       <motion.div
         className="mt-8 flex w-full flex-col gap-3 sm:max-w-xl sm:flex-row sm:items-center"
-        initial={reduced ? false : { opacity: 0, y: 12 }}
-        animate={reduced ? undefined : { opacity: 1, y: 0 }}
+        initial={animate ? { opacity: 0, y: 12 } : false}
+        animate={animate ? { opacity: 1, y: 0 } : undefined}
         transition={{ duration: 0.5, ease: "easeOut", delay: 0.2 }}
       >
         <a href={primaryHref} className={boceCtaPrimary}>
@@ -155,8 +172,8 @@ export function BoceFreshHero({
       <motion.ul
         className="mt-7 flex flex-wrap gap-2"
         aria-label={locale === "bn" ? "ট্রাস্ট ব্যাজ" : "Trust badges"}
-        initial={reduced ? false : { opacity: 0, y: 10 }}
-        animate={reduced ? undefined : { opacity: 1, y: 0 }}
+        initial={animate ? { opacity: 0, y: 10 } : false}
+        animate={animate ? { opacity: 1, y: 0 } : undefined}
         transition={{ duration: 0.5, ease: "easeOut", delay: 0.28 }}
       >
         {trustChips.map(({ icon: Icon, label }) => (
@@ -179,9 +196,9 @@ export function BoceFreshHero({
   const productColumn = (
     <motion.div
       className="relative w-full min-w-0"
-      initial={reduced ? false : { opacity: 0, scale: 0.96 }}
-      animate={reduced ? undefined : { opacity: 1, scale: 1 }}
-      transition={{ duration: 0.7, ease: "easeOut" }}
+      initial={animate ? { opacity: 0, scale: 0.96 } : false}
+      animate={animate ? { opacity: 1, scale: 1 } : undefined}
+      transition={animate ? { duration: 0.7, ease: "easeOut" } : undefined}
     >
       {/* Top-left "Seasonal harvest" offer badge */}
       <span
@@ -219,8 +236,8 @@ export function BoceFreshHero({
       {/* Floating order pulse card — bottom-left of the product image */}
       <motion.div
         className="absolute -bottom-4 left-3 z-30 flex items-center gap-2 rounded-2xl bg-[var(--lp-surface)] px-3.5 py-2 shadow-[0_18px_38px_-14px_color-mix(in_srgb,var(--lp-primary)_35%,transparent),0_4px_10px_-3px_rgba(15,23,42,0.18)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--lp-primary)_18%,transparent)] sm:-bottom-5 sm:left-5"
-        initial={reduced ? false : { opacity: 0, y: 10 }}
-        animate={reduced ? undefined : { opacity: 1, y: 0 }}
+        initial={animate ? { opacity: 0, y: 10 } : false}
+        animate={animate ? { opacity: 1, y: 0 } : undefined}
         transition={{ duration: 0.6, ease: "easeOut", delay: 0.45 }}
       >
         <span className="relative flex h-2.5 w-2.5">

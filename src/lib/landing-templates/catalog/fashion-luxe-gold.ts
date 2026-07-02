@@ -2,6 +2,12 @@ import type { LandingTemplate } from "../types";
 
 const id = "fashion-luxe-gold";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1600&q=80",
+  atelier:
+    "https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?auto=format&fit=crop&w=1600&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Luxe Gold",
@@ -28,6 +34,8 @@ const template: LandingTemplate = {
         ctaLabel: "Book a fitting",
         layout: "overlay",
         overlay: "strong",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_image_text`,
@@ -36,6 +44,8 @@ const template: LandingTemplate = {
         heading: "Hand-finished, every seam",
         body: "Our atelier spends an average of 40 hours on a single piece. Hand-sewn embroidery, matched linings, and fittings tailored to you — not to a sample size.",
         side: "left",
+        imageUrl: IMG.atelier,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_features`,
@@ -88,14 +98,18 @@ const template: LandingTemplate = {
         ctaLabel: "ফিটিং বুক করুন",
         layout: "overlay",
         overlay: "strong",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_image_text`,
         type: "image-text",
         sourceKey: "image-text",
         heading: "প্রতিটি সেলাইয়েই হাতের স্পর্শ",
-        body: "আমাদের আটেলিয়ার একটি পোশাকে গড়ে ৪০ ঘণ্টা সময় দেয়। হাতে করা এমব্রয়ডারি, মিলিয়ে নেওয়া লাইনিং, আর নমুনা সাইজের বদলে আপনার নিজস্ব মাপে তৈরি ফিটিং।",
+        body: "আমাদের অ্যাটেলিয়ার একটি পোশাকে গড়ে ৪০ ঘণ্টা সময় দেয়। হাতে করা এমব্রয়ডারি, মিলিয়ে নেওয়া লাইনিং, আর নমুনা সাইজের বদলে আপনার নিজস্ব মাপে তৈরি ফিটিং।",
         side: "left",
+        imageUrl: IMG.atelier,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_features`,

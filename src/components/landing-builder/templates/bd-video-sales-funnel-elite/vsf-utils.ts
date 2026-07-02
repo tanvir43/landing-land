@@ -1,4 +1,5 @@
 import type { LandingThemeLocale } from "@/lib/landing-blocks";
+import { startsWithLeadingEmoji, stripLeadingEmoji } from "@/lib/strip-leading-emoji";
 
 export function vsfLeadingVar(locale: LandingThemeLocale): string {
   return locale === "bn" ? "var(--lp-leading-bn)" : "var(--lp-leading-en)";
@@ -99,13 +100,12 @@ export function vsfExtractFeatureLines(body: string): string[] {
 export function vsfIsFeaturedPack(title: string): boolean {
   const t = title.trim();
   if (!t) return false;
-  if (/^[🔥⭐✨🎯⚡📹]/.test(t)) return true;
+  if (startsWithLeadingEmoji(t)) return true;
   return /(most\s*popular|best\s*deal|hot\s*deal|ডেমো|বেস্ট\s*ডিল|হট\s*ডিল|ভিডিও)/i.test(t);
 }
 
 export function vsfCleanPackTitle(title: string): string {
-  return title
-    .replace(/^[🔥⭐✨🎯⚡📹]\s*/, "")
+  return stripLeadingEmoji(title)
     .replace(/·\s*(most\s*popular|best\s*deal|hot\s*deal)/i, "")
     .trim();
 }

@@ -2,6 +2,10 @@ import type { LandingTemplate } from "../types";
 
 const id = "electronics-neon";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=1600&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Neon Circuit",
@@ -28,6 +32,8 @@ const template: LandingTemplate = {
         ctaLabel: "Buy now",
         layout: "overlay",
         overlay: "strong",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_features`,
@@ -88,6 +94,8 @@ const template: LandingTemplate = {
         ctaLabel: "এখনই কিনুন",
         layout: "overlay",
         overlay: "strong",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_features`,

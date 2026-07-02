@@ -9,6 +9,7 @@ import {
   type GenericBlockContext,
 } from "../../GenericBlockList";
 import { BlockHighlightWrap } from "../../BlockHighlightWrap";
+import { EbcHero } from "./EbcHero";
 import { EbcBookPreview } from "./EbcBookPreview";
 import { EbcCheckoutBand } from "./EbcCheckoutBand";
 import { EbcFaq } from "./EbcFaq";
@@ -141,7 +142,18 @@ export function EducationalBookCommerceRenderer({
       useAnchor = true;
       const sourceKey = ebcSourceKeyForBlock(block);
 
-      if (
+      if (block.type === "hero" && sourceKey === EBC_SOURCE_KEYS.hero) {
+        inner = (
+          <EbcHero
+            block={block}
+            product={product}
+            checkoutAnchorId={checkoutAnchorId}
+            locale={locale}
+            toneIndex={surfaceToneIdx++}
+            previewViewport={previewViewport}
+          />
+        );
+      } else if (
         block.type === "package-grid" &&
         (sourceKey === EBC_SOURCE_KEYS.preview || sourceKey === EBC_SOURCE_KEYS.bookPreview)
       ) {

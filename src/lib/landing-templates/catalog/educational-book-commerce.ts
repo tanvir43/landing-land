@@ -2,6 +2,17 @@ import type { LandingTemplate } from "../types";
 
 const id = "educational-book-commerce";
 
+const IMG = {
+  cover:
+    "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=1600&q=80",
+  spread:
+    "https://images.unsplash.com/photo-1512820790809-4a0f4a0e0c0e?auto=format&fit=crop&w=800&q=80",
+  page:
+    "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=800&q=80",
+  quiz:
+    "https://images.unsplash.com/photo-1596464712207-15c4a5aeefa0?auto=format&fit=crop&w=800&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Educational Book Commerce",
@@ -32,6 +43,8 @@ const template: LandingTemplate = {
         ctaLabel: "অর্ডার করুন",
         layout: "stacked",
         overlay: "light",
+        bannerUrl: IMG.cover,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_benefits`,
@@ -52,10 +65,10 @@ const template: LandingTemplate = {
         heading: "ভিতরে কী আছে (ঝলক)",
         subheading: "কয়েকটি অধ্যায়ের নাম — পুরো তালিকা বইতে",
         items: [
-          { title: "অধ্যায় ১", body: "অক্ষর চেনা · শব্দ বানানো" },
-          { title: "অধ্যায় ২", body: "ছবি দেখে বাক্য" },
-          { title: "অধ্যায় ৩", body: "ছড়া · গল্প · পড়ার অভ্যাস" },
-          { title: "অধ্যায় ৪", body: "রিভিশন ও কুইজ" },
+          { title: "অধ্যায় ১", body: "অক্ষর চেনা · শব্দ বানানো", imageUrl: IMG.spread },
+          { title: "অধ্যায় ২", body: "ছবি দেখে বাক্য", imageUrl: IMG.page },
+          { title: "অধ্যায় ৩", body: "ছড়া · গল্প · পড়ার অভ্যাস", imageUrl: IMG.quiz },
+          { title: "অধ্যায় ৪", body: "রিভিশন ও কুইজ", imageUrl: IMG.cover },
         ],
       },
       {
@@ -107,6 +120,8 @@ const template: LandingTemplate = {
         ctaLabel: "Place order",
         layout: "stacked",
         overlay: "light",
+        bannerUrl: IMG.cover,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_benefits`,
@@ -127,10 +142,10 @@ const template: LandingTemplate = {
         heading: "A quick peek inside",
         subheading: "Sample chapter titles — full list in the book",
         items: [
-          { title: "Chapter 1", body: "Letters · building words" },
-          { title: "Chapter 2", body: "Picture-to-sentence" },
-          { title: "Chapter 3", body: "Rhymes · stories · reading habit" },
-          { title: "Chapter 4", body: "Review & quiz" },
+          { title: "Chapter 1", body: "Letters · building words", imageUrl: IMG.spread },
+          { title: "Chapter 2", body: "Picture-to-sentence", imageUrl: IMG.page },
+          { title: "Chapter 3", body: "Rhymes · stories · reading habit", imageUrl: IMG.quiz },
+          { title: "Chapter 4", body: "Review & quiz", imageUrl: IMG.cover },
         ],
       },
       {

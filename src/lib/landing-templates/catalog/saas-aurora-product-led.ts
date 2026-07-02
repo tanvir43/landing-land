@@ -2,6 +2,10 @@ import type { LandingTemplate } from "../types";
 
 const id = "saas-aurora-product-led";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1600&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Aurora SaaS (Product-led)",
@@ -31,6 +35,8 @@ const template: LandingTemplate = {
         ctaLabel: "Start free trial",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_logo_strip`,
@@ -228,6 +234,8 @@ const template: LandingTemplate = {
         ctaLabel: "ফ্রি ট্রায়াল শুরু করুন",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_logo_strip`,

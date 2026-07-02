@@ -1,10 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BarChart3 } from "lucide-react";
+import { getServerSession } from "next-auth";
 
 import { ALL_TEMPLATES, getTemplateProductPlan } from "@/lib/landing-templates";
+import { authOptions } from "@/lib/auth-options";
+import { prisma } from "@/lib/prisma";
+import { readActiveTenantCookie } from "@/lib/active-tenant";
+import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { getOrCreateSiteSettings } from "@/lib/settings";
 import { parseTemplatePricing } from "@/lib/template-pricing";
+import {
+  parseTemplateProductPlanOverrides,
+  resolveCatalogTemplatePlan,
+} from "@/lib/template-product-plan-overrides";
 import { TemplateCatalog, type CatalogItem } from "@/components/templates/TemplateCatalog";
 
 export const dynamic = "force-dynamic";
@@ -15,30 +24,44 @@ export const metadata: Metadata = {
     "Sniporder-এর সব ল্যান্ডিং পেজ টেমপ্লেট লাইভ প্রিভিউ ও মূল্যসহ দেখুন। আপনার পণ্যের জন্য সঠিক থিমটি বেছে নিন।",
 };
 
+type Branding = { displayName?: string; accentColor?: string };
+
+function parseBranding(v: unknown): Branding {
+  if (v && typeof v === "object" && !Array.isArray(v)) return v as Branding;
+  return {};
+}
+
 export default async function TemplatesPage() {
-  const settings = await getOrCreateSiteSettings();
+  const [settings, session] = await Promise.all([
+    getOrCreateSiteSettings(),
+    getServerSession(authOptions),
+  ]);
+  const isSuperAdmin = session?.user?.role === "super_admin";
   const pricing = parseTemplatePricing(
     (settings as { templatePricing?: unknown }).templatePricing,
   );
+  const planOverrides = parseTemplateProductPlanOverrides(
+    (settings as { templateProductPlanOverrides?: unknown }).templateProductPlanOverrides,
+  );
 
-  // Only templates with a super-admin set price are shown on the public catalog.
-  const items: CatalogItem[] = ALL_TEMPLATES.flatMap((t) => {
-    const price = pricing[t.id];
-    if (!price) return [];
-    return [
-      {
-        id: t.id,
-        name: t.name,
-        description: t.description,
-        plan: getTemplateProductPlan(t),
-        previewHref: `/templates/${encodeURIComponent(t.id)}/preview`,
-        price: price.price,
-        compareAtPrice: price.compareAtPrice ?? null,
-      },
-    ];
+  const items: CatalogItem[] = ALL_TEMPLATES.map((t) => {
+    const priceEntry = pricing[t.id];
+    return {
+      id: t.id,
+      name: t.name,
+      description: t.description,
+      plan: resolveCatalogTemplatePlan(t, planOverrides),
+      defaultPlan: getTemplateProductPlan(t),
+      previewHref: `/templates/${encodeURIComponent(t.id)}/preview`,
+      catalogHref: isSuperAdmin
+        ? `/admin/templates/${encodeURIComponent(t.id)}/pricing`
+        : undefined,
+      price: priceEntry?.price ?? null,
+      compareAtPrice: priceEntry?.compareAtPrice ?? null,
+    };
   });
 
-  return (
+  const content = (
     <div className="min-h-screen bg-white font-bengali text-neutral-900">
       <header className="sticky top-0 z-40 border-b border-neutral-200/80 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
@@ -49,10 +72,10 @@ export default async function TemplatesPage() {
             <span className="text-xl font-bold tracking-tight text-neutral-900">Sniporder</span>
           </Link>
           <Link
-            href="/admin/login"
+            href={isSuperAdmin ? "/admin" : "/admin/login"}
             className="text-[15px] font-medium text-neutral-900 transition hover:text-[#059669]"
           >
-            সাইন ইন
+            {isSuperAdmin ? "অ্যাডমিন" : "সাইন ইন"}
           </Link>
         </div>
       </header>
@@ -72,15 +95,41 @@ export default async function TemplatesPage() {
         </div>
 
         <div className="mt-12">
-          {items.length === 0 ? (
-            <p className="mx-auto max-w-md rounded-xl border border-dashed border-neutral-300 px-4 py-12 text-center text-sm text-neutral-500">
-              এখনো কোনো টেমপ্লেটের মূল্য নির্ধারণ করা হয়নি। শীঘ্রই আসছে।
-            </p>
-          ) : (
-            <TemplateCatalog items={items} />
-          )}
+          <TemplateCatalog items={items} />
         </div>
       </section>
+    </div>
+  );
+
+  if (!isSuperAdmin) return content;
+
+  const activeTenantId = readActiveTenantCookie();
+  const [currentTenant, allTenants] = await Promise.all([
+    activeTenantId
+      ? prisma.tenant.findUnique({ where: { id: activeTenantId } })
+      : Promise.resolve(null),
+    prisma.tenant.findMany({
+      where: { isActive: true },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, slug: true },
+    }),
+  ]);
+
+  const branding = currentTenant ? parseBranding(currentTenant.branding) : {};
+  const brand = {
+    displayName: branding.displayName || currentTenant?.name || "Sniporder",
+    accentColor: branding.accentColor ?? null,
+  };
+
+  return (
+    <div className="flex min-h-screen bg-neutral-100">
+      <AdminSidebar
+        brand={brand}
+        role="super_admin"
+        activeTenantId={activeTenantId}
+        tenantsForPicker={allTenants}
+      />
+      <main className="min-w-0 flex-1 overflow-auto">{content}</main>
     </div>
   );
 }

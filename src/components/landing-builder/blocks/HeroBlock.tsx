@@ -1,13 +1,19 @@
 "use client";
 
-import type { LandingBlock } from "@/lib/landing-blocks";
+import type { LandingBlock, HeroBannerHeight } from "@/lib/landing-blocks";
 import type { LandingImageObjectFit, LandingImageObjectPosition } from "@/lib/landing-image-display";
 import { landingImageObjectClassName } from "@/lib/landing-image-display";
 import { OptimizedImage } from "@/components/landing-builder/OptimizedImage";
+import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 import { LANDING_MEDIA_PLACEHOLDER_PATH } from "@/lib/landing-media-placeholder";
 import { blockCtaButtonStyle } from "@/lib/cta-button-style";
 import { heroBannerOverlayClass } from "@/lib/hero-banner";
 import { toVideoEmbedSrc } from "@/lib/video-embed";
+import type { LandingMediaSlotId } from "@/lib/landing-media-slots";
+
+function stackedHeroBannerSlot(bannerHeight?: HeroBannerHeight): LandingMediaSlotId {
+  return bannerHeight === "lg" ? "commerce.hero.bannerTall" : "commerce.hero.banner";
+}
 
 function HeroVideoSection({
   embedSrc,
@@ -116,11 +122,14 @@ export function HeroBlock({
   checkoutAnchorId,
   preview,
   previewViewport,
+  fallbackBannerUrl,
 }: {
   block: Extract<LandingBlock, { type: "hero" }>;
   checkoutAnchorId: string | null;
   preview?: boolean;
   previewViewport?: "mobile" | "desktop";
+  /** Used when the block has no `bannerUrl` (e.g. admin preview + product image). */
+  fallbackBannerUrl?: string | null;
   /** @deprecated theme-aware tokens now drive dark mode; retained for call-site compatibility. */
   isDark?: boolean;
 }) {
@@ -161,35 +170,24 @@ export function HeroBlock({
     ctaBtnStyle ? "" : "bg-[var(--lp-accent)] text-[var(--lp-accent-ink)]"
   }`;
 
+  const bannerSrc =
+    block.bannerUrl?.trim() ||
+    (typeof fallbackBannerUrl === "string" ? fallbackBannerUrl.trim() : "") ||
+    null;
+
   if (layout === "stacked") {
     return (
       <>
         <header className="relative w-full overflow-hidden">
-          {block.bannerUrl ? (
-            <div className="relative aspect-[21/9] max-h-[min(52vh,420px)] min-h-[160px] w-full sm:min-h-[200px]">
-              <OptimizedImage
-                src={block.bannerUrl}
-                alt=""
-                fill
-                className={landingImageObjectClassName(block.bannerObjectFit, block.bannerObjectPosition)}
-                priority
-                sizes={imageSizes}
-                quality={90}
-              />
-            </div>
-          ) : (
-            <div className="relative aspect-[21/9] max-h-[min(52vh,420px)] min-h-[160px] w-full sm:min-h-[200px]">
-              <OptimizedImage
-                src={LANDING_MEDIA_PLACEHOLDER_PATH}
-                alt=""
-                fill
-                className="object-cover object-center opacity-[0.72]"
-                priority
-                sizes={imageSizes}
-                quality={85}
-              />
-            </div>
-          )}
+          <LandingMediaSlot
+            slot={stackedHeroBannerSlot(block.bannerHeight)}
+            src={bannerSrc}
+            alt=""
+            priority
+            className="w-full"
+            objectFit={block.bannerObjectFit}
+            objectPosition={block.bannerObjectPosition}
+          />
           {imageSection}
           <div className="border-b border-[var(--lp-border)] bg-[var(--lp-surface)]">
             <div className="relative mx-auto max-w-5xl px-4 py-10 sm:py-14">
@@ -221,10 +219,10 @@ export function HeroBlock({
     <>
       {imageSection}
       <header className="relative overflow-hidden">
-        {block.bannerUrl ? (
+        {bannerSrc ? (
           <div className="absolute inset-0">
             <OptimizedImage
-              src={block.bannerUrl}
+              src={bannerSrc}
               alt=""
               fill
               className={landingImageObjectClassName(block.bannerObjectFit, block.bannerObjectPosition)}

@@ -1,4 +1,5 @@
 import type { LandingThemeLocale } from "@/lib/landing-blocks";
+import { startsWithLeadingEmoji, stripLeadingEmoji } from "@/lib/strip-leading-emoji";
 
 /**
  * Locale-aware leading for body copy. Bengali glyphs need a hair more
@@ -15,12 +16,13 @@ export function bocePreferCompactLayout(
   return previewViewport === "mobile";
 }
 
-/** Scroll-in animations only in admin preview — published pages render visible immediately. */
+/** See `tbsAnimateEntrance` — admin editor frame only, not public template embeds. */
 export function boceAnimateEntrance(
   preview?: boolean,
   reduced?: boolean | null,
+  previewViewport?: "mobile" | "desktop",
 ): boolean {
-  return preview === true && !reduced;
+  return preview === true && previewViewport != null && !reduced;
 }
 
 /** Anchor href for in-page jump to the inline checkout block. */
@@ -117,14 +119,13 @@ export function boceParsePackBody(body: string): {
 export function boceIsFeaturedPack(title: string): boolean {
   const t = title.trim();
   if (!t) return false;
-  if (t.startsWith("🔥") || t.startsWith("⭐") || t.startsWith("✨")) return true;
+  if (startsWithLeadingEmoji(t)) return true;
   return /(most\s*popular|best\s*value|বেস্ট\s*ভ্যালু|সেরা)/i.test(t);
 }
 
 /** Cleans the title by stripping the featured marker. */
 export function boceCleanPackTitle(title: string): string {
-  return title
-    .replace(/^[🔥⭐✨]\s*/, "")
+  return stripLeadingEmoji(title)
     .replace(/·\s*(most\s*popular|best\s*value|বেস্ট\s*ভ্যালু|সেরা)/i, "")
     .trim();
 }

@@ -30,6 +30,7 @@ import {
   fspCleanPackTitle,
   fspExtractFeatureLines,
   fspIsFeaturedPack,
+  fspAnimateEntrance,
   fspLeadingVar,
   fspMostPopularLabel,
   fspParsePackBody,
@@ -66,14 +67,17 @@ export function FspProductRail({
   block,
   locale,
   checkoutAnchorId,
+  preview,
   previewViewport,
 }: {
   block: Block;
   locale: LandingThemeLocale;
   checkoutAnchorId: string | null;
+  preview?: boolean;
   previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
+  const animate = fspAnimateEntrance(preview, reduced, previewViewport);
   const leading = fspLeadingVar(locale);
   const forceRail = previewViewport === "mobile";
   const forceGrid = previewViewport === "desktop";
@@ -130,7 +134,7 @@ export function FspProductRail({
                     popularLabel={popularLabel}
                     locale={locale}
                     leading={leading}
-                    reduced={!!reduced}
+                    animate={animate}
                   />
                 </li>
               ))}
@@ -160,7 +164,7 @@ export function FspProductRail({
               popularLabel={popularLabel}
               locale={locale}
               leading={leading}
-              reduced={!!reduced}
+              animate={animate}
             />
           ))}
         </div>
@@ -177,7 +181,7 @@ function PackCard({
   popularLabel,
   locale,
   leading,
-  reduced,
+  animate,
 }: {
   item: Block["items"][number];
   index: number;
@@ -186,7 +190,7 @@ function PackCard({
   popularLabel: string;
   locale: LandingThemeLocale;
   leading: string;
-  reduced: boolean;
+  animate: boolean;
 }) {
   const featured = fspIsFeaturedPack(item.title);
   const cleanTitle = fspCleanPackTitle(item.title);
@@ -206,8 +210,8 @@ function PackCard({
       } group relative flex h-full w-full min-w-0 flex-col overflow-hidden ${
         featured ? "lg:-mt-3 lg:mb-0" : ""
       }`}
-      initial={reduced ? false : { opacity: 0, y: 24 }}
-      whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+      initial={animate ? { opacity: 0, y: 24 } : false}
+      whileInView={animate ? { opacity: 1, y: 0 } : undefined}
       viewport={{ once: true, margin: "-80px" }}
       transition={{ duration: 0.55, ease: "easeOut", delay: index * 0.06 }}
     >

@@ -2,6 +2,10 @@ import type { LandingTemplate } from "../types";
 
 const id = "archetype-story-faq";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1600&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Story + FAQ (starter)",
@@ -29,6 +33,8 @@ const template: LandingTemplate = {
         ctaLabel: "জানুন",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_story`,
@@ -48,7 +54,7 @@ const template: LandingTemplate = {
         heading: "সাধারণ জিজ্ঞাসা",
         items: [
           { q: "কতদিন ভালো থাকে?", a: "শুকনো, ঠান্ডা জায়গায় সংরক্ষণ করুন।" },
-          { q: "ডেলিভারি?", a: "ঢাকা / বাইরে সময়সূচি লিখুন।" },
+          { q: "ডেলিভারি?", a: "ঢাকায় ১–২ দিন, ঢাকার বাইরে ২–৪ দিন — আপনার এলাকা অনুযায়ী।" },
         ],
       },
       {
@@ -67,10 +73,12 @@ const template: LandingTemplate = {
         sourceKey: "hero",
         eyebrow: "Story",
         heading: "From source to table",
-        sub: "Region, process, trust — then objections in FAQ.",
+        sub: "Region, process, trust — then objections in the FAQ.",
         ctaLabel: "Learn more",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_story`,
@@ -86,7 +94,7 @@ const template: LandingTemplate = {
         heading: "Common questions",
         items: [
           { q: "How long does it keep?", a: "Store cool and dry." },
-          { q: "Delivery?", a: "State your city timelines here." },
+          { q: "Delivery?", a: "Dhaka: 1–2 days. Outside Dhaka: 2–4 days depending on your area." },
         ],
       },
       {

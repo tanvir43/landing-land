@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useLiveCampaignCountdown } from "@/lib/use-live-campaign-countdown";
 import { motion, useReducedMotion } from "framer-motion";
 import { AlertOctagon, Boxes, Clock, Flame, Users } from "lucide-react";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
@@ -14,6 +14,7 @@ import {
   fspPriceLarge,
 } from "./fsp-layout";
 import {
+  fspAnimateEntrance,
   fspCheckoutHref,
   fspPadCountdownDigits,
   fspResolveCampaignEnd,
@@ -50,25 +51,18 @@ export function FspStockUrgency({
   block,
   locale,
   checkoutAnchorId,
+  preview,
+  previewViewport,
 }: {
   block: Block;
   locale: LandingThemeLocale;
   checkoutAnchorId: string | null;
+  preview?: boolean;
+  previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
-  const [end] = useState<number>(() => fspResolveCampaignEnd());
-  const [now, setNow] = useState<number>(() => Date.now());
-
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  const remain = Math.max(0, end - now);
-  const totalSec = Math.floor(remain / 1000);
-  const hours = Math.floor(totalSec / 3600);
-  const minutes = Math.floor((totalSec % 3600) / 60);
-  const seconds = totalSec % 60;
+  const animate = fspAnimateEntrance(preview, reduced, previewViewport);
+  const { hours, minutes, seconds } = useLiveCampaignCountdown(fspResolveCampaignEnd);
 
   const items = block.items;
   const href = fspCheckoutHref(checkoutAnchorId);
@@ -115,8 +109,8 @@ export function FspStockUrgency({
         {/* Big countdown */}
         <motion.div
           className="mx-auto mt-9 flex max-w-2xl items-center justify-center gap-3"
-          initial={reduced ? false : { opacity: 0, y: 16 }}
-          whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+          initial={animate ? { opacity: 0, y: 16 } : false}
+          whileInView={animate ? { opacity: 1, y: 0 } : undefined}
           viewport={{ once: true, margin: "-60px" }}
           transition={{ duration: 0.55, ease: "easeOut" }}
         >
@@ -159,8 +153,8 @@ export function FspStockUrgency({
               <div className="relative mt-5 h-4 overflow-hidden rounded-full bg-white/12 ring-1 ring-inset ring-white/15">
                 <motion.div
                   className="h-full rounded-full bg-gradient-to-r from-[#FACC15] via-[#F97316] to-[#EF4444] shadow-[inset_0_-2px_4px_rgba(0,0,0,0.18)]"
-                  initial={reduced ? false : { width: 0 }}
-                  whileInView={reduced ? undefined : { width: `${consumedPct}%` }}
+                  initial={animate ? { width: 0 } : false}
+                  whileInView={animate ? { width: `${consumedPct}%` } : undefined}
                   viewport={{ once: true, margin: "-40px" }}
                   transition={{ duration: 1.1, ease: "easeOut" }}
                 />

@@ -10,6 +10,7 @@ import {
   PackageCheck,
   CircleDot,
 } from "lucide-react";
+import type { LandingProduct } from "@/components/landing/types";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 import {
@@ -31,6 +32,7 @@ import {
   fspLeadingVar,
   fspPreferCompactLayout,
   fspSectionAnchor,
+  fspAnimateEntrance,
 } from "./fsp-utils";
 
 type HeroBlock = Extract<LandingBlock, { type: "hero" }>;
@@ -61,25 +63,40 @@ type HeroBlock = Extract<LandingBlock, { type: "hero" }>;
  *  - `fdfDealPanel.footer` carries the trust micro-line under CTA
  * All four come from the shared persisted hero block — no schema change.
  */
+function resolveHeroBanner(block: HeroBlock, product: LandingProduct): string | null {
+  const fromBlock = block.bannerUrl?.trim();
+  if (fromBlock) return fromBlock;
+  const fromProduct = product.images
+    .map((u) => (typeof u === "string" ? u.trim() : ""))
+    .find(Boolean);
+  if (fromProduct) return fromProduct;
+  return "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1600&q=80";
+}
+
 export function FspHero({
   block,
+  product,
   checkoutAnchorId,
   locale,
+  preview,
   previewViewport,
 }: {
   block: HeroBlock;
+  product: LandingProduct;
   checkoutAnchorId: string | null;
   locale: LandingThemeLocale;
+  preview?: boolean;
   previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
+  const animate = fspAnimateEntrance(preview, reduced, previewViewport);
   const compact = fspPreferCompactLayout(previewViewport);
   const leading = fspLeadingVar(locale);
   const defaults = fspDefaultHeroCta(locale);
   const href = fspCheckoutHref(checkoutAnchorId);
   const ctaLabel = block.ctaLabel?.trim() || defaults.primary;
   const secondaryLabel = block.secondaryCtaLabel?.trim() || defaults.secondary;
-  const banner = block.bannerUrl?.trim() || null;
+  const banner = resolveHeroBanner(block, product);
 
   const dp = block.fdfDealPanel;
   const discountLabel =
@@ -119,8 +136,8 @@ export function FspHero({
         <motion.p
           className={fspEyebrow}
           style={{ lineHeight: leading }}
-          initial={reduced ? false : { opacity: 0, y: -8 }}
-          animate={reduced ? undefined : { opacity: 1, y: 0 }}
+          initial={animate ? { opacity: 0, y: -8 } : false}
+          animate={animate ? { opacity: 1, y: 0 } : undefined}
           transition={{ duration: 0.4, ease: "easeOut" }}
         >
           <Zap className="h-3 w-3" aria-hidden />
@@ -137,8 +154,8 @@ export function FspHero({
           lineHeight: locale === "bn" ? 1.15 : 1.04,
           maxWidth: compact ? "20ch" : "18ch",
         }}
-        initial={reduced ? false : { opacity: 0, y: 14 }}
-        animate={reduced ? undefined : { opacity: 1, y: 0 }}
+        initial={animate ? { opacity: 0, y: 14 } : false}
+        animate={animate ? { opacity: 1, y: 0 } : undefined}
         transition={{ duration: 0.5, ease: "easeOut", delay: 0.05 }}
       >
         {block.heading}
@@ -148,8 +165,8 @@ export function FspHero({
         <motion.p
           className="mt-4 max-w-prose text-white/82"
           style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
-          initial={reduced ? false : { opacity: 0, y: 10 }}
-          animate={reduced ? undefined : { opacity: 1, y: 0 }}
+          initial={animate ? { opacity: 0, y: 10 } : false}
+          animate={animate ? { opacity: 1, y: 0 } : undefined}
           transition={{ duration: 0.5, ease: "easeOut", delay: 0.12 }}
         >
           {block.sub}
@@ -159,8 +176,8 @@ export function FspHero({
       {/* Price block — dominant numeric hierarchy */}
       <motion.div
         className="mt-7 flex flex-wrap items-end gap-x-4 gap-y-1"
-        initial={reduced ? false : { opacity: 0, y: 10 }}
-        animate={reduced ? undefined : { opacity: 1, y: 0 }}
+        initial={animate ? { opacity: 0, y: 10 } : false}
+        animate={animate ? { opacity: 1, y: 0 } : undefined}
         transition={{ duration: 0.5, ease: "easeOut", delay: 0.18 }}
       >
         <p className={`${fspPriceHuge} text-[#FACC15]`}>{dealTitle}</p>
@@ -170,8 +187,8 @@ export function FspHero({
 
       <motion.div
         className="mt-7 flex w-full flex-col gap-3 sm:max-w-xl sm:flex-row sm:items-center"
-        initial={reduced ? false : { opacity: 0, y: 12 }}
-        animate={reduced ? undefined : { opacity: 1, y: 0 }}
+        initial={animate ? { opacity: 0, y: 12 } : false}
+        animate={animate ? { opacity: 1, y: 0 } : undefined}
         transition={{ duration: 0.5, ease: "easeOut", delay: 0.24 }}
       >
         <a href={href} className={fspCtaPrimary}>
@@ -191,8 +208,8 @@ export function FspHero({
 
       <motion.p
         className="mt-5 text-[12px] font-semibold leading-snug text-white/72"
-        initial={reduced ? false : { opacity: 0 }}
-        animate={reduced ? undefined : { opacity: 1 }}
+        initial={animate ? { opacity: 0 } : false}
+        animate={animate ? { opacity: 1 } : undefined}
         transition={{ duration: 0.5, ease: "easeOut", delay: 0.32 }}
       >
         <ShieldCheck
@@ -205,8 +222,8 @@ export function FspHero({
       <motion.ul
         className="mt-5 flex flex-wrap gap-2"
         aria-label={locale === "bn" ? "ট্রাস্ট ব্যাজ" : "Trust badges"}
-        initial={reduced ? false : { opacity: 0, y: 10 }}
-        animate={reduced ? undefined : { opacity: 1, y: 0 }}
+        initial={animate ? { opacity: 0, y: 10 } : false}
+        animate={animate ? { opacity: 1, y: 0 } : undefined}
         transition={{ duration: 0.5, ease: "easeOut", delay: 0.36 }}
       >
         {trustChips.map(({ icon: Icon, label }) => (
@@ -222,15 +239,15 @@ export function FspHero({
   const productColumn = (
     <motion.div
       className="relative w-full min-w-0"
-      initial={reduced ? false : { opacity: 0, scale: 0.96 }}
-      animate={reduced ? undefined : { opacity: 1, scale: 1 }}
-      transition={{ duration: 0.7, ease: "easeOut" }}
+      initial={animate ? { opacity: 0, scale: 0.96 } : false}
+      animate={animate ? { opacity: 1, scale: 1 } : undefined}
+      transition={animate ? { duration: 0.7, ease: "easeOut" } : undefined}
     >
       {/* Floating tilted discount badge — top-right */}
       <motion.div
         className={`${fspBadgeDiscount} absolute -right-2 top-3 z-30 rotate-[-6deg] sm:-right-4 sm:top-5`}
-        initial={reduced ? false : { opacity: 0, scale: 0.6, rotate: 12 }}
-        animate={reduced ? undefined : { opacity: 1, scale: 1, rotate: -6 }}
+        initial={animate ? { opacity: 0, scale: 0.6, rotate: 12 } : false}
+        animate={animate ? { opacity: 1, scale: 1, rotate: -6 } : undefined}
         transition={{ duration: 0.55, ease: "easeOut", delay: 0.4 }}
       >
         <span className="text-[10px] tracking-[0.18em]">
@@ -270,8 +287,8 @@ export function FspHero({
       {/* Live order pulse — bottom-left chip */}
       <motion.div
         className="absolute -bottom-4 left-3 z-30 flex items-center gap-2 rounded-2xl bg-[#FACC15] px-3.5 py-2 shadow-[0_18px_38px_-14px_rgba(250,204,21,0.6),0_4px_10px_-3px_rgba(15,23,42,0.32)] ring-1 ring-inset ring-[#0F172A]/15 sm:-bottom-5 sm:left-5"
-        initial={reduced ? false : { opacity: 0, y: 12 }}
-        animate={reduced ? undefined : { opacity: 1, y: 0 }}
+        initial={animate ? { opacity: 0, y: 12 } : false}
+        animate={animate ? { opacity: 1, y: 0 } : undefined}
         transition={{ duration: 0.6, ease: "easeOut", delay: 0.5 }}
       >
         <span className="relative flex h-2.5 w-2.5">

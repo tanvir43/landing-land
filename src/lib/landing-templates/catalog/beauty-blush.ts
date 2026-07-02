@@ -2,6 +2,10 @@ import type { LandingTemplate } from "../types";
 
 const id = "beauty-blush";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1612817288484-6f916006741a?auto=format&fit=crop&w=1600&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Blush & Bloom",
@@ -28,6 +32,8 @@ const template: LandingTemplate = {
         ctaLabel: "Shop now",
         layout: "stacked",
         overlay: "light",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_features`,
@@ -81,6 +87,8 @@ const template: LandingTemplate = {
         ctaLabel: "এখনই কিনুন",
         layout: "stacked",
         overlay: "light",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_features`,

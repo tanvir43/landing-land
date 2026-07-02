@@ -7,11 +7,13 @@ import { useViewFadeMotion } from "./_motion";
 export function AuroraMetrics({
   block,
   locale,
+  animateEntrance = false,
 }: {
   block: Extract<LandingBlock, { type: "metrics" }>;
   locale: LandingThemeLocale;
+  animateEntrance?: boolean;
 }) {
-  const fade = useViewFadeMotion();
+  const fade = useViewFadeMotion(0, animateEntrance);
   const leading = locale === "bn" ? "var(--lp-leading-bn)" : "var(--lp-leading-en)";
 
   return (

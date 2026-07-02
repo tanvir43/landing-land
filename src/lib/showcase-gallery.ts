@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { getTemplateById } from "@/lib/landing-templates";
 import { getOrCreateSiteSettings } from "@/lib/settings";
 import { buildPublishedLandingLiveUrl } from "@/lib/published-landing-url";
 
@@ -57,18 +58,24 @@ export async function getShowcaseGalleryCards(): Promise<ShowcaseGalleryCard[]> 
 
     const page = await prisma.landingPage.findFirst({
       where: { tenantId: tenant.id, slug: item.landingSlug, isPublished: true },
-      select: { title: true },
+      select: { title: true, templateId: true },
     });
     if (!page) continue;
 
     const liveHref = await buildPublishedLandingLiveUrl(tenant.id, item.landingSlug);
+    const templateId = page.templateId?.trim() || null;
+    const template = templateId ? getTemplateById(templateId) : undefined;
+    /** Built-in template demo — avoids tenant product/block mismatches in the slider. */
+    const previewHref = template
+      ? `/templates/${encodeURIComponent(template.id)}/preview`
+      : `/landing/${encodeURIComponent(item.landingSlug)}?tenant=${encodeURIComponent(item.tenantSlug)}&from=sniporder&preview=1`;
 
     cards.push({
       tenantSlug: item.tenantSlug,
       landingSlug: item.landingSlug,
       title: page.title,
       tenantName: tenant.name,
-      previewHref: `/landing/${encodeURIComponent(item.landingSlug)}?tenant=${encodeURIComponent(item.tenantSlug)}&from=sniporder&preview=1`,
+      previewHref,
       liveHref,
     });
   }

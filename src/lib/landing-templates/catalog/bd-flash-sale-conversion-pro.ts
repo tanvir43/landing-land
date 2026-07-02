@@ -2,6 +2,16 @@ import type { LandingTemplate } from "../types";
 
 const id = "bd-flash-sale-conversion-pro";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1600&q=80",
+  packSingle:
+    "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80",
+  packDuo:
+    "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80",
+  packFamily:
+    "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=800&q=80",
+} as const;
+
 /**
  * BD Flash Sale Conversion Pro (FSP) — premium BD F-commerce flash-sale
  * landing template.
@@ -73,6 +83,8 @@ const template: LandingTemplate = {
         secondaryCtaLabel: "সব ডিল দেখুন",
         layout: "stacked",
         overlay: "strong",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
         fdfDealPanel: {
           eyebrow: "৬০% ছাড়",
           title: "৳ ১,২৯০ থেকে",
@@ -104,16 +116,22 @@ const template: LandingTemplate = {
             title: "সিঙ্গেল পিক",
             body:
               "১টি ইউনিট · একজনের জন্য পারফেক্ট\n৳ ১,২৯০\nMRP ৳ ১,৯৯০ · সেভ ৩৫%\n• ৭ দিন রিটার্ন\n• এক্সপ্রেস ডেলিভারি\n• ক্যাশ অন ডেলিভারি",
+            imageUrl: IMG.packSingle,
+            imageObjectFit: "cover",
           },
           {
             title: "🔥 ডুও কম্বো · HOT DEAL",
             body:
               "২টি ইউনিট + ফ্রি গিফট · পরিবারের জন্য\n৳ ২,১৯০\nMRP ৳ ৩,৯৮০ · সেভ ৪৫% + ফ্রি ডেলিভারি\n• ২টি প্রিমিয়াম ইউনিট\n• বোনাস গিফট ইনক্লুডেড\n• প্রায়রিটি ডিসপ্যাচ",
+            imageUrl: IMG.packDuo,
+            imageObjectFit: "cover",
           },
           {
             title: "মেগা ফ্যামিলি প্যাক",
             body:
               "৩টি ইউনিট + প্রিমিয়াম গিফট\n৳ ২,৯৯০\nMRP ৳ ৫,৯৭০ · সেভ ৫০% + ফ্রি ডেলিভারি\n• ৩টি প্রিমিয়াম ইউনিট\n• প্রিমিয়াম গিফট\n• ফ্রি ডেলিভারি\n• প্রায়রিটি কাস্টমার সার্ভিস",
+            imageUrl: IMG.packFamily,
+            imageObjectFit: "cover",
           },
         ],
       },
@@ -168,12 +186,12 @@ const template: LandingTemplate = {
           },
           {
             name: "তানিয়া · সিলেট",
-            body: "ফেসবুক অ্যাড দেখে অর্ডার দিয়েছিলাম একটু দ্বিধা নিয়ে — এখন বুঝি কত সঠিক সিদ্ধান্ত ছিল। ডুও কম্বো নিয়েছি — সেভিংসও দারুণ, কোয়ালিটিও দারুণ।",
+            body: "ফেসবুক অ্যাড দেখে অর্ডার দিয়েছিলাম একটু দ্বিধা নিয়ে — এখন বুঝি কত সঠিক সিদ্ধান্ত ছিল। ডুও কম্বো নিয়েছি — সঞ্চয়ও দারুণ, কোয়ালিটিও দারুণ।",
             rating: 5,
           },
           {
             name: "ইমরান · রাজশাহী",
-            body: "বাজারে যেটা ৩,২০০ এর কাছাকাছি, সেইটা এখানে ১,২৯০। প্রথমে সন্দেহ হয়েছিল কোয়ালিটি নিয়ে — কিন্তু পেয়ে বুঝলাম সেইম প্রোডাক্ট। ৫ স্টার দিতেই হবে।",
+            body: "একই পণ্য বাজারে ৩,২০০ টাকার কাছাকাছি বিক্রি হয় — এখানে ১,২৯০। প্রথমে কোয়ালিটি নিয়ে সন্দেহ ছিল — কিন্তু পেয়ে বুঝলাম একই পণ্য। ৫ স্টার দিতেই হবে।",
             rating: 5,
           },
           {
@@ -242,6 +260,8 @@ const template: LandingTemplate = {
         secondaryCtaLabel: "See all deals",
         layout: "stacked",
         overlay: "strong",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
         fdfDealPanel: {
           eyebrow: "60% off",
           title: "From ৳ 1,290",
@@ -273,16 +293,22 @@ const template: LandingTemplate = {
             title: "Single Pick",
             body:
               "1 unit · perfect for one person\n৳ 1,290\nMRP ৳ 1,990 · Save 35%\n• 7-day returns\n• Express delivery\n• Cash on delivery",
+            imageUrl: IMG.packSingle,
+            imageObjectFit: "cover",
           },
           {
             title: "🔥 Duo Combo · HOT DEAL",
             body:
               "2 units + free gift · made for households\n৳ 2,190\nMRP ৳ 3,980 · Save 45% + Free delivery\n• 2 premium units\n• Bonus gift included\n• Priority dispatch",
+            imageUrl: IMG.packDuo,
+            imageObjectFit: "cover",
           },
           {
             title: "Mega Family Pack",
             body:
               "3 units + premium gift bundle\n৳ 2,990\nMRP ৳ 5,970 · Save 50% + Free delivery\n• 3 premium units\n• Premium gift\n• Free delivery\n• Priority customer support",
+            imageUrl: IMG.packFamily,
+            imageObjectFit: "cover",
           },
         ],
       },

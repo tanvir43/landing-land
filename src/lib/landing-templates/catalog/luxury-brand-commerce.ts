@@ -2,6 +2,24 @@ import type { LandingTemplate } from "../types";
 
 const id = "luxury-brand-commerce";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=1600&q=80",
+  philosophy:
+    "https://images.unsplash.com/photo-1631730359585-38a4935cbec4?auto=format&fit=crop&w=1600&q=80",
+  signature:
+    "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=1600&q=80",
+  showcaseEssence:
+    "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=800&q=80",
+  showcaseDuo:
+    "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=800&q=80",
+  showcaseChest:
+    "https://images.unsplash.com/photo-1612817288484-6f916006741a?auto=format&fit=crop&w=800&q=80",
+  offerSignature:
+    "https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=800&q=80",
+  offerPair:
+    "https://images.unsplash.com/photo-1571781926291-c477ebfd024b?auto=format&fit=crop&w=800&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Luxury Brand Commerce",
@@ -33,6 +51,8 @@ const template: LandingTemplate = {
         secondaryCtaLabel: "Our philosophy",
         layout: "overlay",
         overlay: "strong",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_philosophy`,
@@ -42,6 +62,8 @@ const template: LandingTemplate = {
         body:
           "Born from a refusal to compromise.\n\nOur house exists for those who measure quality in texture, provenance, and the quiet confidence of things made well. This is not fast commerce — it is a relationship with craft.",
         side: "left",
+        imageUrl: IMG.philosophy,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_showcase`,
@@ -53,14 +75,20 @@ const template: LandingTemplate = {
           {
             title: "No. I · Signature Essence",
             body: "Single-origin · hand-finished vessel\nThe house emblem — for those who begin here",
+            imageUrl: IMG.showcaseEssence,
+            imageObjectFit: "cover",
           },
           {
             title: "No. II · Ritual Duo",
             body: "Paired ceremony · numbered edition\nMorning and evening, composed as one",
+            imageUrl: IMG.showcaseDuo,
+            imageObjectFit: "cover",
           },
           {
             title: "No. III · Atelier Chest",
             body: "Complete ritual · presentation case\nThe definitive gift — limited each season",
+            imageUrl: IMG.showcaseChest,
+            imageObjectFit: "cover",
           },
         ],
       },
@@ -72,6 +100,8 @@ const template: LandingTemplate = {
         body:
           "Unboxing is the first chapter.\n\nLayered tissue, embossed seal, and a note from the atelier — because luxury lives in what you feel before the product speaks.",
         side: "right",
+        imageUrl: IMG.signature,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_craft`,
@@ -127,10 +157,14 @@ const template: LandingTemplate = {
           {
             title: "Maison Signature",
             body: "The complete ritual in presentation case\nFrom ৳4,800\nComplimentary atelier note",
+            imageUrl: IMG.offerSignature,
+            imageObjectFit: "cover",
           },
           {
             title: "Discovery Pair",
             body: "Two essentials · ideal first commitment\nFrom ৳2,200\nLimited seasonal allocation",
+            imageUrl: IMG.offerPair,
+            imageObjectFit: "cover",
           },
         ],
       },
@@ -164,6 +198,8 @@ const template: LandingTemplate = {
         secondaryCtaLabel: "আমাদের দর্শন",
         layout: "overlay",
         overlay: "strong",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_philosophy`,
@@ -173,6 +209,8 @@ const template: LandingTemplate = {
         body:
           "আপোস না করার সিদ্ধান্ত থেকে জন্ম।\n\nআমাদের হাউস তাদের জন্য — যারা গুণমান মাপে টেক্সচার, উৎস, আর ভালো জিনিসের শান্ত আত্মবিশ্বাসে। এটা দ্রুত কমার্স নয় — কারুশিল্পের সাথে সম্পর্ক।",
         side: "left",
+        imageUrl: IMG.philosophy,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_showcase`,
@@ -184,14 +222,20 @@ const template: LandingTemplate = {
           {
             title: "নং ১ · সিগনেচার এসেন্স",
             body: "একক উৎস · হাতে সমাপ্ত পাত্র\nহাউসের প্রতীক — যারা এখান থেকে শুরু করেন",
+            imageUrl: IMG.showcaseEssence,
+            imageObjectFit: "cover",
           },
           {
             title: "নং ২ · রীতিনীতি যুগল",
             body: "জোড়া অনুষ্ঠান · নম্বরযুক্ত সংস্করণ\nসকাল ও সন্ধ্যা, একটি রচনায়",
+            imageUrl: IMG.showcaseDuo,
+            imageObjectFit: "cover",
           },
           {
             title: "নং ৩ · অ্যাটেলিয়ার চেস্ট",
             body: "সম্পূর্ণ রীতি · উপস্থাপনা বাক্স\nনির্ধারক উপহার — প্রতি মৌসুমে সীমিত",
+            imageUrl: IMG.showcaseChest,
+            imageObjectFit: "cover",
           },
         ],
       },
@@ -203,6 +247,8 @@ const template: LandingTemplate = {
         body:
           "আনবক্সিং প্রথম অধ্যায়।\n\nস্তরে স্তরে টিস্যু, এমবস সিল, অ্যাটেলিয়ারের নোট — কারণ বিলাসিতা পণ্য কথা বলার আগেই যা অনুভব করেন।",
         side: "right",
+        imageUrl: IMG.signature,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_craft`,
@@ -258,10 +304,14 @@ const template: LandingTemplate = {
           {
             title: "মেইসন সিগনেচার",
             body: "উপস্থাপনা বাক্সে সম্পূর্ণ রীতি\n৳৪,৮০০ থেকে\nবিনামূল্যে অ্যাটেলিয়ার নোট",
+            imageUrl: IMG.offerSignature,
+            imageObjectFit: "cover",
           },
           {
             title: "ডিসকভারি পেয়ার",
             body: "দুটি প্রয়োজনীয় · প্রথম প্রতিশ্রুতির জন্য আদর্শ\n৳২,২০০ থেকে\nসীমিত মৌসুমি বরাদ্দ",
+            imageUrl: IMG.offerPair,
+            imageObjectFit: "cover",
           },
         ],
       },

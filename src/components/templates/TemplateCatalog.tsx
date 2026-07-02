@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { ExternalLink, SlidersHorizontal } from "lucide-react";
 
+import type { LandingTemplateProductPlan } from "@/lib/landing-templates/types";
 import { formatBdtPrice } from "@/lib/template-pricing";
 
 /** Desktop width the template is rendered at inside the preview before scaling down. */
@@ -14,19 +16,24 @@ export type CatalogItem = {
   id: string;
   name: string;
   description: string;
-  plan: "regular" | "standard" | "premium";
+  /** `null` = plan badge hidden for this template. */
+  plan: LandingTemplateProductPlan | null;
+  /** Built-in default before super-admin overrides. */
+  defaultPlan: LandingTemplateProductPlan;
   previewHref: string;
+  /** Super-admin deep link to catalog plan & price settings for this template. */
+  catalogHref?: string;
   price: number | null;
   compareAtPrice: number | null;
 };
 
-const PLAN_LABEL: Record<CatalogItem["plan"], string> = {
+const PLAN_LABEL: Record<LandingTemplateProductPlan, string> = {
   regular: "রেগুলার",
   standard: "স্ট্যান্ডার্ড",
   premium: "প্রিমিয়াম",
 };
 
-type PlanFilter = "all" | CatalogItem["plan"];
+type PlanFilter = "all" | LandingTemplateProductPlan;
 
 const PLAN_CHIPS: readonly { id: PlanFilter; label: string }[] = [
   { id: "all", label: "সব" },
@@ -49,8 +56,6 @@ function PreviewFrame({ item }: { item: CatalogItem }) {
     const ro = new ResizeObserver(update);
     ro.observe(el);
 
-    // Mount the iframe only once the card scrolls near the viewport, so a
-    // catalog of dozens of templates doesn't open dozens of iframes at once.
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
@@ -102,12 +107,13 @@ function PreviewFrame({ item }: { item: CatalogItem }) {
 }
 
 function PriceTag({ item }: { item: CatalogItem }) {
-  if (item.price == null) {
-    return <span className="text-sm font-medium text-neutral-400">মূল্য শীঘ্রই</span>;
-  }
+  if (item.price == null) return null;
   return (
     <span className="flex items-baseline gap-2">
-      <span className="text-lg font-bold text-neutral-900">{formatBdtPrice(item.price)}</span>
+      <span className="flex items-baseline gap-0.5">
+        <span className="text-lg font-bold text-neutral-900">{formatBdtPrice(item.price)}</span>
+        <span className="text-xs font-medium text-neutral-500">/মাস</span>
+      </span>
       {item.compareAtPrice != null && (
         <span className="text-sm font-medium text-neutral-400 line-through">
           {formatBdtPrice(item.compareAtPrice)}
@@ -118,24 +124,28 @@ function PriceTag({ item }: { item: CatalogItem }) {
 }
 
 function Card({ item }: { item: CatalogItem }) {
+  const hasPrice = item.price != null;
+
   return (
-    <a
-      href={item.previewHref}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-    >
-      <div className="relative">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+      <a
+        href={item.previewHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="relative block"
+      >
         <PreviewFrame item={item} />
         <div className="absolute inset-0 bg-transparent transition group-hover:bg-emerald-900/5" />
-        <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-emerald-700 shadow-sm backdrop-blur">
-          {PLAN_LABEL[item.plan]}
-        </span>
+        {item.plan != null ? (
+          <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-emerald-700 shadow-sm backdrop-blur">
+            {PLAN_LABEL[item.plan]}
+          </span>
+        ) : null}
         <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-neutral-700 opacity-0 shadow-sm backdrop-blur transition group-hover:opacity-100">
           <ExternalLink className="h-3.5 w-3.5" />
           লাইভ দেখুন
         </span>
-      </div>
+      </a>
       <div className="flex flex-1 flex-col gap-2 px-5 py-4">
         <div>
           <p className="truncate text-base font-semibold text-neutral-900">{item.name}</p>
@@ -143,12 +153,23 @@ function Card({ item }: { item: CatalogItem }) {
             {item.description}
           </p>
         </div>
-        <div className="mt-auto flex items-center justify-between pt-2">
-          <PriceTag item={item} />
-          <ExternalLink className="h-4 w-4 shrink-0 text-neutral-400 transition group-hover:text-[#059669]" />
-        </div>
+        {hasPrice || item.catalogHref ? (
+          <div className="mt-auto flex items-center justify-between gap-3 pt-2">
+            <PriceTag item={item} />
+            {item.catalogHref ? (
+              <Link
+                href={item.catalogHref}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-900 transition hover:border-emerald-300 hover:bg-emerald-100"
+                title="প্ল্যান ও মূল্য সম্পাদনা"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                প্ল্যান ও মূল্য
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
       </div>
-    </a>
+    </article>
   );
 }
 

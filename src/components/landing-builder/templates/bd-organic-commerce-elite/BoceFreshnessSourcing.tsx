@@ -6,7 +6,7 @@ import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 import { BoceSectionShell } from "./BoceSectionShell";
 import { boceChapter, boceH2 } from "./boce-layout";
-import { boceLeadingVar, boceSectionEyebrow, boceSplitBody } from "./boce-utils";
+import { boceAnimateEntrance, boceLeadingVar, boceSectionEyebrow, boceSplitBody } from "./boce-utils";
 
 type Block = Extract<LandingBlock, { type: "image-text" }>;
 
@@ -25,13 +25,16 @@ type Block = Extract<LandingBlock, { type: "image-text" }>;
 export function BoceFreshnessSourcing({
   block,
   locale,
+  preview,
   previewViewport,
 }: {
   block: Block;
   locale: LandingThemeLocale;
+  preview?: boolean;
   previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
+  const animate = boceAnimateEntrance(preview, reduced, previewViewport);
   const leading = boceLeadingVar(locale);
   const { lead, rest } = boceSplitBody(block.body);
   const imageOnRight = (block.side ?? "right") === "right";
@@ -66,8 +69,8 @@ export function BoceFreshnessSourcing({
   const figure = (
     <motion.div
       className="relative w-full min-w-0"
-      initial={reduced ? false : { opacity: 0, scale: 0.97 }}
-      whileInView={reduced ? undefined : { opacity: 1, scale: 1 }}
+      initial={animate ? { opacity: 0, scale: 0.97 } : false}
+      whileInView={animate ? { opacity: 1, scale: 1 } : undefined}
       viewport={{ once: true, margin: "-80px" }}
       transition={{ duration: 0.6, ease: "easeOut" }}
     >
@@ -127,8 +130,8 @@ export function BoceFreshnessSourcing({
   const copy = (
     <motion.div
       className="min-w-0"
-      initial={reduced ? false : { opacity: 0, y: 16 }}
-      whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+      initial={animate ? { opacity: 0, y: 16 } : false}
+      whileInView={animate ? { opacity: 1, y: 0 } : undefined}
       viewport={{ once: true, margin: "-80px" }}
       transition={{ duration: 0.55, ease: "easeOut" }}
     >

@@ -91,8 +91,10 @@ export function BdFlashSaleConversionProRenderer({
       inner = (
         <FspHero
           block={block}
+          product={product}
           checkoutAnchorId={checkoutAnchorId}
           locale={locale}
+          preview={preview}
           previewViewport={previewViewport}
         />
       );
@@ -103,6 +105,7 @@ export function BdFlashSaleConversionProRenderer({
           block={block}
           locale={locale}
           checkoutAnchorId={checkoutAnchorId}
+          preview={preview}
           previewViewport={previewViewport}
         />
       );
@@ -113,15 +116,30 @@ export function BdFlashSaleConversionProRenderer({
           block={block}
           locale={locale}
           checkoutAnchorId={checkoutAnchorId}
+          preview={preview}
           previewViewport={previewViewport}
         />
       );
     } else if (block.type === "feature-grid" && sk === "why-buying") {
       useAnchor = true;
-      inner = <FspWhyBuying block={block} locale={locale} />;
+      inner = (
+        <FspWhyBuying
+          block={block}
+          locale={locale}
+          preview={preview}
+          previewViewport={previewViewport}
+        />
+      );
     } else if (block.type === "testimonials" && sk === "customer-reviews") {
       useAnchor = true;
-      inner = <FspReviewsWall block={block} locale={locale} />;
+      inner = (
+        <FspReviewsWall
+          block={block}
+          locale={locale}
+          preview={preview}
+          previewViewport={previewViewport}
+        />
+      );
     } else if (block.type === "metrics" && sk === "stock-urgency") {
       useAnchor = true;
       inner = (
@@ -129,6 +147,8 @@ export function BdFlashSaleConversionProRenderer({
           block={block}
           locale={locale}
           checkoutAnchorId={checkoutAnchorId}
+          preview={preview}
+          previewViewport={previewViewport}
         />
       );
     } else if (block.type === "checkout" && sk === "checkout") {

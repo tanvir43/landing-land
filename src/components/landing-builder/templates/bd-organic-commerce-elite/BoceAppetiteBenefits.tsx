@@ -5,7 +5,7 @@ import { Sparkles, Leaf, ArrowUpRight } from "lucide-react";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import { BoceSectionShell } from "./BoceSectionShell";
 import { boceChapter, boceH2, boceH3, boceLeafCard, bocePackCopy } from "./boce-layout";
-import { boceLeadingVar, boceSectionEyebrow } from "./boce-utils";
+import { boceAnimateEntrance, boceLeadingVar, boceSectionEyebrow } from "./boce-utils";
 
 type Block = Extract<LandingBlock, { type: "feature-grid" }>;
 
@@ -28,11 +28,16 @@ type Block = Extract<LandingBlock, { type: "feature-grid" }>;
 export function BoceAppetiteBenefits({
   block,
   locale,
+  preview,
+  previewViewport,
 }: {
   block: Block;
   locale: LandingThemeLocale;
+  preview?: boolean;
+  previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
+  const animate = boceAnimateEntrance(preview, reduced, previewViewport);
   const leading = boceLeadingVar(locale);
   const items = block.items;
   if (items.length === 0) return null;
@@ -59,8 +64,8 @@ export function BoceAppetiteBenefits({
         {hero ? (
           <motion.article
             className={`${boceLeafCard} relative mt-10 overflow-hidden p-6 sm:p-8 lg:p-10`}
-            initial={reduced ? false : { opacity: 0, y: 18 }}
-            whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+            initial={animate ? { opacity: 0, y: 18 } : false}
+            whileInView={animate ? { opacity: 1, y: 0 } : undefined}
             viewport={{ once: true, margin: "-80px" }}
             transition={{ duration: 0.55, ease: "easeOut" }}
           >
@@ -136,8 +141,8 @@ export function BoceAppetiteBenefits({
                 <motion.article
                   key={i}
                   className="group relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--lp-primary)_14%,var(--lp-border))] bg-[var(--lp-surface)] p-6 shadow-[0_2px_6px_rgba(15,23,42,0.05)] transition hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--lp-primary)_26%,var(--lp-border))] hover:shadow-[0_18px_36px_-18px_color-mix(in_srgb,var(--lp-primary)_30%,transparent)]"
-                  initial={reduced ? false : { opacity: 0, y: 18 }}
-                  whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+                  initial={animate ? { opacity: 0, y: 18 } : false}
+                  whileInView={animate ? { opacity: 1, y: 0 } : undefined}
                   viewport={{ once: true, margin: "-80px" }}
                   transition={{ duration: 0.5, ease: "easeOut", delay: i * 0.05 }}
                 >

@@ -2,6 +2,18 @@ import type { LandingTemplate } from "../types";
 
 const id = "bd-video-sales-funnel-elite";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=1600&q=80",
+  pain: "https://images.unsplash.com/photo-1542010589005-d1eacc3918f2?auto=format&fit=crop&w=1600&q=80",
+  solution: "https://images.unsplash.com/photo-1556228453-efd6c1ff04f6?auto=format&fit=crop&w=1600&q=80",
+  demoUnbox:
+    "https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?auto=format&fit=crop&w=800&q=80",
+  demoUse:
+    "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80",
+  demoResult:
+    "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80",
+} as const;
+
 /**
  * BD Video Sales Funnel Elite (VSF) — premium video-first BD F-commerce template.
  *
@@ -55,6 +67,8 @@ const template: LandingTemplate = {
         layout: "stacked",
         overlay: "strong",
         videoEnabled: true,
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
         fdfDealPanel: {
           eyebrow: "৬০% ছাড়",
           title: "মাত্র ৳ ১,১৯০",
@@ -70,6 +84,8 @@ const template: LandingTemplate = {
         heading: "আগে যা হতো — সময় নষ্ট, ফল পাচ্ছেন না",
         body:
           "রান্নাঘর, সৌন্দর্য বা ঘরের কাজ — অনেক প্রোডাক্ট দেখলেও বুঝতে পারেন না আসলে কাজ করবে কিনা। ভিডিওতে যা দেখেছেন, বাজারে সেটা মেলে না — টাকা যায়, সমস্যা থেকে যায়।",
+        imageUrl: IMG.pain,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_solution`,
@@ -79,6 +95,8 @@ const template: LandingTemplate = {
         heading: "এখন — এক প্রোডাক্ট, স্পষ্ট ফলাফল",
         body:
           "আমাদের প্রোডাক্ট ভিডিও ডেমোর মতোই কাজ করে — সহজ ব্যবহার, দ্রুত ফল, COD তে ঝুঁকি ছাড়া ট্রাই। হাতে পেয়ে চেক করে তারপর পেমেন্ট।",
+        imageUrl: IMG.solution,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_demo`,
@@ -91,16 +109,22 @@ const template: LandingTemplate = {
             title: "📹 স্টেপ ১ · আনবক্স",
             body:
               "বক্স খুলেই বুঝবেন কোয়ালিটি\n৳ ১,১৯০\nMRP ৳ ২,৯৯০ · সেভ ৬০%\n• সিল্ড প্যাক\n• ইউজার গাইড বাংলায়",
+            imageUrl: IMG.demoUnbox,
+            imageObjectFit: "cover",
           },
           {
             title: "🔥 স্টেপ ২ · রিয়েল ইউজ · HOT",
             body:
               "ভিডিওর মতোই ব্যবহার — ২ মিনিট সেটআপ\n৳ ১,১৯০\n• দৈনিক ব্যবহারে সময় বাঁচে\n• পরিবারের জন্য পারফেক্ট\n• প্রায়রিটি ডিসপ্যাচ",
+            imageUrl: IMG.demoUse,
+            imageObjectFit: "cover",
           },
           {
             title: "স্টেপ ৩ · ফলাফল",
             body:
               "আগে-পরের পার্থক্য নিজে দেখুন\n৳ ১,১৯০\n• ৭ দিন রিটার্ন\n• ফ্রি ডেলিভারি ঢাকা\n• ক্যাশ অন ডেলিভারি",
+            imageUrl: IMG.demoResult,
+            imageObjectFit: "cover",
           },
         ],
       },
@@ -213,6 +237,8 @@ const template: LandingTemplate = {
         layout: "stacked",
         overlay: "strong",
         videoEnabled: true,
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
         fdfDealPanel: {
           eyebrow: "60% off",
           title: "Only ৳ 1,190",
@@ -228,6 +254,8 @@ const template: LandingTemplate = {
         heading: "Before — wasted time, no real results",
         body:
           "Kitchen, beauty, home fixes — you've seen dozens of products but can't tell what actually works. The ad looked great; what arrives often doesn't match — money gone, problem stays.",
+        imageUrl: IMG.pain,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_solution`,
@@ -237,6 +265,8 @@ const template: LandingTemplate = {
         heading: "Now — one product, clear outcome",
         body:
           "Our product works like the video demo — simple to use, fast payoff, try risk-free with COD. Inspect on delivery, pay only when you're happy.",
+        imageUrl: IMG.solution,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_demo`,
@@ -249,16 +279,22 @@ const template: LandingTemplate = {
             title: "📹 Step 1 · Unbox",
             body:
               "Quality obvious from the seal\n৳ 1,190\nMRP ৳ 2,990 · Save 60%\n• Sealed pack\n• Bengali user guide",
+            imageUrl: IMG.demoUnbox,
+            imageObjectFit: "cover",
           },
           {
             title: "🔥 Step 2 · Real use · HOT",
             body:
               "Works like the ad — 2-minute setup\n৳ 1,190\n• Saves time daily\n• Perfect for households\n• Priority dispatch",
+            imageUrl: IMG.demoUse,
+            imageObjectFit: "cover",
           },
           {
             title: "Step 3 · Results",
             body:
               "See the before/after yourself\n৳ 1,190\n• 7-day returns\n• Free Dhaka delivery\n• Cash on delivery",
+            imageUrl: IMG.demoResult,
+            imageObjectFit: "cover",
           },
         ],
       },
@@ -305,7 +341,7 @@ const template: LandingTemplate = {
           },
           {
             name: "Puja · Khulna",
-            body: "Sent a screenshot — they confirmed quickly. Recommend.",
+            body: "Sent a screenshot — they confirmed quickly. Highly recommended.",
             rating: 5,
           },
           {

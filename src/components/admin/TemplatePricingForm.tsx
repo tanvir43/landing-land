@@ -37,9 +37,14 @@ function toDraft(price?: TemplatePrice): DraftEntry {
 export function TemplatePricingForm({
   templates,
   initialPricing,
+  compact = false,
+  /** When true, saving merges into existing `initialPricing` (for single-template edits). */
+  mergeWithExistingPricing = false,
 }: {
   templates: PricingTemplateRow[];
   initialPricing: Record<string, TemplatePrice>;
+  compact?: boolean;
+  mergeWithExistingPricing?: boolean;
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -116,10 +121,22 @@ export function TemplatePricingForm({
     e.preventDefault();
     setLoading(true);
     try {
-      const payload: Record<string, { price: number; compareAtPrice: number | null }> = {};
+      const payload: Record<string, { price: number; compareAtPrice: number | null }> =
+        mergeWithExistingPricing
+          ? Object.fromEntries(
+              Object.entries(initialPricing).map(([id, p]) => [
+                id,
+                { price: p.price, compareAtPrice: p.compareAtPrice ?? null },
+              ]),
+            )
+          : {};
+
       for (const [id, entry] of Object.entries(draft)) {
         const price = Number(entry.price);
-        if (!Number.isFinite(price) || price <= 0) continue;
+        if (!Number.isFinite(price) || price <= 0) {
+          if (mergeWithExistingPricing) delete payload[id];
+          continue;
+        }
         const compareAt = Number(entry.compareAtPrice);
         payload[id] = {
           price,
@@ -145,137 +162,168 @@ export function TemplatePricingForm({
     }
   }
 
+  const single = compact && templates.length === 1 ? templates[0]! : null;
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="rounded-xl border border-emerald-900/10 bg-emerald-50/40 p-4 text-sm text-neutral-700">
-        <p className="font-medium text-emerald-950">Pricing shown on the public template catalog</p>
-        <p className="mt-1">
-          Set a selling price (BDT) for each template. Templates with a price appear with a price tag
-          on the public <code className="rounded bg-neutral-100 px-1">/templates</code> page. Leave a
-          price blank to hide its tag. Optional <strong>compare-at</strong> price renders as a
-          strike-through “was” amount.
-        </p>
-        <p className="mt-2 text-xs text-neutral-500">{pricedCount} of {templates.length} templates priced.</p>
-      </div>
-
-      <div className="rounded-xl border border-neutral-200 bg-neutral-50/60 p-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-neutral-900">
-            Bulk pricing by category
-          </h3>
-          <span className="text-xs text-neutral-500">
-            Sets one price for every template in a category
-          </span>
+      {!compact ? (
+        <div className="rounded-xl border border-emerald-900/10 bg-emerald-50/40 p-4 text-sm text-neutral-700">
+          <p className="font-medium text-emerald-950">Pricing shown on the public template catalog</p>
+          <p className="mt-1">
+            Set a selling price (BDT) for each template. Templates with a price show it on the
+            public <code className="rounded bg-neutral-100 px-1">/templates</code> page. Leave a
+            price blank to hide the price on that card. Optional <strong>compare-at</strong> price
+            renders as a strike-through “was” amount.
+          </p>
+          <p className="mt-2 text-xs text-neutral-500">
+            {pricedCount} of {templates.length} templates priced.
+          </p>
         </div>
-        <div className="mt-4 space-y-3">
-          {plansPresent.map(({ plan, count }) => (
-            <div
-              key={plan}
-              className="flex flex-wrap items-end gap-3 rounded-lg border border-neutral-200 bg-white px-3 py-3"
-            >
-              <div className="min-w-[7rem]">
-                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                  {PLAN_LABEL[plan]}
-                </span>
-                <p className="mt-1 text-xs text-neutral-400">{count} templates</p>
-              </div>
-              <label className="flex flex-col text-xs font-medium text-neutral-600">
-                Price (৳)
-                <input
-                  inputMode="numeric"
-                  value={bulk[plan]?.price ?? ""}
-                  onChange={(e) => updateBulk(plan, "price", e.target.value)}
-                  placeholder="—"
-                  className="mt-1 w-28 rounded-lg border border-neutral-300 px-2.5 py-1.5 text-right tabular-nums focus:border-emerald-500 focus:outline-none"
-                />
-              </label>
-              <label className="flex flex-col text-xs font-medium text-neutral-600">
-                Compare-at (৳)
-                <input
-                  inputMode="numeric"
-                  value={bulk[plan]?.compareAtPrice ?? ""}
-                  onChange={(e) => updateBulk(plan, "compareAtPrice", e.target.value)}
-                  placeholder="—"
-                  className="mt-1 w-28 rounded-lg border border-neutral-300 px-2.5 py-1.5 text-right tabular-nums text-neutral-500 focus:border-emerald-500 focus:outline-none"
-                />
-              </label>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => applyPlan(plan)}
-                  className="rounded-lg border border-emerald-700 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
-                >
-                  Apply to all
-                </button>
-                <button
-                  type="button"
-                  onClick={() => clearPlan(plan)}
-                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-600 transition hover:bg-neutral-100"
-                >
-                  Clear
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-        <p className="mt-3 text-xs text-neutral-500">
-          “Apply to all” fills the per-template prices below — review and adjust any individually,
-          then <strong>Save</strong> to publish.
-        </p>
-      </div>
+      ) : null}
 
-      <div className="overflow-hidden rounded-xl border border-neutral-200">
-        <table className="w-full text-sm">
-          <thead className="bg-neutral-50 text-left text-xs font-semibold uppercase tracking-wide text-neutral-500">
-            <tr>
-              <th className="px-4 py-3">Template</th>
-              <th className="px-4 py-3">Plan</th>
-              <th className="px-4 py-3 w-36">Price (৳)</th>
-              <th className="px-4 py-3 w-36">Compare-at (৳)</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-neutral-100">
-            {templates.map((t) => (
-              <tr key={t.id} className="hover:bg-neutral-50/60">
-                <td className="px-4 py-3">
-                  <p className="font-medium text-neutral-900">{t.name}</p>
-                  <p className="text-xs text-neutral-400">{t.id}</p>
-                </td>
-                <td className="px-4 py-3">
-                  <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600">
-                    {PLAN_LABEL[t.productPlan]}
+      {!compact ? (
+        <div className="rounded-xl border border-neutral-200 bg-neutral-50/60 p-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-neutral-900">Bulk pricing by category</h3>
+            <span className="text-xs text-neutral-500">
+              Sets one price for every template in a category
+            </span>
+          </div>
+          <div className="mt-4 space-y-3">
+            {plansPresent.map(({ plan, count }) => (
+              <div
+                key={plan}
+                className="flex flex-wrap items-end gap-3 rounded-lg border border-neutral-200 bg-white px-3 py-3"
+              >
+                <div className="min-w-[7rem]">
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                    {PLAN_LABEL[plan]}
                   </span>
-                </td>
-                <td className="px-4 py-3">
+                  <p className="mt-1 text-xs text-neutral-400">{count} templates</p>
+                </div>
+                <label className="flex flex-col text-xs font-medium text-neutral-600">
+                  Price (৳)
                   <input
                     inputMode="numeric"
-                    value={draft[t.id]?.price ?? ""}
-                    onChange={(e) => update(t.id, "price", e.target.value)}
+                    value={bulk[plan]?.price ?? ""}
+                    onChange={(e) => updateBulk(plan, "price", e.target.value)}
                     placeholder="—"
-                    className="w-28 rounded-lg border border-neutral-300 px-2.5 py-1.5 text-right tabular-nums focus:border-emerald-500 focus:outline-none"
+                    className="mt-1 w-28 rounded-lg border border-neutral-300 px-2.5 py-1.5 text-right tabular-nums focus:border-emerald-500 focus:outline-none"
                   />
-                </td>
-                <td className="px-4 py-3">
+                </label>
+                <label className="flex flex-col text-xs font-medium text-neutral-600">
+                  Compare-at (৳)
                   <input
                     inputMode="numeric"
-                    value={draft[t.id]?.compareAtPrice ?? ""}
-                    onChange={(e) => update(t.id, "compareAtPrice", e.target.value)}
+                    value={bulk[plan]?.compareAtPrice ?? ""}
+                    onChange={(e) => updateBulk(plan, "compareAtPrice", e.target.value)}
                     placeholder="—"
-                    className="w-28 rounded-lg border border-neutral-300 px-2.5 py-1.5 text-right tabular-nums text-neutral-500 focus:border-emerald-500 focus:outline-none"
+                    className="mt-1 w-28 rounded-lg border border-neutral-300 px-2.5 py-1.5 text-right tabular-nums text-neutral-500 focus:border-emerald-500 focus:outline-none"
                   />
-                </td>
-              </tr>
+                </label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => applyPlan(plan)}
+                    className="rounded-lg border border-emerald-700 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                  >
+                    Apply to all
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => clearPlan(plan)}
+                    className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-600 transition hover:bg-neutral-100"
+                  >
+                    Clear
+                  </button>
+                </div>
+              </div>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </div>
+          <p className="mt-3 text-xs text-neutral-500">
+            “Apply to all” fills the per-template prices below — review and adjust any individually,
+            then <strong>Save</strong> to publish.
+          </p>
+        </div>
+      ) : null}
+
+      {single ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="flex flex-col text-sm font-medium text-neutral-700">
+            Price (৳)
+            <input
+              inputMode="numeric"
+              value={draft[single.id]?.price ?? ""}
+              onChange={(e) => update(single.id, "price", e.target.value)}
+              placeholder="e.g. 2990"
+              className="mt-1.5 rounded-lg border border-neutral-300 px-3 py-2.5 text-right text-lg font-semibold tabular-nums focus:border-emerald-500 focus:outline-none"
+            />
+          </label>
+          <label className="flex flex-col text-sm font-medium text-neutral-700">
+            Compare-at (৳)
+            <input
+              inputMode="numeric"
+              value={draft[single.id]?.compareAtPrice ?? ""}
+              onChange={(e) => update(single.id, "compareAtPrice", e.target.value)}
+              placeholder="Optional strike-through"
+              className="mt-1.5 rounded-lg border border-neutral-300 px-3 py-2.5 text-right tabular-nums text-neutral-600 focus:border-emerald-500 focus:outline-none"
+            />
+          </label>
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-xl border border-neutral-200">
+          <table className="w-full text-sm">
+            <thead className="bg-neutral-50 text-left text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              <tr>
+                <th className="px-4 py-3">Template</th>
+                <th className="px-4 py-3">Plan</th>
+                <th className="px-4 py-3 w-36">Price (৳)</th>
+                <th className="px-4 py-3 w-36">Compare-at (৳)</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100">
+              {templates.map((t) => (
+                <tr key={t.id} className="hover:bg-neutral-50/60">
+                  <td className="px-4 py-3">
+                    <p className="font-medium text-neutral-900">{t.name}</p>
+                    <p className="text-xs text-neutral-400">{t.id}</p>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600">
+                      {PLAN_LABEL[t.productPlan]}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <input
+                      inputMode="numeric"
+                      value={draft[t.id]?.price ?? ""}
+                      onChange={(e) => update(t.id, "price", e.target.value)}
+                      placeholder="—"
+                      className="w-28 rounded-lg border border-neutral-300 px-2.5 py-1.5 text-right tabular-nums focus:border-emerald-500 focus:outline-none"
+                    />
+                  </td>
+                  <td className="px-4 py-3">
+                    <input
+                      inputMode="numeric"
+                      value={draft[t.id]?.compareAtPrice ?? ""}
+                      onChange={(e) => update(t.id, "compareAtPrice", e.target.value)}
+                      placeholder="—"
+                      className="w-28 rounded-lg border border-neutral-300 px-2.5 py-1.5 text-right tabular-nums text-neutral-500 focus:border-emerald-500 focus:outline-none"
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <button
         type="submit"
         disabled={loading}
         className="rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white shadow-sm transition hover:bg-emerald-900 disabled:opacity-50"
       >
-        {loading ? "Saving…" : "Save template pricing"}
+        {loading ? "Saving…" : compact ? "Save catalog price" : "Save template pricing"}
       </button>
     </form>
   );

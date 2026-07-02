@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useLiveCampaignCountdown } from "@/lib/use-live-campaign-countdown";
 import { Flame, PhoneCall, Truck, Timer, Zap } from "lucide-react";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import type { LandingSettings } from "@/components/landing/types";
@@ -37,19 +37,7 @@ export function FspTopbar({
   settings: LandingSettings;
   locale: LandingThemeLocale;
 }) {
-  const [end] = useState<number>(() => fspResolveCampaignEnd());
-  const [now, setNow] = useState<number>(() => Date.now());
-
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  const remain = Math.max(0, end - now);
-  const totalSec = Math.floor(remain / 1000);
-  const hours = Math.floor(totalSec / 3600);
-  const minutes = Math.floor((totalSec % 3600) / 60);
-  const seconds = totalSec % 60;
+  const { hours, minutes, seconds } = useLiveCampaignCountdown(fspResolveCampaignEnd);
 
   const labelHr = locale === "bn" ? "ঘণ্টা" : "Hr";
   const labelMin = locale === "bn" ? "মিনিট" : "Min";

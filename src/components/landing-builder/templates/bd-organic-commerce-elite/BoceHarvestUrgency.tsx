@@ -38,14 +38,16 @@ export function BoceHarvestUrgency({
   locale,
   checkoutAnchorId,
   preview,
+  previewViewport,
 }: {
   block: Block;
   locale: LandingThemeLocale;
   checkoutAnchorId: string | null;
   preview?: boolean;
+  previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
-  const animate = boceAnimateEntrance(preview, reduced);
+  const animate = boceAnimateEntrance(preview, reduced, previewViewport);
   const items = block.items;
   if (items.length === 0) return null;
 

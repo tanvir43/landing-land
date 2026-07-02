@@ -586,7 +586,7 @@ export const DEFAULT_MASLAMAS_LOITTA_SHOP_FUNNEL_CONFIG: MaslamasLoittaShopFunne
   },
   footer: {
     copyrightEntity: "Maslama",
-    creditLine: "Developed by 🧡 Team Maslama",
+    creditLine: "Developed by 🧡 Team SnipOrder",
   },
   whatsapp: {
     orderIntroTemplate: "আসসালামু আলাইকুম, {brand} — লইট্যা শুটকি অর্ডার:",

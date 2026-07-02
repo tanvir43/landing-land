@@ -248,7 +248,7 @@ export const DEFAULT_TAAL_PATALI_FUNNEL_CONFIG: TaalPataliFunnelConfig = {
   },
   footer: {
     copyrightEntity: "Maslama",
-    creditLine: "Developed by 🧡 Team Maslama",
+    creditLine: "Developed by 🧡 Team SnipOrder",
   },
   whatsapp: {
     orderIntroTemplate: "আসসালামু আলাইকুম, {brand} — তাল পাটালি / ঝোলা গুড় অর্ডার:",

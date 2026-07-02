@@ -75,6 +75,7 @@ export function renderGenericBlock(block: LandingBlock, ctx: GenericBlockContext
             preview={ctx.preview}
             previewViewport={ctx.previewViewport}
             isDark={ctx.isDark}
+            fallbackBannerUrl={ctx.product.images[0] ?? null}
           />
         </div>
       );

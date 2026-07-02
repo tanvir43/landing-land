@@ -113,8 +113,32 @@ export function LandingMediaSlot({
   );
 
   useEffect(() => {
-    if (!trimmed) setPhase("empty");
-    else setPhase("loading");
+    if (!trimmed) {
+      setPhase("empty");
+      return;
+    }
+    let cancelled = false;
+    setPhase("loading");
+    const probe = new window.Image();
+    const markLoaded = () => {
+      if (!cancelled) setPhase((p) => (p === "error" ? p : "loaded"));
+    };
+    const markError = () => {
+      if (!cancelled) setPhase("error");
+    };
+    probe.onload = markLoaded;
+    probe.onerror = markError;
+    probe.src = trimmed;
+    // Cached images can finish before React attaches onLoad on the rendered <img>.
+    if (probe.complete) {
+      if (probe.naturalWidth > 0) markLoaded();
+      else markError();
+    }
+    return () => {
+      cancelled = true;
+      probe.onload = null;
+      probe.onerror = null;
+    };
   }, [trimmed]);
 
   const outer = `${cfg.frameClassName}${className ? ` ${className}` : ""}`;
@@ -142,9 +166,9 @@ export function LandingMediaSlot({
         src={trimmed}
         alt={alt}
         fill
-        className={`${imageFitClassName} transition-opacity duration-200 ${
-          phase === "loaded" ? "opacity-100" : "opacity-0"
-        } ${phase === "error" ? "opacity-0" : ""}`}
+        className={`${imageFitClassName} ${
+          phase === "error" ? "opacity-0" : ""
+        }`}
         sizes={cfg.sizes}
         quality={q}
         priority={priority}

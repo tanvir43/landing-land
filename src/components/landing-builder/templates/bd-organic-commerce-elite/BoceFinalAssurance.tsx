@@ -6,7 +6,7 @@ import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import type { LandingSettings } from "@/components/landing/types";
 import { BoceSectionShell } from "./BoceSectionShell";
 import { boceChapter, boceCtaPrimary, boceCtaSecondary, boceH2 } from "./boce-layout";
-import { boceCheckoutHref, boceLeadingVar, boceSectionEyebrow } from "./boce-utils";
+import { boceAnimateEntrance, boceCheckoutHref, boceLeadingVar, boceSectionEyebrow } from "./boce-utils";
 
 type Block = Extract<LandingBlock, { type: "cta" }>;
 
@@ -25,13 +25,18 @@ export function BoceFinalAssurance({
   settings,
   checkoutAnchorId,
   locale,
+  preview,
+  previewViewport,
 }: {
   block: Block;
   settings: LandingSettings;
   checkoutAnchorId: string | null;
   locale: LandingThemeLocale;
+  preview?: boolean;
+  previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
+  const animate = boceAnimateEntrance(preview, reduced, previewViewport);
   const leading = boceLeadingVar(locale);
   const href = boceCheckoutHref(checkoutAnchorId);
   const waDigits = settings.whatsappNumber.replace(/\D/g, "");
@@ -43,8 +48,8 @@ export function BoceFinalAssurance({
       <motion.div
         className="mx-auto max-w-3xl text-center"
         data-maslama-vc="final-assurance"
-        initial={reduced ? false : { opacity: 0, y: 18 }}
-        whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+        initial={animate ? { opacity: 0, y: 18 } : false}
+        whileInView={animate ? { opacity: 1, y: 0 } : undefined}
         viewport={{ once: true, margin: "-80px" }}
         transition={{ duration: 0.55, ease: "easeOut" }}
       >

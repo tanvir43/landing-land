@@ -33,15 +33,29 @@ export function useHeavyMotionEnabled(minWidthPx = 768): boolean {
 }
 
 /**
- * Shared `whileInView` fade/slide props for SaaS Aurora sections.
- * Respects reduced motion (no animation, content shows immediately).
+ * Scroll-in animations only in the admin editor preview frame (mobile/desktop
+ * toggle). Public `/templates/.../preview` sets `preview` for tracking but not
+ * `previewViewport` — those iframes must render content visible immediately
+ * because IntersectionObserver often never fires inside scaled embeds.
  */
-export function useViewFadeMotion(delay = 0): Pick<
-  HTMLMotionProps<"div">,
-  "initial" | "whileInView" | "viewport" | "transition"
-> {
+export function auroraAnimateEntrance(
+  preview?: boolean,
+  reduced?: boolean | null,
+  previewViewport?: "mobile" | "desktop",
+): boolean {
+  return preview === true && previewViewport != null && !reduced;
+}
+
+/**
+ * Shared `whileInView` fade/slide props for SaaS Aurora sections.
+ * Off by default so live pages and catalog previews show content immediately.
+ */
+export function useViewFadeMotion(
+  delay = 0,
+  animateEntrance = false,
+): Pick<HTMLMotionProps<"div">, "initial" | "whileInView" | "viewport" | "transition"> {
   const reduced = useReducedMotion();
-  if (reduced) {
+  if (reduced || !animateEntrance) {
     return {
       initial: false,
       whileInView: undefined,

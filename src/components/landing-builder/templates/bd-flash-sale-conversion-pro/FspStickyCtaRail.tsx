@@ -5,10 +5,8 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Flame, ShoppingBag, Timer } from "lucide-react";
 import type { LandingProduct } from "@/components/landing/types";
 import type { LandingThemeLocale } from "@/lib/landing-blocks";
-import {
-  fspPadCountdownDigits,
-  fspResolveCampaignEnd,
-} from "./fsp-utils";
+import { useLiveCampaignCountdown } from "@/lib/use-live-campaign-countdown";
+import { fspPadCountdownDigits, fspResolveCampaignEnd } from "./fsp-utils";
 
 function formatPrice(n: number): string {
   return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(n);
@@ -44,8 +42,9 @@ export function FspStickyCtaRail({
 }) {
   const reduced = useReducedMotion();
   const [scrolled, setScrolled] = useState(() => previewViewport === "mobile");
-  const [end] = useState<number>(() => fspResolveCampaignEnd());
-  const [now, setNow] = useState<number>(() => Date.now());
+  const { hours: hh, minutes: mm, seconds: ss } = useLiveCampaignCountdown(
+    fspResolveCampaignEnd,
+  );
 
   useEffect(() => {
     if (previewViewport === "desktop") return;
@@ -60,11 +59,6 @@ export function FspStickyCtaRail({
       window.removeEventListener("resize", update);
     };
   }, [previewViewport]);
-
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
 
   if (previewViewport === "desktop") return null;
 
@@ -84,12 +78,6 @@ export function FspStickyCtaRail({
   const discountPct = hasDiscount
     ? Math.round(((product.price - (product.discountPrice ?? product.price)) / product.price) * 100)
     : null;
-
-  const remain = Math.max(0, end - now);
-  const totalSec = Math.floor(remain / 1000);
-  const hh = Math.floor(totalSec / 3600);
-  const mm = Math.floor((totalSec % 3600) / 60);
-  const ss = totalSec % 60;
 
   return (
     <AnimatePresence>

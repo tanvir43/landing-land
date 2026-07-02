@@ -28,6 +28,8 @@ export type LandingMediaSlotId =
   | "commerce.socialProof"
   | "fdf.editorial.hero"
   | "commerce.editorial.split"
+  | "commerce.hero.banner"
+  | "commerce.hero.bannerTall"
   | "trust.logo"
   | "commerce.trust.logoGrid"
   | "commerce.integrationTile"
@@ -180,10 +182,10 @@ export const LANDING_MEDIA_SLOTS: Record<LandingMediaSlotId, LandingMediaSlotCon
     sizes: "(min-width: 768px) 28vw, 100vw",
     defaultQuality: 86,
   },
-  /** MFC full-bleed hero band under copy — taller than ultrawide 21:9 so the photo reads clearly above the fold. */
+  /** MFC full-bleed hero band — compact height so copy stays above the fold on mobile. */
   "mfc.hero.banner": {
     frameClassName:
-      "relative aspect-[16/9] w-full min-h-[11rem] overflow-hidden bg-[var(--lp-surface-alt)] sm:min-h-[13rem]",
+      "relative aspect-[21/9] w-full max-h-[min(28svh,220px)] overflow-hidden bg-[var(--lp-surface-alt)] sm:max-h-[min(32svh,260px)]",
     imageClassName: "object-cover object-center",
     sizes: "100vw",
     defaultQuality: 88,
@@ -267,6 +269,22 @@ export const LANDING_MEDIA_SLOTS: Record<LandingMediaSlotId, LandingMediaSlotCon
     imageClassName: "object-contain object-center",
     sizes: "120px",
     defaultQuality: 80,
+  },
+  /** Generic stacked-layout hero banner (classic-gallery templates). */
+  "commerce.hero.banner": {
+    frameClassName:
+      "relative aspect-[21/9] w-full max-h-[min(48svh,380px)] min-h-[140px] overflow-hidden bg-[var(--lp-surface-alt)] sm:min-h-[160px]",
+    imageClassName: "object-cover object-center",
+    sizes: "100vw",
+    defaultQuality: 88,
+  },
+  /** Stacked hero — slightly taller band (~16∶10) for product-forward templates. */
+  "commerce.hero.bannerTall": {
+    frameClassName:
+      "relative aspect-[16/10] w-full max-h-[min(52svh,440px)] min-h-[170px] overflow-hidden bg-[var(--lp-surface-alt)] sm:min-h-[200px]",
+    imageClassName: "object-cover object-center",
+    sizes: "100vw",
+    defaultQuality: 88,
   },
   /** Generic logo strip grid (multi-column) — slightly taller rail than MFC trust row. */
   "commerce.trust.logoGrid": {

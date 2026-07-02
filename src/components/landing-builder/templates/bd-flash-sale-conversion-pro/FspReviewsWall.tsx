@@ -6,7 +6,7 @@ import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 import { FspSectionShell } from "./FspSectionShell";
 import { fspCardChat, fspChapter, fspH2 } from "./fsp-layout";
-import { fspLeadingVar, fspSectionEyebrow } from "./fsp-utils";
+import { fspLeadingVar, fspAnimateEntrance, fspSectionEyebrow } from "./fsp-utils";
 
 type Block = Extract<LandingBlock, { type: "testimonials" }>;
 
@@ -32,11 +32,16 @@ type Block = Extract<LandingBlock, { type: "testimonials" }>;
 export function FspReviewsWall({
   block,
   locale,
+  preview,
+  previewViewport,
 }: {
   block: Block;
   locale: LandingThemeLocale;
+  preview?: boolean;
+  previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
+  const animate = fspAnimateEntrance(preview, reduced, previewViewport);
   const leading = fspLeadingVar(locale);
   const items = block.items;
   if (items.length === 0) return null;
@@ -74,7 +79,7 @@ export function FspReviewsWall({
               index={i}
               locale={locale}
               leading={leading}
-              reduced={!!reduced}
+              animate={animate}
             />
           ))}
         </div>
@@ -88,13 +93,13 @@ function ReviewBubble({
   index,
   locale,
   leading,
-  reduced,
+  animate,
 }: {
   item: Block["items"][number];
   index: number;
   locale: LandingThemeLocale;
   leading: string;
-  reduced: boolean;
+  animate: boolean;
 }) {
   const rating = Math.max(0, Math.min(5, item.rating ?? 5));
   const hasPhoto = Boolean(item.imageUrl?.trim());
@@ -103,8 +108,8 @@ function ReviewBubble({
   return (
     <motion.figure
       className={`${fspCardChat} mb-4 inline-block w-full break-inside-avoid overflow-hidden ${accentRot}`}
-      initial={reduced ? false : { opacity: 0, y: 18 }}
-      whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+      initial={animate ? { opacity: 0, y: 18 } : false}
+      whileInView={animate ? { opacity: 1, y: 0 } : undefined}
       viewport={{ once: true, margin: "-60px" }}
       transition={{ duration: 0.5, ease: "easeOut", delay: index * 0.05 }}
     >

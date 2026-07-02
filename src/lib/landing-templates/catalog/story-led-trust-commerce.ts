@@ -2,6 +2,16 @@ import type { LandingTemplate } from "../types";
 
 const id = "story-led-trust-commerce";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=1600&q=80",
+  origin:
+    "https://images.unsplash.com/photo-1416879595882-3373b1a32a2e?auto=format&fit=crop&w=1600&q=80",
+  mango: "https://images.unsplash.com/photo-1605027990259-557d7c585efd?auto=format&fit=crop&w=800&q=80",
+  honey: "https://images.unsplash.com/photo-1587049352846-4a222e784022?auto=format&fit=crop&w=800&q=80",
+  shutki:
+    "https://images.unsplash.com/photo-1615147930212-8d050bfbc08f?auto=format&fit=crop&w=800&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Story-Led Trust Commerce",
@@ -33,6 +43,8 @@ const template: LandingTemplate = {
         secondaryCtaLabel: "পণ্যের ছবি দেখুন",
         layout: "stacked",
         overlay: "light",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_origin`,
@@ -42,6 +54,8 @@ const template: LandingTemplate = {
         body:
           "এই দোকান শুরু হয়েছিল নিজের পরিবারের জন্য ভালো খাবার খুঁজে দেওয়া দিয়ে। আজও আমরা ছোট উৎস থেকে সংগ্রহ করি, বড় ডিপো নয়। প্রতিটি ব্যাচের পেছনে মানুষের নাম আছে — সেটাই আমাদের বিজ্ঞাপন নয়, বিশ্বাসের ভিত্তি।",
         side: "left",
+        imageUrl: IMG.origin,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_sourcing`,
@@ -65,14 +79,17 @@ const template: LandingTemplate = {
           {
             title: "হিমসাগর আম — গাছপাকা",
             body: "মিষ্টি ভারসাম্য · সীমিত বাক্স · প্রি-অর্ডার খুললে জানানো হবে",
+            imageUrl: IMG.mango,
           },
           {
             title: "কালোজিরা মধু",
             body: "গাঢ় রং · স্বল্প ফিল্টার · ছোট জারে ধীরে ধীরে খাওয়ার জন্য",
+            imageUrl: IMG.honey,
           },
           {
             title: "ইলিশ শুটকি",
             body: "লবণ ও রোদের হিসাব মেনে · গন্ধ কম, স্বাদ গভীর",
+            imageUrl: IMG.shutki,
           },
         ],
       },
@@ -136,6 +153,8 @@ const template: LandingTemplate = {
         secondaryCtaLabel: "See the table",
         layout: "stacked",
         overlay: "light",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_origin`,
@@ -145,6 +164,8 @@ const template: LandingTemplate = {
         body:
           "This shop began while sourcing better food for our own table — not chasing volume. We still buy from small producers we can name. That is not our ad copy; it is the foundation of trust we ask you to hold us to.",
         side: "right",
+        imageUrl: IMG.origin,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_sourcing`,
@@ -168,14 +189,17 @@ const template: LandingTemplate = {
           {
             title: "Himsagar — tree-ripe",
             body: "Balanced sweetness · limited boxes · pre-order windows when trees agree",
+            imageUrl: IMG.mango,
           },
           {
             title: "Nigella monofloral honey",
             body: "Deep colour · lightly strained · small jars meant to finish slowly",
+            imageUrl: IMG.honey,
           },
           {
             title: "Ilish shutki",
             body: "Salt and sun with restraint — depth over harsh smoke on the nose",
+            imageUrl: IMG.shutki,
           },
         ],
       },

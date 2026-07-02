@@ -106,7 +106,14 @@ export function BdTrustedBrandStoryCommerceRenderer({
       );
     } else if (block.type === "feature-grid" && sk === "why-trust") {
       useAnchor = true;
-      inner = <TbsWhyTrust block={block} locale={locale} preview={preview} />;
+      inner = (
+        <TbsWhyTrust
+          block={block}
+          locale={locale}
+          preview={preview}
+          previewViewport={previewViewport}
+        />
+      );
     } else if (block.type === "testimonials" && sk === "customer-reviews") {
       useAnchor = true;
       inner = (
@@ -125,6 +132,7 @@ export function BdTrustedBrandStoryCommerceRenderer({
           locale={locale}
           checkoutAnchorId={checkoutAnchorId}
           preview={preview}
+          previewViewport={previewViewport}
         />
       );
     } else if (block.type === "checkout" && sk === "checkout") {

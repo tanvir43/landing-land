@@ -2,6 +2,20 @@ import type { LandingTemplate } from "../types";
 
 const id = "conversion-story-funnel";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1600&q=80",
+  problem:
+    "https://images.unsplash.com/photo-1556742111-a301076d9d18?auto=format&fit=crop&w=1200&q=80",
+  solution:
+    "https://images.unsplash.com/photo-1606787366850-de6330128bfc?auto=format&fit=crop&w=1500&q=80",
+  packStarter:
+    "https://images.unsplash.com/photo-1513885535751-8b9238bd345a?auto=format&fit=crop&w=1080&q=80",
+  packFamily:
+    "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=1080&q=80",
+  packTrial:
+    "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1080&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Conversion Story Funnel",
@@ -33,6 +47,8 @@ const template: LandingTemplate = {
         secondaryCtaLabel: "সমস্যাটা পড়ুন",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_problem`,
@@ -42,6 +58,8 @@ const template: LandingTemplate = {
         heading: "এই জিনিসগুলো পরিচিত লাগে?",
         body:
           "অনলাইনে অর্ডার দিয়ে পণ্য আলাদা পাওয়া, ডেলিভারি দেরি, বা হোয়াটসঅ্যাপে কেউ জবাব না দেওয়া — এগুলো সাধারণ অভিযোগ।\n\nআমরা সেটাই ঠিক করার চেষ্টা করি: আগে পরিষ্কার তথ্য, তারপর প্যাক, তারপর ডেলিভারি।",
+        imageUrl: IMG.problem,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_solution`,
@@ -51,6 +69,8 @@ const template: LandingTemplate = {
         heading: "যে পণ্যটা আমরা পাঠাই",
         body:
           "ছোট ব্যাচে আনা, হাতে প্যাক, লেবেলে তারিখ ও ব্যবহারের নিয়ম বাংলায়।\n\nকোনো রহস্য নেই — যা বলি, প্যাকেটে সেটাই থাকে। সন্দেহ থাকলে আগে মেসেজ করুন।",
+        imageUrl: IMG.solution,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_transformation`,
@@ -114,14 +134,20 @@ const template: LandingTemplate = {
           {
             title: "স্টার্টার প্যাক",
             body: "জনপ্রিয়\nআগে ৳১,৮৯০\nএখন ৳১,২৯০\nCOD · সিলড প্যাক",
+            imageUrl: IMG.packStarter,
+            imageObjectFit: "cover",
           },
           {
             title: "ফ্যামিলি প্যাক",
             body: "আগে ৳২,৯৯০\nএখন ৳২,১৯০\nবেশি পরিমাণ · ডেলিভারি চার্জ কমে (যেখানে প্রযোজ্য)",
+            imageUrl: IMG.packFamily,
+            imageObjectFit: "cover",
           },
           {
             title: "ছোট সাইজ (ট্রায়াল)",
             body: "৳৬৯০\nপ্রথমবার দেখতে চাইলে · স্টক সীমিত হতে পারে",
+            imageUrl: IMG.packTrial,
+            imageObjectFit: "cover",
           },
         ],
       },
@@ -157,6 +183,8 @@ const template: LandingTemplate = {
         secondaryCtaLabel: "Read the problem section",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_problem`,
@@ -166,6 +194,8 @@ const template: LandingTemplate = {
         heading: "Sound familiar?",
         body:
           "Getting a different item than the photo, slow delivery, or no reply on WhatsApp — common complaints.\n\nWe try to fix that: clear info first, then pack, then handover.",
+        imageUrl: IMG.problem,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_solution`,
@@ -175,6 +205,8 @@ const template: LandingTemplate = {
         heading: "What we actually send",
         body:
           "Small batches, hand-packed, dates and instructions in plain language.\n\nWhat we describe is what is in the pack. Message us if anything is unclear before you buy.",
+        imageUrl: IMG.solution,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_transformation`,
@@ -238,14 +270,20 @@ const template: LandingTemplate = {
           {
             title: "Starter pack",
             body: "Popular\nWas ৳1,890\nNow ৳1,290\nCOD · sealed pack",
+            imageUrl: IMG.packStarter,
+            imageObjectFit: "cover",
           },
           {
             title: "Family pack",
             body: "Was ৳2,990\nNow ৳2,190\nLarger qty · lower delivery per unit (where applicable)",
+            imageUrl: IMG.packFamily,
+            imageObjectFit: "cover",
           },
           {
             title: "Trial size",
             body: "৳690\nTry first · stock may be limited",
+            imageUrl: IMG.packTrial,
+            imageObjectFit: "cover",
           },
         ],
       },

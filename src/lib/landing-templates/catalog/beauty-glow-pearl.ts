@@ -2,6 +2,10 @@ import type { LandingTemplate } from "../types";
 
 const id = "beauty-glow-pearl";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1620916566392-75a4ca1b5daa?auto=format&fit=crop&w=1600&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Glow Pearl",
@@ -28,6 +32,8 @@ const template: LandingTemplate = {
         ctaLabel: "Start your ritual",
         layout: "stacked",
         overlay: "light",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_features`,
@@ -91,6 +97,8 @@ const template: LandingTemplate = {
         ctaLabel: "রিচুয়াল শুরু করুন",
         layout: "stacked",
         overlay: "light",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_features`,

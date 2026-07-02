@@ -2,6 +2,18 @@ import type { LandingTemplate } from "../types";
 
 const id = "bd-trusted-brand-story-commerce";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1600&q=80",
+  story:
+    "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=1600&q=80",
+  packStarter:
+    "https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=800&q=80",
+  packFamily:
+    "https://images.unsplash.com/photo-1606787366850-de6330128bfc?auto=format&fit=crop&w=800&q=80",
+  packGift:
+    "https://images.unsplash.com/photo-1607013251379-e6eecfffe234?auto=format&fit=crop&w=800&q=80",
+} as const;
+
 /**
  * BD Trusted Brand Story Commerce (TBS) — premium BD trust + brand story
  * F-commerce landing template.
@@ -60,6 +72,8 @@ const template: LandingTemplate = {
         secondaryCtaLabel: "ব্র্যান্ড গল্প দেখুন",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_story`,
@@ -67,8 +81,10 @@ const template: LandingTemplate = {
         sourceKey: "brand-story",
         heading: "কিভাবে শুরু হয়েছিল — এবং কেন আজও একই মান বজায় রাখি",
         body:
-          "ছোট একটি রান্নাঘর থেকে শুরু — পরিবারের রেসিপি, হাতে মেশানো উপকরণ, প্রতিদিন সীমিত ব্যাচ।\n\nআমরা বড় হয়েছি, কিন্তু প্রসেস বদলাইনি: প্রতিটি ব্যাচ আলাদাভাবে তৈরি, আলাদাভাবে চেক, তারপরই প্যাকেজ। এজন্যই ক্রেতারা বলেন — \"এটা আসল ব্র্যান্ডের মত লাগে।\"",
+          "ছোট একটি রান্নাঘর থেকে শুরু — পরিবারের রেসিপি, হাতে মেশানো উপকরণ, প্রতিদিন সীমিত ব্যাচ।\n\nআমরা বড় হয়েছি, কিন্তু প্রসেস বদলাইনি: প্রতিটি ব্যাচ আলাদাভাবে তৈরি, আলাদাভাবে চেক, তারপরই প্যাকেজ। এজন্যই ক্রেতারা বলেন — \"এটা আসল ব্র্যান্ডের মতো লাগে।\"",
         side: "right",
+        imageUrl: IMG.story,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_showcase`,
@@ -81,16 +97,22 @@ const template: LandingTemplate = {
             title: "স্টার্টার প্যাক",
             body:
               "১টি প্রিমিয়াম ইউনিট · নতুন ক্রেতার জন্য\n৳ ৮৯০ /-\nMRP ৳ ১,১৯০ · সেভ ২৫%",
+            imageUrl: IMG.packStarter,
+            imageObjectFit: "cover",
           },
           {
             title: "⭐ সিগনেচার ফ্যামিলি প্যাক",
             body:
               "২টি ইউনিট + গিফট বক্স · পরিবারের জন্য\n৳ ১,৬৯০ /-\nMRP ৳ ২,৪৯০ · সেভ ৩২% + ফ্রি ডেলিভারি",
+            imageUrl: IMG.packFamily,
+            imageObjectFit: "cover",
           },
           {
             title: "প্রিমিয়াম গিফট সেট",
             body:
               "৩টি ইউনিট + প্রিমিয়াম গিফট বক্স\n৳ ২,৩৯০ /-\nMRP ৳ ৩,৬৫০ · সেভ ৩৫% + ফ্রি ডেলিভারি",
+            imageUrl: IMG.packGift,
+            imageObjectFit: "cover",
           },
         ],
       },
@@ -188,6 +210,8 @@ const template: LandingTemplate = {
         secondaryCtaLabel: "Read our brand story",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_story`,
@@ -197,6 +221,8 @@ const template: LandingTemplate = {
         body:
           "It began in a small kitchen — family recipes, hand-mixed ingredients, limited batches every day.\n\nWe've grown, but the process hasn't changed: each batch is made separately, checked separately, then packed. That's why buyers say — \"This feels like a real brand.\"",
         side: "right",
+        imageUrl: IMG.story,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_showcase`,
@@ -209,16 +235,22 @@ const template: LandingTemplate = {
             title: "Starter Pack",
             body:
               "1 premium unit · perfect for first-time buyers\n৳ 890 /-\nMRP ৳ 1,190 · Save 25%",
+            imageUrl: IMG.packStarter,
+            imageObjectFit: "cover",
           },
           {
             title: "⭐ Signature Family Pack",
             body:
               "2 units + gift box · for the whole family\n৳ 1,690 /-\nMRP ৳ 2,490 · Save 32% + Free delivery",
+            imageUrl: IMG.packFamily,
+            imageObjectFit: "cover",
           },
           {
             title: "Premium Gift Set",
             body:
               "3 units + premium gift box\n৳ 2,390 /-\nMRP ৳ 3,650 · Save 35% + Free delivery",
+            imageUrl: IMG.packGift,
+            imageObjectFit: "cover",
           },
         ],
       },

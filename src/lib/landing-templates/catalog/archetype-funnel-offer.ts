@@ -2,6 +2,10 @@ import type { LandingTemplate } from "../types";
 
 const id = "archetype-funnel-offer";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1600&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Funnel / step offer (starter)",
@@ -25,10 +29,12 @@ const template: LandingTemplate = {
         sourceKey: "hero",
         eyebrow: "অফার",
         heading: "স্পষ্ট প্রতিশ্রুতি, তারপর অর্ডার",
-        sub: "হেডলাইন স্ট্যাক আর সংক্ষিপ্ত প্রমাণ — শেষে ফর্মে নামান।",
+        sub: "স্পষ্ট হেডলাইন, সংক্ষিপ্ত প্রমাণ — শেষে চেকআউট ফর্মে নামান।",
         ctaLabel: "অর্ডার করুন",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_features`,
@@ -56,10 +62,12 @@ const template: LandingTemplate = {
         sourceKey: "hero",
         eyebrow: "Offer",
         heading: "Clear promise, then the order",
-        sub: "Stack headlines and light proof — then drop into the form.",
+        sub: "Clear headlines and light proof — then drop into checkout.",
         ctaLabel: "Order now",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_features`,

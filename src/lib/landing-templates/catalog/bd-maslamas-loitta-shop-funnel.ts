@@ -2,6 +2,10 @@ import type { LandingTemplate } from "../types";
 
 const id = "bd-maslamas-loitta-shop-funnel";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1565680018434-b443e4eec4f6?auto=format&fit=crop&w=1600&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "BD Maslamas loitta shop funnel",
@@ -29,6 +33,8 @@ const template: LandingTemplate = {
         ctaLabel: "অর্ডার করুন",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_features`,
@@ -52,6 +58,8 @@ const template: LandingTemplate = {
         ctaLabel: "Order now",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_features`,

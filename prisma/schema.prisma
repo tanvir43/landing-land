@@ -274,6 +274,8 @@ model SiteSettings {
   showcaseGallery       Json     @default("[]")
   /// Super-admin set per-template pricing shown on the public `/templates` catalog. JSON map `{ [templateId]: { price: number, compareAtPrice?: number | null } }`.
   templatePricing       Json     @default("{}")
+  /// Super-admin catalog plan badge overrides for `/templates`. `{ [templateId]: "regular"|"standard"|"premium"|null }` — `null` hides the badge; absent key uses the built-in default.
+  templateProductPlanOverrides Json @default("{}")
   updatedAt             DateTime @updatedAt
 }
 

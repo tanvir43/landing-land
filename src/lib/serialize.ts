@@ -87,6 +87,8 @@ export function serializeSettings(s: SiteSettings) {
     showcaseMarketing: s.showcaseMarketing,
     showcaseGallery: s.showcaseGallery,
     templatePricing: (s as { templatePricing?: unknown }).templatePricing ?? {},
+    templateProductPlanOverrides:
+      (s as { templateProductPlanOverrides?: unknown }).templateProductPlanOverrides ?? {},
     updatedAt: s.updatedAt.toISOString(),
   };
 }

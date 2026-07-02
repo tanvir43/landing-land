@@ -2,6 +2,16 @@ import type { LandingTemplate } from "../types";
 
 const id = "structured-trust-commerce";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=1600&q=80",
+  grocery:
+    "https://images.unsplash.com/photo-1490818387583-1baba5e638af?auto=format&fit=crop&w=1080&q=80",
+  skincare:
+    "https://images.unsplash.com/photo-1570172619644-dfd955ed48d8?auto=format&fit=crop&w=1080&q=80",
+  supplement:
+    "https://images.unsplash.com/photo-1550572017-4baf42f7c638?auto=format&fit=crop&w=1080&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Structured Trust Commerce",
@@ -33,6 +43,8 @@ const template: LandingTemplate = {
         secondaryCtaLabel: "পণ্যের প্রমাণ দেখুন",
         layout: "stacked",
         overlay: "light",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_trust_metrics`,
@@ -68,14 +80,20 @@ const template: LandingTemplate = {
           {
             title: "অর্গানিক গ্রোসারি স্টার্টার",
             body: "উৎস: নির্বাচিত চাষি · ব্যাচ কোড লেবেলে · সংরক্ষণ নির্দেশ বাংলায়",
+            imageUrl: IMG.grocery,
+            imageObjectFit: "cover",
           },
           {
             title: "স্কিনকেয়ার সিরাম",
             body: "ইনগ্রিডিয়েন্ট তালিকা সম্পূর্ণ · প্যাচ টেস্ট সুপারিশ · ব্যবহারের ধাপ",
+            imageUrl: IMG.skincare,
+            imageObjectFit: "cover",
           },
           {
             title: "সাপ্লিমেন্ট জার",
             body: "প্রতিদিনের ডোজ স্পষ্ট · উৎপাদন তারিখ · প্রকৃত মেয়াদ",
+            imageUrl: IMG.supplement,
+            imageObjectFit: "cover",
           },
         ],
       },
@@ -169,6 +187,8 @@ const template: LandingTemplate = {
         secondaryCtaLabel: "See product proof",
         layout: "stacked",
         overlay: "light",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_trust_metrics`,
@@ -204,14 +224,20 @@ const template: LandingTemplate = {
           {
             title: "Organic grocery starter",
             body: "Source: named growers · batch on label · storage notes in plain language",
+            imageUrl: IMG.grocery,
+            imageObjectFit: "cover",
           },
           {
             title: "Skincare serum",
             body: "Full INCI · patch-test guidance · step-by-step usage",
+            imageUrl: IMG.skincare,
+            imageObjectFit: "cover",
           },
           {
             title: "Supplement jar",
             body: "Clear daily dose · manufacturing date · real shelf-life policy",
+            imageUrl: IMG.supplement,
+            imageObjectFit: "cover",
           },
         ],
       },

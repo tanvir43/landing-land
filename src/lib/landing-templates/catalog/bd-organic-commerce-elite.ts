@@ -2,6 +2,18 @@ import type { LandingTemplate } from "../types";
 
 const id = "bd-organic-commerce-elite";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1610348725531-843dff563e2c?auto=format&fit=crop&w=1600&q=80",
+  freshness:
+    "https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=1600&q=80",
+  packSmall:
+    "https://images.unsplash.com/photo-1518843875459-f738682238a6?auto=format&fit=crop&w=800&q=80",
+  packFamily:
+    "https://images.unsplash.com/photo-1457530378978-8bac673b8062?auto=format&fit=crop&w=800&q=80",
+  packBulk:
+    "https://images.unsplash.com/photo-1490818387583-1baba5e638af?auto=format&fit=crop&w=800&q=80",
+} as const;
+
 /**
  * BD Organic Commerce Elite (BOCE) — premium BD organic / food / seasonal
  * F-commerce landing template.
@@ -68,6 +80,8 @@ const template: LandingTemplate = {
         secondaryCtaLabel: "এই সিজনের প্যাকেজ দেখুন",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_freshness`,
@@ -77,6 +91,8 @@ const template: LandingTemplate = {
         body:
           "সরাসরি কৃষকের সাথে চুক্তি — মাঝখানে কেউ নেই, তাই সবচেয়ে কম দামে সবচেয়ে ফ্রেশ পণ্য।\n\nপ্রতিটি ফল-সবজি গাছ থেকে পাড়ার পর সর্বোচ্চ ২৪ ঘণ্টার মধ্যেই আমাদের কোল্ড স্টোরেজে পৌঁছে যায়। এরপর কিউসি টিম প্রতিটি ব্যাচ আলাদাভাবে পরীক্ষা করে — সাইজ, মান, সতেজতা সব দেখে তারপর প্যাকেজিং। এজন্যই আপনি যা পান, তা গাছের তাজা স্বাদেরই।",
         side: "right",
+        imageUrl: IMG.freshness,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_rail`,
@@ -89,16 +105,22 @@ const template: LandingTemplate = {
             title: "ছোট পরিবার প্যাক",
             body:
               "৫ কেজি ফ্রেশ অর্গানিক · ১-২ জনের জন্য পারফেক্ট\n৳ ১,১৯০ /-\nMRP ৳ ১,৫০০ · সেভ ২১%",
+            imageUrl: IMG.packSmall,
+            imageObjectFit: "cover",
           },
           {
             title: "🔥 ফ্যামিলি প্যাক · MOST POPULAR",
             body:
               "১২ কেজি ফ্রেশ অর্গানিক · পুরো পরিবারের জন্য\n৳ ২,৩৯০ /-\nMRP ৳ ৩,৬০০ · সেভ ৩৪% + ফ্রি ডেলিভারি",
+            imageUrl: IMG.packFamily,
+            imageObjectFit: "cover",
           },
           {
             title: "বাল্ক হারভেস্ট প্যাক",
             body:
               "২৫ কেজি ফ্রেশ অর্গানিক + ফ্রি গিফট\n৳ ৪,৪৯০ /-\nMRP ৳ ৭,৫০০ · সেভ ৪০% + ফ্রি ডেলিভারি + প্রিমিয়াম গিফট",
+            imageUrl: IMG.packBulk,
+            imageObjectFit: "cover",
           },
         ],
       },
@@ -145,7 +167,7 @@ const template: LandingTemplate = {
           },
           {
             name: "তানিয়া রহমান · সিলেট",
-            body: "আগে বাজার থেকে নিয়ে অনেকবার ঠকেছি — এদের কাছে অর্ডার দিয়ে confidence ফিরে এসেছে। WhatsApp সাপোর্ট খুব দ্রুত, সব প্রশ্নের উত্তর দেয়।",
+            body: "আগে বাজার থেকে নিয়ে অনেকবার ঠকেছি — এদের কাছে অর্ডার দিয়ে আত্মবিশ্বাস ফিরে এসেছে। WhatsApp সাপোর্ট খুব দ্রুত, সব প্রশ্নের উত্তর দেয়।",
             rating: 5,
           },
           {
@@ -212,6 +234,8 @@ const template: LandingTemplate = {
         secondaryCtaLabel: "See this season's packs",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_freshness`,
@@ -221,6 +245,8 @@ const template: LandingTemplate = {
         body:
           "We contract directly with farmers — no middlemen, so you get the freshest harvest at the fairest price.\n\nEvery fruit and vegetable reaches our cold storage within 24 hours of picking. Our QC team inspects each batch — size, quality, freshness — before sealed packaging. That's why what arrives at your door still tastes like it just came off the tree.",
         side: "right",
+        imageUrl: IMG.freshness,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_rail`,
@@ -233,16 +259,22 @@ const template: LandingTemplate = {
             title: "Small Family Pack",
             body:
               "5 kg fresh organic · perfect for 1–2 people\n৳ 1,190 /-\nMRP ৳ 1,500 · Save 21%",
+            imageUrl: IMG.packSmall,
+            imageObjectFit: "cover",
           },
           {
             title: "🔥 Family Pack · MOST POPULAR",
             body:
               "12 kg fresh organic · for the whole household\n৳ 2,390 /-\nMRP ৳ 3,600 · Save 34% + Free delivery",
+            imageUrl: IMG.packFamily,
+            imageObjectFit: "cover",
           },
           {
             title: "Bulk Harvest Pack",
             body:
               "25 kg fresh organic + free gift\n৳ 4,490 /-\nMRP ৳ 7,500 · Save 40% + Free delivery + Premium gift",
+            imageUrl: IMG.packBulk,
+            imageObjectFit: "cover",
           },
         ],
       },

@@ -8,11 +8,13 @@ import { useViewFadeMotion } from "./_motion";
 export function AuroraComparison({
   block,
   locale,
+  animateEntrance = false,
 }: {
   block: Extract<LandingBlock, { type: "comparison" }>;
   locale: LandingThemeLocale;
+  animateEntrance?: boolean;
 }) {
-  const fade = useViewFadeMotion();
+  const fade = useViewFadeMotion(0, animateEntrance);
   const leading = locale === "bn" ? "var(--lp-leading-bn)" : "var(--lp-leading-en)";
   const cols = block.columns;
   const usIdx = cols.findIndex((c) => c.isUs);

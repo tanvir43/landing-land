@@ -2,6 +2,10 @@ import type { LandingTemplate } from "../types";
 
 const id = "services-azure";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1521737716862-974489f05ea4?auto=format&fit=crop&w=1600&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Azure Services",
@@ -28,6 +32,8 @@ const template: LandingTemplate = {
         ctaLabel: "Book a consultation",
         layout: "stacked",
         overlay: "light",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_usecases`,
@@ -80,6 +86,8 @@ const template: LandingTemplate = {
         ctaLabel: "কনসালটেশন বুক করুন",
         layout: "stacked",
         overlay: "light",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_usecases`,

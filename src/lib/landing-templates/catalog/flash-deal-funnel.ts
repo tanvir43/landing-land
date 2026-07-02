@@ -2,6 +2,16 @@ import type { LandingTemplate } from "../types";
 
 const id = "flash-deal-funnel";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1513885535751-8b9238bd345a?auto=format&fit=crop&w=1600&q=80",
+  kitchen: "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80",
+  skincare: "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=800&q=80",
+  gadget: "https://images.unsplash.com/photo-1590658268037-6bf7b8c1566e?auto=format&fit=crop&w=800&q=80",
+  gift: "https://images.unsplash.com/photo-1513885535751-8b9238bd345a?auto=format&fit=crop&w=800&q=80",
+  problem:
+    "https://images.unsplash.com/photo-1556742111-a301076d9d18?auto=format&fit=crop&w=1600&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Flash Deal Funnel",
@@ -31,6 +41,8 @@ const template: LandingTemplate = {
         ctaLabel: "অর্ডার করুন",
         layout: "stacked",
         overlay: "light",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_urgency`,
@@ -68,21 +80,25 @@ const template: LandingTemplate = {
             icon: "🔥",
             title: "কিচেন স্টার্টার প্যাক",
             body: "৳১,৮৯০\nমিনি চপার + স্টোরেজ সেট · লিমিটেড",
+            imageUrl: IMG.kitchen,
           },
           {
             icon: "✨",
             title: "স্কিনকেয়ার ডুও",
             body: "৳১,২৯০\nসিরাম + ক্লিনজার · সিজনাল ডিল",
+            imageUrl: IMG.skincare,
           },
           {
             icon: "⚡",
             title: "গ্যাজেট বান্ডেল",
             body: "৳২,১৯৯\nইয়ারবাড + ওয়াচ স্ট্র্যাপ · কম্বো প্রাইস",
+            imageUrl: IMG.gadget,
           },
           {
             icon: "🎁",
             title: "গিফট কম্বো",
             body: "৳৯৯০\n২ ইন ১ · স্টক কম",
+            imageUrl: IMG.gift,
           },
         ],
       },
@@ -117,6 +133,8 @@ const template: LandingTemplate = {
         heading: "আলাদা কিনলে বেশি লাগে",
         body:
           "আলাদা আলাদা অর্ডার করলে ডেলিভারি চার্জ ও দাম দুটোই বাড়ে।\nকম্বো প্যাকে একসাথে নিলে সাধারণত কম পড়ে — স্টক থাকলে পাঠাই।",
+        imageUrl: IMG.problem,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_ladder`,
@@ -176,6 +194,8 @@ const template: LandingTemplate = {
         ctaLabel: "Place order",
         layout: "stacked",
         overlay: "light",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_urgency`,
@@ -213,21 +233,25 @@ const template: LandingTemplate = {
             icon: "🔥",
             title: "Kitchen starter pack",
             body: "৳1,890\nMini chopper + storage · limited",
+            imageUrl: IMG.kitchen,
           },
           {
             icon: "✨",
             title: "Skincare duo",
             body: "৳1,290\nSerum + cleanser · seasonal",
+            imageUrl: IMG.skincare,
           },
           {
             icon: "⚡",
             title: "Gadget bundle",
             body: "৳2,199\nEarbuds + strap · combo price",
+            imageUrl: IMG.gadget,
           },
           {
             icon: "🎁",
             title: "Gift combo",
             body: "৳990\n2-in-1 · low stock",
+            imageUrl: IMG.gift,
           },
         ],
       },
@@ -262,6 +286,8 @@ const template: LandingTemplate = {
         heading: "Separate buys cost more",
         body:
           "Ordering items one by one adds delivery and price.\nCombo packs usually work out cheaper — when stock is available.",
+        imageUrl: IMG.problem,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_ladder`,

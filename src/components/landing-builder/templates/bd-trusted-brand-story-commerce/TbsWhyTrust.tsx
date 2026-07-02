@@ -29,13 +29,15 @@ export function TbsWhyTrust({
   block,
   locale,
   preview,
+  previewViewport,
 }: {
   block: Block;
   locale: LandingThemeLocale;
   preview?: boolean;
+  previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
-  const animate = tbsAnimateEntrance(preview, reduced);
+  const animate = tbsAnimateEntrance(preview, reduced, previewViewport);
   const leading = tbsLeadingVar(locale);
   const items = block.items;
   if (items.length === 0) return null;

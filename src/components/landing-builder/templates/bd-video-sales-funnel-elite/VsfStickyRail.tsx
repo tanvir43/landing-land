@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLiveCampaignCountdown } from "@/lib/use-live-campaign-countdown";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Play, ShoppingBag } from "lucide-react";
 import type { LandingProduct } from "@/components/landing/types";
@@ -24,8 +25,7 @@ export function VsfStickyRail({
 }) {
   const reduced = useReducedMotion();
   const [scrolled, setScrolled] = useState(() => previewViewport === "mobile");
-  const [end] = useState(() => vsfResolveCampaignEnd());
-  const [now, setNow] = useState(() => Date.now());
+  const { hours, minutes, seconds } = useLiveCampaignCountdown(vsfResolveCampaignEnd);
 
   useEffect(() => {
     if (previewViewport === "desktop") return;
@@ -39,11 +39,6 @@ export function VsfStickyRail({
     };
   }, [previewViewport]);
 
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
   if (previewViewport === "desktop") return null;
 
   const visible = previewViewport === "mobile" || scrolled;
@@ -56,10 +51,6 @@ export function VsfStickyRail({
   const ctaLabel = locale === "bn" ? "অর্ডার করুন" : "Order";
   const productName =
     locale === "bn" ? product.name || product.nameEn : product.nameEn || product.name;
-
-  const remain = Math.max(0, end - now);
-  const mm = Math.floor((Math.floor(remain / 1000) % 3600) / 60);
-  const ss = Math.floor(remain / 1000) % 60;
 
   return (
     <AnimatePresence>
@@ -79,7 +70,7 @@ export function VsfStickyRail({
                 {locale === "bn" ? "ভিডিও অফার" : "Video offer"}
               </span>
               <span className="tabular-nums font-display text-[10px] font-bold text-white/90">
-                {vsfPadCountdownDigits(mm, locale)}:{vsfPadCountdownDigits(ss, locale)}
+                {vsfPadCountdownDigits(minutes, locale)}:{vsfPadCountdownDigits(seconds, locale)}
               </span>
             </div>
             <div className="flex items-stretch gap-2 px-2.5 py-2">

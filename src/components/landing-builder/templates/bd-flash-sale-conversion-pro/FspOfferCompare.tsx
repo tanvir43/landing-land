@@ -14,12 +14,13 @@ import {
   fspSavingsRibbon,
 } from "./fsp-layout";
 import {
+  fspAnimateEntrance,
   fspCheckoutHref,
   fspLeadingVar,
-  fspSectionEyebrow,
   fspParsePriceNumber,
   fspPreferCompactLayout,
   fspSavingsLine,
+  fspSectionEyebrow,
 } from "./fsp-utils";
 
 type Block = Extract<LandingBlock, { type: "metrics" }>;
@@ -48,14 +49,17 @@ export function FspOfferCompare({
   block,
   locale,
   checkoutAnchorId,
+  preview,
   previewViewport,
 }: {
   block: Block;
   locale: LandingThemeLocale;
   checkoutAnchorId: string | null;
+  preview?: boolean;
   previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
+  const animate = fspAnimateEntrance(preview, reduced, previewViewport);
   const leading = fspLeadingVar(locale);
   const items = block.items;
   if (items.length === 0) return null;
@@ -98,11 +102,11 @@ export function FspOfferCompare({
           <StructuredOfferGrid
             structured={structured}
             locale={locale}
-            reduced={!!reduced}
+            animate={animate}
             previewViewport={previewViewport}
           />
         ) : (
-          <GenericMetricsGrid items={items} reduced={!!reduced} />
+          <GenericMetricsGrid items={items} animate={animate} />
         )}
 
         <div className="mt-10 flex justify-center">
@@ -183,12 +187,12 @@ function parseStructuredOfferItems(
 function StructuredOfferGrid({
   structured,
   locale,
-  reduced,
+  animate,
   previewViewport,
 }: {
   structured: StructuredOffer;
   locale: LandingThemeLocale;
-  reduced: boolean;
+  animate: boolean;
   previewViewport?: "mobile" | "desktop";
 }) {
   const compact = fspPreferCompactLayout(previewViewport);
@@ -209,8 +213,8 @@ function StructuredOfferGrid({
       {/* MRP card */}
       <motion.div
         className={`${fspCardDark} min-w-0 w-full bg-white/8 ring-white/10 ${mrpCol}`}
-        initial={reduced ? false : { opacity: 0, y: 16 }}
-        whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+        initial={animate ? { opacity: 0, y: 16 } : false}
+        whileInView={animate ? { opacity: 1, y: 0 } : undefined}
         viewport={{ once: true, margin: "-80px" }}
         transition={{ duration: 0.5, ease: "easeOut" }}
       >
@@ -235,8 +239,8 @@ function StructuredOfferGrid({
       {/* Big arrow reveal */}
       <motion.div
         className={`flex items-center justify-center ${arrowCol}`}
-        initial={reduced ? false : { opacity: 0, scale: 0.7 }}
-        whileInView={reduced ? undefined : { opacity: 1, scale: 1 }}
+        initial={animate ? { opacity: 0, scale: 0.7 } : false}
+        whileInView={animate ? { opacity: 1, scale: 1 } : undefined}
         viewport={{ once: true, margin: "-80px" }}
         transition={{ duration: 0.55, ease: "easeOut", delay: 0.1 }}
       >
@@ -257,8 +261,8 @@ function StructuredOfferGrid({
       {/* Deal card with savings ribbon */}
       <motion.div
         className={`relative min-w-0 w-full ${dealCol}`}
-        initial={reduced ? false : { opacity: 0, y: 16 }}
-        whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+        initial={animate ? { opacity: 0, y: 16 } : false}
+        whileInView={animate ? { opacity: 1, y: 0 } : undefined}
         viewport={{ once: true, margin: "-80px" }}
         transition={{ duration: 0.5, ease: "easeOut", delay: 0.05 }}
       >
@@ -295,10 +299,10 @@ function StructuredOfferGrid({
 
 function GenericMetricsGrid({
   items,
-  reduced,
+  animate,
 }: {
   items: Block["items"];
-  reduced: boolean;
+  animate: boolean;
 }) {
   return (
     <div className="mt-9 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -306,8 +310,8 @@ function GenericMetricsGrid({
         <motion.div
           key={`${it.label}-${i}`}
           className="rounded-[20px] border border-white/10 bg-white/6 px-5 py-5 text-white shadow-[0_18px_36px_-18px_rgba(15,23,42,0.6)] backdrop-blur"
-          initial={reduced ? false : { opacity: 0, y: 14 }}
-          whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+          initial={animate ? { opacity: 0, y: 14 } : false}
+          whileInView={animate ? { opacity: 1, y: 0 } : undefined}
           viewport={{ once: true, margin: "-60px" }}
           transition={{ duration: 0.45, ease: "easeOut", delay: i * 0.05 }}
         >

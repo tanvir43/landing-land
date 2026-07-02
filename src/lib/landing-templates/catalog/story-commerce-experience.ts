@@ -2,6 +2,24 @@ import type { LandingTemplate } from "../types";
 
 const id = "story-commerce-experience";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1600&q=80",
+  story:
+    "https://images.unsplash.com/photo-1416879595882-3373b1a32a2e?auto=format&fit=crop&w=1600&q=80",
+  process:
+    "https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=1600&q=80",
+  honey:
+    "https://images.unsplash.com/photo-1587049352846-4a222e784022?auto=format&fit=crop&w=1080&q=80",
+  mango:
+    "https://images.unsplash.com/photo-1605027990259-557d7c585efd?auto=format&fit=crop&w=1080&q=80",
+  skincare:
+    "https://images.unsplash.com/photo-1620916566392-75a4ca1b5daa?auto=format&fit=crop&w=1080&q=80",
+  bundleStarter:
+    "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=1080&q=80",
+  bundleCombo:
+    "https://images.unsplash.com/photo-1606787366850-de6330128bfc?auto=format&fit=crop&w=1080&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Story Commerce Experience",
@@ -33,6 +51,8 @@ const template: LandingTemplate = {
         secondaryCtaLabel: "পণ্যের অভিজ্ঞতা দেখুন",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_trust_promise`,
@@ -54,6 +74,8 @@ const template: LandingTemplate = {
         body:
           "শুরুটা ছিল নিজের বাড়ির জন্য ভালো খাবার খুঁজে পাওয়া — বড় ডিপো থেকে নয়।\n\nআজও ছোট উৎস থেকে নিই। ব্যাচের পেছনে মানুষের নাম থাকে — সেটা লুকাই না।",
         side: "left",
+        imageUrl: IMG.story,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_product_experience`,
@@ -65,14 +87,20 @@ const template: LandingTemplate = {
           {
             title: "সিগনেচার মধু জার",
             body: "গাঢ় রং · স্বল্প ফিল্টার · ধীরে খাওয়ার জন্য ছোট ব্যাচ",
+            imageUrl: IMG.honey,
+            imageObjectFit: "cover",
           },
           {
             title: "গাছপাকা আম বক্স",
             body: "মৌসুমি মিষ্টি · সীমিত সংখ্যা · ঠান্ডা চেইন যখন দরকার",
+            imageUrl: IMG.mango,
+            imageObjectFit: "cover",
           },
           {
             title: "হ্যান্ডমেড স্কিনকেয়ার",
             body: "সম্পূর্ণ ইনগ্রিডিয়েন্ট · প্যাচ টেস্ট নোট · ধাপে ধাপে ব্যবহার",
+            imageUrl: IMG.skincare,
+            imageObjectFit: "cover",
           },
         ],
       },
@@ -84,6 +112,8 @@ const template: LandingTemplate = {
         body:
           "আমরা বিশ্বাস করি ভালো পণ্য গোপন রেসিপি দিয়ে নয়, স্বচ্ছ প্রক্রিয়া দিয়ে তৈরি হয়।\n\n• পরিচিত চাষি ও খামার — বাল্ক ড্রাম নয়\n• হাতে বাছাই ও প্যাক — ব্যাচ নম্বর লেবেলে\n• সংরক্ষণ নির্দেশ বাংলায় — গুছিয়ে রাখা সহজ",
         side: "right",
+        imageUrl: IMG.process,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_social_proof`,
@@ -114,10 +144,14 @@ const template: LandingTemplate = {
           {
             title: "সিগনেচার স্টার্টার বক্স",
             body: "তিনটি বেস্টসেলার এক বক্সে\nFrom ৳890\nCOD · সিলড প্যাক",
+            imageUrl: IMG.bundleStarter,
+            imageObjectFit: "cover",
           },
           {
             title: "মধু + আম কম্বো",
             body: "পরিবারের জন্য · সীমিত স্লট\nFrom ৳1,450",
+            imageUrl: IMG.bundleCombo,
+            imageObjectFit: "cover",
           },
         ],
       },
@@ -151,6 +185,8 @@ const template: LandingTemplate = {
         secondaryCtaLabel: "Explore the collection",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_trust_promise`,
@@ -172,6 +208,8 @@ const template: LandingTemplate = {
         body:
           "This shop started while sourcing better food for our own table — not chasing volume, but trust.\n\nWe still buy from producers we can name, not anonymous bulk drums. Every batch has a person behind it — that is our truth, not ad copy.",
         side: "left",
+        imageUrl: IMG.story,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_product_experience`,
@@ -183,14 +221,20 @@ const template: LandingTemplate = {
           {
             title: "Signature honey jar",
             body: "Deep colour · lightly strained · small batches meant to finish slowly",
+            imageUrl: IMG.honey,
+            imageObjectFit: "cover",
           },
           {
             title: "Tree-ripe mango box",
             body: "Seasonal sweetness · limited count · cold chain only when needed",
+            imageUrl: IMG.mango,
+            imageObjectFit: "cover",
           },
           {
             title: "Handmade skincare",
             body: "Full INCI · patch-test notes · step-by-step ritual",
+            imageUrl: IMG.skincare,
+            imageObjectFit: "cover",
           },
         ],
       },
@@ -202,6 +246,8 @@ const template: LandingTemplate = {
         body:
           "We believe great products are built through transparent process, not mystery formulas.\n\n• Apiaries and farms we know — no anonymous bulk drums\n• Hand-sort and pack — batch numbers on every label\n• Storage guidance in plain language — easy to keep right",
         side: "right",
+        imageUrl: IMG.process,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_social_proof`,
@@ -232,10 +278,14 @@ const template: LandingTemplate = {
           {
             title: "Signature starter box",
             body: "Three bestsellers in one pack\nFrom ৳890\nCOD · sealed pack",
+            imageUrl: IMG.bundleStarter,
+            imageObjectFit: "cover",
           },
           {
             title: "Honey + mango combo",
             body: "For the table · limited slots\nFrom ৳1,450",
+            imageUrl: IMG.bundleCombo,
+            imageObjectFit: "cover",
           },
         ],
       },

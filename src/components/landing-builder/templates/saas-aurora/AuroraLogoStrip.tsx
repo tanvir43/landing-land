@@ -8,11 +8,13 @@ import { useViewFadeMotion } from "./_motion";
 export function AuroraLogoStrip({
   block,
   locale,
+  animateEntrance = false,
 }: {
   block: Extract<LandingBlock, { type: "logo-strip" }>;
   locale: LandingThemeLocale;
+  animateEntrance?: boolean;
 }) {
-  const fade = useViewFadeMotion();
+  const fade = useViewFadeMotion(0, animateEntrance);
   const trust =
     locale === "bn" ? "যাদের উপর নির্ভর করছে আপনার মতো টিমগুলো" : "Trusted by teams like yours";
 

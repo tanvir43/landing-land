@@ -2,6 +2,10 @@ import type { LandingTemplate } from "../types";
 
 const id = "fashion-noir";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1600&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Noir Boutique",
@@ -28,6 +32,8 @@ const template: LandingTemplate = {
         ctaLabel: "Shop the drop",
         layout: "overlay",
         overlay: "strong",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_features`,
@@ -78,6 +84,8 @@ const template: LandingTemplate = {
         ctaLabel: "কালেকশন দেখুন",
         layout: "overlay",
         overlay: "strong",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_features`,

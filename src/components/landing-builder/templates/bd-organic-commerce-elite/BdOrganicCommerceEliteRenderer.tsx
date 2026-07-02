@@ -87,8 +87,10 @@ export function BdOrganicCommerceEliteRenderer({
       inner = (
         <BoceFreshHero
           block={block}
+          product={product}
           checkoutAnchorId={checkoutAnchorId}
           locale={locale}
+          preview={preview}
           previewViewport={previewViewport}
         />
       );
@@ -98,6 +100,7 @@ export function BdOrganicCommerceEliteRenderer({
         <BoceFreshnessSourcing
           block={block}
           locale={locale}
+          preview={preview}
           previewViewport={previewViewport}
         />
       );
@@ -108,18 +111,27 @@ export function BdOrganicCommerceEliteRenderer({
           block={block}
           locale={locale}
           checkoutAnchorId={checkoutAnchorId}
+          preview={preview}
           previewViewport={previewViewport}
         />
       );
     } else if (block.type === "feature-grid" && sk === "appetite-benefits") {
       useAnchor = true;
-      inner = <BoceAppetiteBenefits block={block} locale={locale} />;
+      inner = (
+        <BoceAppetiteBenefits
+          block={block}
+          locale={locale}
+          preview={preview}
+          previewViewport={previewViewport}
+        />
+      );
     } else if (block.type === "testimonials" && sk === "fresh-proof") {
       useAnchor = true;
       inner = (
         <BoceFreshProofWall
           block={block}
           locale={locale}
+          preview={preview}
           previewViewport={previewViewport}
         />
       );
@@ -131,6 +143,7 @@ export function BdOrganicCommerceEliteRenderer({
           locale={locale}
           checkoutAnchorId={checkoutAnchorId}
           preview={preview}
+          previewViewport={previewViewport}
         />
       );
     } else if (block.type === "checkout" && sk === "checkout") {
@@ -157,6 +170,8 @@ export function BdOrganicCommerceEliteRenderer({
           settings={settings}
           checkoutAnchorId={checkoutAnchorId}
           locale={locale}
+          preview={preview}
+          previewViewport={previewViewport}
         />
       );
     } else {

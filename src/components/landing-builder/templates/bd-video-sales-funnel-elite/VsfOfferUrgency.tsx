@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useLiveCampaignCountdown } from "@/lib/use-live-campaign-countdown";
 import { motion, useReducedMotion } from "framer-motion";
 import { Clock, Flame, Package, Truck } from "lucide-react";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
@@ -25,19 +25,7 @@ export function VsfOfferUrgency({
   checkoutAnchorId: string | null;
 }) {
   const reduced = useReducedMotion();
-  const [end] = useState(() => vsfResolveCampaignEnd());
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  const remain = Math.max(0, end - now);
-  const totalSec = Math.floor(remain / 1000);
-  const hours = Math.floor(totalSec / 3600);
-  const minutes = Math.floor((totalSec % 3600) / 60);
-  const seconds = totalSec % 60;
+  const { hours, minutes, seconds } = useLiveCampaignCountdown(vsfResolveCampaignEnd);
 
   const items = block.items;
   const href = vsfCheckoutHref(checkoutAnchorId);

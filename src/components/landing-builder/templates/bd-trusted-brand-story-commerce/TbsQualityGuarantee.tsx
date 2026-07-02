@@ -40,14 +40,16 @@ export function TbsQualityGuarantee({
   locale,
   checkoutAnchorId,
   preview,
+  previewViewport,
 }: {
   block: Block;
   locale: LandingThemeLocale;
   checkoutAnchorId: string | null;
   preview?: boolean;
+  previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
-  const animate = tbsAnimateEntrance(preview, reduced);
+  const animate = tbsAnimateEntrance(preview, reduced, previewViewport);
   const items = block.items;
   if (items.length === 0) return null;
 

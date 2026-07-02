@@ -15,7 +15,7 @@ import {
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import { FspSectionShell } from "./FspSectionShell";
 import { fspChapter, fspH2 } from "./fsp-layout";
-import { fspLeadingVar, fspSectionEyebrow } from "./fsp-utils";
+import { fspLeadingVar, fspAnimateEntrance, fspSectionEyebrow } from "./fsp-utils";
 
 type Block = Extract<LandingBlock, { type: "feature-grid" }>;
 
@@ -36,11 +36,16 @@ type Block = Extract<LandingBlock, { type: "feature-grid" }>;
 export function FspWhyBuying({
   block,
   locale,
+  preview,
+  previewViewport,
 }: {
   block: Block;
   locale: LandingThemeLocale;
+  preview?: boolean;
+  previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
+  const animate = fspAnimateEntrance(preview, reduced, previewViewport);
   const items = block.items;
   if (items.length === 0) return null;
   const leading = fspLeadingVar(locale);
@@ -75,8 +80,8 @@ export function FspWhyBuying({
               <motion.li
                 key={i}
                 className={`relative ${offset}`}
-                initial={reduced ? false : { opacity: 0, y: 20 }}
-                whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+                initial={animate ? { opacity: 0, y: 20 } : false}
+                whileInView={animate ? { opacity: 1, y: 0 } : undefined}
                 viewport={{ once: true, margin: "-80px" }}
                 transition={{ duration: 0.55, ease: "easeOut", delay: i * 0.07 }}
               >

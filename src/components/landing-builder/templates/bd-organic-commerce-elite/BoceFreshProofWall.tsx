@@ -6,7 +6,7 @@ import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 import { BoceSectionShell } from "./BoceSectionShell";
 import { boceChapter, boceH2 } from "./boce-layout";
-import { boceLeadingVar, boceSectionEyebrow } from "./boce-utils";
+import { boceAnimateEntrance, boceLeadingVar, boceSectionEyebrow } from "./boce-utils";
 
 type Block = Extract<LandingBlock, { type: "testimonials" }>;
 
@@ -49,13 +49,16 @@ function Stars({ n }: { n: number }) {
 export function BoceFreshProofWall({
   block,
   locale,
+  preview,
   previewViewport,
 }: {
   block: Block;
   locale: LandingThemeLocale;
+  preview?: boolean;
   previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
+  const animate = boceAnimateEntrance(preview, reduced, previewViewport);
   const leading = boceLeadingVar(locale);
   const compact = previewViewport === "mobile";
   const items = block.items;
@@ -96,7 +99,7 @@ export function BoceFreshProofWall({
           }
         >
           {first ? (
-            <FeatureReview review={first} leading={leading} locale={locale} reduced={!!reduced} />
+            <FeatureReview review={first} leading={leading} locale={locale} animate={animate} />
           ) : null}
 
           {topThree.length > 0 ? (
@@ -112,7 +115,7 @@ export function BoceFreshProofWall({
                   key={i}
                   review={it}
                   leading={leading}
-                  reduced={!!reduced}
+                  animate={animate}
                   index={i + 1}
                 />
               ))}
@@ -124,7 +127,7 @@ export function BoceFreshProofWall({
         {overflow.length > 0 ? (
           <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {overflow.map((it, i) => (
-              <CompactReview key={i} review={it} leading={leading} reduced={!!reduced} index={i} />
+              <CompactReview key={i} review={it} leading={leading} animate={animate} index={i} />
             ))}
           </div>
         ) : null}
@@ -150,20 +153,20 @@ function FeatureReview({
   review,
   leading,
   locale,
-  reduced,
+  animate,
 }: {
   review: Extract<LandingBlock, { type: "testimonials" }>["items"][number];
   leading: string;
   locale: LandingThemeLocale;
-  reduced: boolean;
+  animate: boolean;
 }) {
   const hasImage = Boolean(review.imageUrl?.trim());
   const rating = review.rating ?? 5;
   return (
     <motion.article
       className="min-w-0 overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--lp-primary)_18%,var(--lp-border))] bg-[var(--lp-surface)] shadow-[0_22px_44px_-22px_color-mix(in_srgb,var(--lp-primary)_30%,transparent)] lg:col-span-6"
-      initial={reduced ? false : { opacity: 0, y: 18 }}
-      whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+      initial={animate ? { opacity: 0, y: 18 } : false}
+      whileInView={animate ? { opacity: 1, y: 0 } : undefined}
       viewport={{ once: true, margin: "-80px" }}
       transition={{ duration: 0.55, ease: "easeOut" }}
     >
@@ -217,12 +220,12 @@ function FeatureReview({
 function ReviewCard({
   review,
   leading,
-  reduced,
+  animate,
   index,
 }: {
   review: Extract<LandingBlock, { type: "testimonials" }>["items"][number];
   leading: string;
-  reduced: boolean;
+  animate: boolean;
   index: number;
 }) {
   const hasImage = Boolean(review.imageUrl?.trim());
@@ -230,8 +233,8 @@ function ReviewCard({
   return (
     <motion.li
       className="flex h-full flex-col overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--lp-primary)_14%,var(--lp-border))] bg-[var(--lp-surface)] shadow-[0_2px_6px_rgba(15,23,42,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-16px_color-mix(in_srgb,var(--lp-primary)_28%,transparent)]"
-      initial={reduced ? false : { opacity: 0, y: 14 }}
-      whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+      initial={animate ? { opacity: 0, y: 14 } : false}
+      whileInView={animate ? { opacity: 1, y: 0 } : undefined}
       viewport={{ once: true, margin: "-60px" }}
       transition={{ duration: 0.45, ease: "easeOut", delay: index * 0.05 }}
     >
@@ -269,20 +272,20 @@ function ReviewCard({
 function CompactReview({
   review,
   leading,
-  reduced,
+  animate,
   index,
 }: {
   review: Extract<LandingBlock, { type: "testimonials" }>["items"][number];
   leading: string;
-  reduced: boolean;
+  animate: boolean;
   index: number;
 }) {
   const rating = review.rating ?? 5;
   return (
     <motion.div
       className="rounded-2xl border border-[color-mix(in_srgb,var(--lp-primary)_14%,var(--lp-border))] bg-[var(--lp-surface)] p-4"
-      initial={reduced ? false : { opacity: 0, y: 10 }}
-      whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+      initial={animate ? { opacity: 0, y: 10 } : false}
+      whileInView={animate ? { opacity: 1, y: 0 } : undefined}
       viewport={{ once: true, margin: "-40px" }}
       transition={{ duration: 0.4, ease: "easeOut", delay: index * 0.04 }}
     >

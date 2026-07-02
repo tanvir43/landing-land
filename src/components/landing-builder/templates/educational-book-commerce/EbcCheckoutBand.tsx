@@ -374,7 +374,6 @@ export function EbcCheckoutBand({
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 className={checkoutFieldInputClassName}
-                disabled={preview}
                 autoComplete="name"
               />
             </div>
@@ -387,7 +386,6 @@ export function EbcCheckoutBand({
                 onChange={(e) => setCustomerPhone(e.target.value)}
                 onFocus={onPhoneFocus}
                 className={checkoutFieldInputClassName}
-                disabled={preview}
                 inputMode="tel"
                 autoComplete="tel"
               />
@@ -401,7 +399,6 @@ export function EbcCheckoutBand({
                 value={customerAddress}
                 onChange={(e) => setCustomerAddress(e.target.value)}
                 className={checkoutFieldInputClassName}
-                disabled={preview}
                 autoComplete="street-address"
               />
             </div>

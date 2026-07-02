@@ -1,4 +1,5 @@
 import type { LandingThemeLocale } from "@/lib/landing-blocks";
+import { startsWithLeadingEmoji, stripLeadingEmoji } from "@/lib/strip-leading-emoji";
 
 /**
  * Locale-aware leading for body copy. Bengali glyphs need a hair more
@@ -13,6 +14,20 @@ export function fspPreferCompactLayout(
   previewViewport?: "mobile" | "desktop",
 ): boolean {
   return previewViewport === "mobile";
+}
+
+/**
+ * Scroll-in animations only in the admin editor preview frame (mobile/desktop
+ * toggle). Public `/templates/.../preview` sets `preview` for tracking but not
+ * `previewViewport` — those iframes must render content visible immediately
+ * because IntersectionObserver often never fires inside scaled embeds.
+ */
+export function fspAnimateEntrance(
+  preview?: boolean,
+  reduced?: boolean | null,
+  previewViewport?: "mobile" | "desktop",
+): boolean {
+  return preview === true && previewViewport != null && !reduced;
 }
 
 /** Anchor href for in-page jump to the inline checkout block. */
@@ -134,13 +149,12 @@ export function fspExtractFeatureLines(body: string): string[] {
 export function fspIsFeaturedPack(title: string): boolean {
   const t = title.trim();
   if (!t) return false;
-  if (/^[🔥⭐✨🎯⚡]/.test(t)) return true;
+  if (startsWithLeadingEmoji(t)) return true;
   return /(most\s*popular|best\s*deal|hot\s*deal|বেস্ট\s*ডিল|সবচেয়ে\s*জনপ্রিয়|হট\s*ডিল)/i.test(t);
 }
 
 export function fspCleanPackTitle(title: string): string {
-  return title
-    .replace(/^[🔥⭐✨🎯⚡]\s*/, "")
+  return stripLeadingEmoji(title)
     .replace(/·\s*(most\s*popular|best\s*deal|hot\s*deal|বেস্ট\s*ডিল|হট\s*ডিল)/i, "")
     .trim();
 }

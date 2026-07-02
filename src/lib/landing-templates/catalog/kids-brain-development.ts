@@ -2,6 +2,14 @@ import type { LandingTemplate } from "../types";
 
 const id = "kids-brain-development";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1472162072942-cd5147eb3902?auto=format&fit=crop&w=1600&q=80",
+  puzzle: "https://images.unsplash.com/photo-1606092195730-5d7b9af1efc5?auto=format&fit=crop&w=800&q=80",
+  memory: "https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=800&q=80",
+  creative: "https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?auto=format&fit=crop&w=800&q=80",
+  guide: "https://images.unsplash.com/photo-1544776193-352d25ca82cd?auto=format&fit=crop&w=800&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Kids Brain Development",
@@ -30,7 +38,10 @@ const template: LandingTemplate = {
         sub: "বয়সভিত্তিক অ্যাক্টিভিটি · মনোযোগ ও স্মৃতিশক্তি বাড়ায় · COD যেখানে পাঠাই",
         ctaLabel: "অর্ডার করুন",
         layout: "stacked",
+        bannerHeight: "lg",
         overlay: "light",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_benefits`,
@@ -62,10 +73,26 @@ const template: LandingTemplate = {
         heading: "কিটে যা থাকছে",
         subheading: "বয়স অনুযায়ী সাজানো — ধাপে ধাপে এগিয়ে যাওয়া যায়",
         items: [
-          { title: "লজিক ও পাজল", body: "ম্যাচিং, সিকোয়েন্স ও সমস্যা সমাধানের কার্ড।" },
-          { title: "মেমরি গেম", body: "জোড়া মেলানো — স্মৃতিশক্তি বাড়ানোর খেলা।" },
-          { title: "ক্রিয়েটিভ অ্যাক্টিভিটি", body: "রঙ করা, আঁকা ও হাতে তৈরির কাজ।" },
-          { title: "প্যারেন্ট গাইড", body: "কীভাবে খেলাবেন — সহজ নির্দেশনা সাথে।" },
+          {
+            title: "লজিক ও পাজল",
+            body: "ম্যাচিং, সিকোয়েন্স ও সমস্যা সমাধানের কার্ড।",
+            imageUrl: IMG.puzzle,
+          },
+          {
+            title: "মেমরি গেম",
+            body: "জোড়া মেলানো — স্মৃতিশক্তি বাড়ানোর খেলা।",
+            imageUrl: IMG.memory,
+          },
+          {
+            title: "ক্রিয়েটিভ অ্যাক্টিভিটি",
+            body: "রঙ করা, আঁকা ও হাতে তৈরির কাজ।",
+            imageUrl: IMG.creative,
+          },
+          {
+            title: "প্যারেন্ট গাইড",
+            body: "কীভাবে খেলাবেন — সহজ নির্দেশনা সাথে।",
+            imageUrl: IMG.guide,
+          },
         ],
       },
       {
@@ -128,7 +155,10 @@ const template: LandingTemplate = {
         sub: "Age-based activities · builds focus & memory · COD where we deliver",
         ctaLabel: "Place order",
         layout: "stacked",
+        bannerHeight: "lg",
         overlay: "light",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_benefits`,
@@ -160,10 +190,26 @@ const template: LandingTemplate = {
         heading: "What's in the kit",
         subheading: "Organised by age — progress step by step",
         items: [
-          { title: "Logic & puzzles", body: "Matching, sequencing and problem-solving cards." },
-          { title: "Memory games", body: "Pair-matching games that boost memory." },
-          { title: "Creative activities", body: "Coloring, drawing and hands-on craft." },
-          { title: "Parent guide", body: "Simple instructions on how to play together." },
+          {
+            title: "Logic & puzzles",
+            body: "Matching, sequencing and problem-solving cards.",
+            imageUrl: IMG.puzzle,
+          },
+          {
+            title: "Memory games",
+            body: "Pair-matching games that boost memory.",
+            imageUrl: IMG.memory,
+          },
+          {
+            title: "Creative activities",
+            body: "Coloring, drawing and hands-on craft.",
+            imageUrl: IMG.creative,
+          },
+          {
+            title: "Parent guide",
+            body: "Simple instructions on how to play together.",
+            imageUrl: IMG.guide,
+          },
         ],
       },
       {

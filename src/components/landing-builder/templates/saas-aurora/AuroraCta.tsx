@@ -10,12 +10,14 @@ export function AuroraCta({
   block,
   checkoutAnchorId,
   locale,
+  animateEntrance = false,
 }: {
   block: Extract<LandingBlock, { type: "cta" }>;
   checkoutAnchorId: string | null;
   locale: LandingThemeLocale;
+  animateEntrance?: boolean;
 }) {
-  const fade = useViewFadeMotion();
+  const fade = useViewFadeMotion(0, animateEntrance);
   const href = checkoutAnchorId ? `#checkout-${checkoutAnchorId}` : "#";
   const leading = locale === "bn" ? "var(--lp-leading-bn)" : "var(--lp-leading-en)";
   const btnColors = blockCtaButtonStyle(block);

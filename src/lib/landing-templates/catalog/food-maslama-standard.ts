@@ -2,6 +2,20 @@ import type { LandingTemplate } from "../types";
 
 const id = "food-maslama-standard";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1535399831218-d5bd36d1a6b3?auto=format&fit=crop&w=1600&q=80",
+  story:
+    "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=1600&q=80",
+  pack1:
+    "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=800&q=80",
+  pack2:
+    "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80",
+  pack3:
+    "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=800&q=80",
+  pack4:
+    "https://images.unsplash.com/photo-1532336414038-cf19250c5757?auto=format&fit=crop&w=800&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Maslama Standard (BD Shop)",
@@ -41,6 +55,8 @@ const template: LandingTemplate = {
         ctaLabel: "অর্ডার করুন",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_highlights`,
@@ -58,9 +74,11 @@ const template: LandingTemplate = {
         id: `tpl_${id}_bn_story`,
         type: "image-text",
         sourceKey: "story",
-        heading: "প্রিমিয়াম লইট্যা শুটকি",
-        body: "একদম বাছাই করা, বড় সাইজের মাংসল লইট্যা শুটকি। সমুদ্র থেকে সরাসরি সংগ্রহ করে সম্পূর্ণ প্রাকৃতিকভাবে, কড়া রোদে শুকানো — যেখানে পাবেন ১০০% আসল স্বাদ ও কোয়ালিটির নিশ্চয়তা। স্বাদ, ঘ্রাণ আর কোয়ালিটি — সব কিছুতেই আলাদা।",
+        heading: "প্রিমিয়াম লইট্টা শুটকি",
+        body: "একদম বাছাই করা, বড় সাইজের মাংসল লইট্টা শুটকি। সমুদ্র থেকে সরাসরি সংগ্রহ করে সম্পূর্ণ প্রাকৃতিকভাবে, কড়া রোদে শুকানো — যেখানে পাবেন ১০০% আসল স্বাদ ও কোয়ালিটির নিশ্চয়তা। স্বাদ, ঘ্রাণ আর কোয়ালিটি — সব কিছুতেই আলাদা।",
         side: "right",
+        imageUrl: IMG.story,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_why`,
@@ -116,7 +134,7 @@ const template: LandingTemplate = {
           },
           {
             name: "করিম হ.",
-            body: "Fast delivery, fresh product. Highly recommended.",
+            body: "দ্রুত ডেলিভারি, তাজা পণ্য। অবশ্যই সুপারিশ করব।",
             rating: 5,
           },
         ],
@@ -130,18 +148,26 @@ const template: LandingTemplate = {
           {
             title: "প্রিমিয়াম লইট্টা ১",
             body: "চিকন ও মাঝারি — মাথা ও লেজ ছাড়া\n৳২০০০/১ কেজি\n• ১০০% কেমিক্যালমুক্ত\n• হোম ডেলিভারি\n• মানি-ব্যাক গ্যারান্টি",
+            imageUrl: IMG.pack1,
+            imageObjectFit: "cover",
           },
           {
             title: "প্রিমিয়াম লইট্টা ২",
             body: "বড় সাইজ — মাথা ও লেজ ছাড়া\n৳২১৫০/১ কেজি\n• ১০০% কেমিক্যালমুক্ত\n• হোম ডেলিভারি\n• মানি-ব্যাক গ্যারান্টি",
+            imageUrl: IMG.pack2,
+            imageObjectFit: "cover",
           },
           {
             title: "প্রিমিয়াম লইট্টা ৩",
             body: "মাঝারি — মাথা ও লেজসহ\n৳১৫০০/১ কেজি\n• ১০০% কেমিক্যালমুক্ত\n• হোম ডেলিভারি\n• মানি-ব্যাক গ্যারান্টি",
+            imageUrl: IMG.pack3,
+            imageObjectFit: "cover",
           },
           {
             title: "প্রিমিয়াম লইট্টা ৪",
             body: "চিকন ও মাঝারি — মাথা ও লেজসহ\n৳৯০০/৫০০ গ্রাম\n• ১০০% কেমিক্যালমুক্ত\n• হোম ডেলিভারি\n• মানি-ব্যাক গ্যারান্টি",
+            imageUrl: IMG.pack4,
+            imageObjectFit: "cover",
           },
         ],
       },
@@ -184,6 +210,8 @@ const template: LandingTemplate = {
         ctaLabel: "Order now",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_highlights`,
@@ -204,6 +232,8 @@ const template: LandingTemplate = {
         heading: "Premium dried fish",
         body: "Carefully graded, meaty cuts — sun-dried the traditional way so you get honest flavour and aroma in every bite. Quality you can smell as soon as you open the pack.",
         side: "right",
+        imageUrl: IMG.story,
+        imageObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_why`,
@@ -273,18 +303,26 @@ const template: LandingTemplate = {
           {
             title: "Premium pack 1",
             body: "Medium cuts — head & tail off\n৳2000 / 1 kg\n• Chemical-free\n• Home delivery\n• Money-back guarantee",
+            imageUrl: IMG.pack1,
+            imageObjectFit: "cover",
           },
           {
             title: "Premium pack 2",
             body: "Large cuts — head & tail off\n৳2150 / 1 kg\n• Chemical-free\n• Home delivery\n• Money-back guarantee",
+            imageUrl: IMG.pack2,
+            imageObjectFit: "cover",
           },
           {
             title: "Premium pack 3",
             body: "Medium — with head & tail\n৳1500 / 1 kg\n• Chemical-free\n• Home delivery\n• Money-back guarantee",
+            imageUrl: IMG.pack3,
+            imageObjectFit: "cover",
           },
           {
             title: "Premium pack 4",
             body: "Medium — with head & tail\n৳900 / 500 g\n• Chemical-free\n• Home delivery\n• Money-back guarantee",
+            imageUrl: IMG.pack4,
+            imageObjectFit: "cover",
           },
         ],
       },

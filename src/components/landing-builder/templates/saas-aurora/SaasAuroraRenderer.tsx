@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useReducedMotion } from "framer-motion";
 import type { BespokeRendererProps } from "../registry";
 import {
   renderGenericBlock,
@@ -15,6 +16,7 @@ import { AuroraIntegrations } from "./AuroraIntegrations";
 import { AuroraComparison } from "./AuroraComparison";
 import { AuroraFaq } from "./AuroraFaq";
 import { AuroraCta } from "./AuroraCta";
+import { auroraAnimateEntrance } from "./_motion";
 
 /**
  * Bespoke "SaaS Aurora" product-led layout. Dispatches template-seeded
@@ -40,6 +42,8 @@ export function SaasAuroraRenderer({
   highlight,
 }: BespokeRendererProps) {
   const locale = pageLocaleProp ?? theme.defaultLocale ?? "en";
+  const reduced = useReducedMotion();
+  const animateEntrance = auroraAnimateEntrance(preview, reduced, previewViewport);
 
   const ctx: GenericBlockContext = {
     product,
@@ -76,17 +80,59 @@ export function SaasAuroraRenderer({
         />
       );
     } else if (block.type === "logo-strip" && sk === "logo-strip") {
-      el = <AuroraLogoStrip key={block.id} block={block} locale={locale} />;
+      el = (
+        <AuroraLogoStrip
+          key={block.id}
+          block={block}
+          locale={locale}
+          animateEntrance={animateEntrance}
+        />
+      );
     } else if (block.type === "feature-grid" && sk === "features") {
-      el = <AuroraFeatures key={block.id} block={block} locale={locale} />;
+      el = (
+        <AuroraFeatures
+          key={block.id}
+          block={block}
+          locale={locale}
+          animateEntrance={animateEntrance}
+        />
+      );
     } else if (block.type === "metrics" && sk === "metrics") {
-      el = <AuroraMetrics key={block.id} block={block} locale={locale} />;
+      el = (
+        <AuroraMetrics
+          key={block.id}
+          block={block}
+          locale={locale}
+          animateEntrance={animateEntrance}
+        />
+      );
     } else if (block.type === "integrations" && sk === "integrations") {
-      el = <AuroraIntegrations key={block.id} block={block} locale={locale} />;
+      el = (
+        <AuroraIntegrations
+          key={block.id}
+          block={block}
+          locale={locale}
+          animateEntrance={animateEntrance}
+        />
+      );
     } else if (block.type === "comparison" && sk === "comparison") {
-      el = <AuroraComparison key={block.id} block={block} locale={locale} />;
+      el = (
+        <AuroraComparison
+          key={block.id}
+          block={block}
+          locale={locale}
+          animateEntrance={animateEntrance}
+        />
+      );
     } else if (block.type === "faq" && sk === "faq") {
-      el = <AuroraFaq key={block.id} block={block} locale={locale} />;
+      el = (
+        <AuroraFaq
+          key={block.id}
+          block={block}
+          locale={locale}
+          animateEntrance={animateEntrance}
+        />
+      );
     } else if (block.type === "cta" && sk === "cta") {
       el = (
         <AuroraCta
@@ -94,6 +140,7 @@ export function SaasAuroraRenderer({
           block={block}
           checkoutAnchorId={checkoutAnchorId}
           locale={locale}
+          animateEntrance={animateEntrance}
         />
       );
     } else {

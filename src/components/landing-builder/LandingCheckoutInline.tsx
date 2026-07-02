@@ -274,7 +274,6 @@ export function LandingCheckoutInline({
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
             className="w-full rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface-alt)] px-3 py-2 text-[var(--lp-text)] placeholder:text-[var(--lp-muted)]"
-            disabled={preview}
           />
         </div>
         <div>
@@ -283,7 +282,6 @@ export function LandingCheckoutInline({
             value={customerPhone}
             onChange={(e) => setCustomerPhone(e.target.value)}
             className="w-full rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface-alt)] px-3 py-2 text-[var(--lp-text)] placeholder:text-[var(--lp-muted)]"
-            disabled={preview}
           />
         </div>
       </div>
@@ -294,7 +292,6 @@ export function LandingCheckoutInline({
           value={customerAddress}
           onChange={(e) => setCustomerAddress(e.target.value)}
           className="w-full rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface-alt)] px-3 py-2 text-[var(--lp-text)] placeholder:text-[var(--lp-muted)]"
-          disabled={preview}
         />
       </div>
       <div>
@@ -304,7 +301,6 @@ export function LandingCheckoutInline({
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           className="w-full rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface-alt)] px-3 py-2 text-[var(--lp-text)] placeholder:text-[var(--lp-muted)]"
-          disabled={preview}
         />
       </div>
       </div>

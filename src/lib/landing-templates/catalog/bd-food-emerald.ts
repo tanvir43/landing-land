@@ -2,6 +2,10 @@ import type { LandingTemplate } from "../types";
 
 const id = "bd-food-emerald";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1600&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Emerald Kitchen (BD Food)",
@@ -28,6 +32,8 @@ const template: LandingTemplate = {
         ctaLabel: "অর্ডার করুন",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_features`,
@@ -80,6 +86,8 @@ const template: LandingTemplate = {
         ctaLabel: "Order now",
         layout: "stacked",
         overlay: "medium",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_features`,

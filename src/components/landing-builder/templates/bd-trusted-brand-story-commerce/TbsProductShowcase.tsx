@@ -46,7 +46,7 @@ export function TbsProductShowcase({
   previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
-  const animate = tbsAnimateEntrance(preview, reduced);
+  const animate = tbsAnimateEntrance(preview, reduced, previewViewport);
   const leading = tbsLeadingVar(locale);
   const forceRail = previewViewport === "mobile";
   const forceGrid = previewViewport === "desktop";

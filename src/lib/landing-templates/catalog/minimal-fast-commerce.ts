@@ -2,6 +2,14 @@ import type { LandingTemplate } from "../types";
 
 const id = "minimal-fast-commerce";
 
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1600&q=80",
+  watch: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80",
+  earbuds: "https://images.unsplash.com/photo-1590658268037-6bf7b8c1566e?auto=format&fit=crop&w=800&q=80",
+  chopper: "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80",
+  lamp: "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=800&q=80",
+} as const;
+
 const template: LandingTemplate = {
   id,
   name: "Minimal Fast Commerce",
@@ -32,6 +40,8 @@ const template: LandingTemplate = {
         ctaLabel: "অর্ডার করুন",
         layout: "stacked",
         overlay: "light",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_bn_trust`,
@@ -49,10 +59,26 @@ const template: LandingTemplate = {
         sourceKey: "showcase",
         heading: "জনপ্রিয় আইটেম",
         items: [
-          { title: "স্মার্ট ওয়াচ প্রো", body: "৳২,৪৯০\nহার্ট রেট · ওয়াটার রেজিস্ট্যান্ট" },
-          { title: "ব্লুটুথ ইয়ারবাড", body: "৳৮৯০\n৩০ ঘণ্টা প্লেব্যাক" },
-          { title: "কিচেন মিনি চপার", body: "৳১,২৯০\n৪ ব্লেড · কম্প্যাক্ট" },
-          { title: "LED ডেস্ক ল্যাম্প", body: "৳৬৫০\n৩ মোড · USB" },
+          {
+            title: "স্মার্ট ওয়াচ প্রো",
+            body: "৳২,৪৯০\nহার্ট রেট · ওয়াটার রেজিস্ট্যান্ট",
+            imageUrl: IMG.watch,
+          },
+          {
+            title: "ব্লুটুথ ইয়ারবাড",
+            body: "৳৮৯০\n৩০ ঘণ্টা প্লেব্যাক",
+            imageUrl: IMG.earbuds,
+          },
+          {
+            title: "কিচেন মিনি চপার",
+            body: "৳১,২৯০\n৪ ব্লেড · কম্প্যাক্ট",
+            imageUrl: IMG.chopper,
+          },
+          {
+            title: "LED ডেস্ক ল্যাম্প",
+            body: "৳৬৫০\n৩ মোড · USB",
+            imageUrl: IMG.lamp,
+          },
         ],
       },
       {
@@ -94,6 +120,8 @@ const template: LandingTemplate = {
         ctaLabel: "Place order",
         layout: "stacked",
         overlay: "light",
+        bannerUrl: IMG.hero,
+        bannerObjectFit: "cover",
       },
       {
         id: `tpl_${id}_en_trust`,
@@ -111,10 +139,26 @@ const template: LandingTemplate = {
         sourceKey: "showcase",
         heading: "Popular picks",
         items: [
-          { title: "Smart watch Pro", body: "৳2,490\nHeart rate · water resistant" },
-          { title: "Bluetooth earbuds", body: "৳890\n30h playback" },
-          { title: "Kitchen mini chopper", body: "৳1,290\n4 blades · compact" },
-          { title: "LED desk lamp", body: "৳650\n3 modes · USB" },
+          {
+            title: "Smart watch Pro",
+            body: "৳2,490\nHeart rate · water resistant",
+            imageUrl: IMG.watch,
+          },
+          {
+            title: "Bluetooth earbuds",
+            body: "৳890\n30h playback",
+            imageUrl: IMG.earbuds,
+          },
+          {
+            title: "Kitchen mini chopper",
+            body: "৳1,290\n4 blades · compact",
+            imageUrl: IMG.chopper,
+          },
+          {
+            title: "LED desk lamp",
+            body: "৳650\n3 modes · USB",
+            imageUrl: IMG.lamp,
+          },
         ],
       },
       {
