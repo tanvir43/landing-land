@@ -11,6 +11,26 @@ export function vsfPreferCompactLayout(
   return previewViewport === "mobile";
 }
 
+/**
+ * Whether a section should stay gated behind a scroll-in reveal.
+ *
+ * Live pages and the admin editor preview (which sets `previewViewport`) keep
+ * the whileInView reveals. The public `/templates/.../preview` iframe sets
+ * `preview` but NOT `previewViewport`; inside those scaled, full-height embeds
+ * IntersectionObserver often never fires, so whileInView sections would stay
+ * stuck at opacity 0 (blank). In that case we render content visible
+ * immediately instead of animating it in.
+ */
+export function vsfRevealOnScroll(
+  reduced?: boolean | null,
+  preview?: boolean,
+  previewViewport?: "mobile" | "desktop",
+): boolean {
+  if (reduced) return false;
+  if (preview === true && previewViewport == null) return false;
+  return true;
+}
+
 export function vsfCheckoutHref(checkoutAnchorId: string | null): string {
   return checkoutAnchorId ? `#checkout-${checkoutAnchorId}` : "#lp-checkout";
 }

@@ -10,6 +10,7 @@ import { purchasePayloadSingleProduct } from "@/lib/meta-pixel/product-payload";
 import { submitAbandonedCheckoutLead } from "@/lib/submit-abandoned-checkout-lead";
 import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 import { checkoutPhoneDigitCount } from "@/lib/checkout-form";
+import { resolveDeliveryZones, type DeliveryZoneKey } from "@/lib/delivery-zones";
 
 function unitPrice(p: LandingProduct, variantLabel: string | null): number {
   if (variantLabel) {
@@ -43,6 +44,9 @@ export function LandingCheckoutInline({
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
+
+  const deliveryZones = useMemo(() => resolveDeliveryZones(settings), [settings]);
+  const [deliveryZone, setDeliveryZone] = useState<DeliveryZoneKey>("inside");
 
   const previewRef = useRef(preview);
   previewRef.current = preview;
@@ -103,7 +107,10 @@ export function LandingCheckoutInline({
     () => unitPrice(product, variantLabel) * quantity,
     [product, variantLabel, quantity],
   );
-  const delivery = settings.deliveryChargeDefault;
+  const delivery = deliveryZones.enabled
+    ? deliveryZones.options.find((o) => o.key === deliveryZone)?.charge ??
+      deliveryZones.fallbackCharge
+    : deliveryZones.fallbackCharge;
   const total = subtotal + delivery;
 
   async function placeOrder() {
@@ -127,6 +134,7 @@ export function LandingCheckoutInline({
           notes: notes.trim() || undefined,
           paymentMethod: "cod",
           landingPageId,
+          ...(deliveryZones.enabled ? { deliveryZone } : {}),
           items: [
             {
               productId: product.id,
@@ -304,6 +312,39 @@ export function LandingCheckoutInline({
         />
       </div>
       </div>
+
+      {deliveryZones.enabled ? (
+        <div>
+          <p className="mb-2 text-sm font-medium text-[var(--lp-text)]">Delivery area</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {deliveryZones.options.map((zone) => (
+              <label
+                key={zone.key}
+                className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-sm transition ${
+                  deliveryZone === zone.key
+                    ? "border-[var(--lp-primary)] bg-[var(--lp-primary-50)] text-[var(--lp-primary-900)]"
+                    : "border-[var(--lp-border)] bg-[var(--lp-surface-alt)] text-[var(--lp-text)]"
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="delivery-zone"
+                    value={zone.key}
+                    checked={deliveryZone === zone.key}
+                    onChange={() => setDeliveryZone(zone.key)}
+                    className="accent-[var(--lp-primary)]"
+                  />
+                  <span className="font-bengali">{zone.label}</span>
+                </span>
+                <span className="shrink-0 font-semibold tabular-nums">
+                  {zone.charge.toLocaleString("en-BD")} ৳
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       <div className="rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface-alt)] p-4 text-sm text-[var(--lp-text)]">
         <div className="flex justify-between">

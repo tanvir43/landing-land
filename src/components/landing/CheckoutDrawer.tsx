@@ -8,6 +8,7 @@ import { trackCheckoutFromCart, trackPurchaseFromCart } from "@/lib/tracking";
 import { postMetaConversionFromBrowser } from "@/lib/meta-capi/post-conversion-from-browser";
 import { purchasePayloadFromCart } from "@/lib/meta-pixel/product-payload";
 import { submitAbandonedCheckoutLead } from "@/lib/submit-abandoned-checkout-lead";
+import { resolveDeliveryZones, type DeliveryZoneKey } from "@/lib/delivery-zones";
 import type { CartLine, LandingProduct, LandingSettings } from "./types";
 
 function digitCount(s: string): number {
@@ -48,6 +49,8 @@ export function CheckoutDrawer({
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerAddress, setCustomerAddress] = useState("");
   const [notes, setNotes] = useState("");
+  const deliveryZones = useMemo(() => resolveDeliveryZones(settings), [settings]);
+  const [deliveryZone, setDeliveryZone] = useState<DeliveryZoneKey>("inside");
 
   const openRef = useRef(open);
   openRef.current = open;
@@ -133,7 +136,10 @@ export function CheckoutDrawer({
       ),
     [cart],
   );
-  const delivery = settings.deliveryChargeDefault;
+  const delivery = deliveryZones.enabled
+    ? deliveryZones.options.find((o) => o.key === deliveryZone)?.charge ??
+      deliveryZones.fallbackCharge
+    : deliveryZones.fallbackCharge;
   const total = subtotal + delivery;
 
   function resetAndClose() {
@@ -162,6 +168,7 @@ export function CheckoutDrawer({
           customerAddress: customerAddress.trim(),
           notes: notes.trim() || undefined,
           paymentMethod: "cod",
+          ...(deliveryZones.enabled ? { deliveryZone } : {}),
           ...(landingPageId ? { landingPageId } : {}),
           items: cart.map((c) => ({
             productId: c.productId,
@@ -426,6 +433,38 @@ export function CheckoutDrawer({
                   className="w-full rounded-lg border border-neutral-300 px-3 py-2"
                 />
               </div>
+              {deliveryZones.enabled ? (
+                <div>
+                  <p className="mb-2 text-sm font-medium">Delivery area</p>
+                  <div className="space-y-2">
+                    {deliveryZones.options.map((zone) => (
+                      <label
+                        key={zone.key}
+                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-sm ${
+                          deliveryZone === zone.key
+                            ? "border-emerald-500 bg-emerald-50 text-emerald-900"
+                            : "border-neutral-300 text-neutral-800"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <input
+                            type="radio"
+                            name="drawer-delivery-zone"
+                            value={zone.key}
+                            checked={deliveryZone === zone.key}
+                            onChange={() => setDeliveryZone(zone.key)}
+                            className="accent-emerald-700"
+                          />
+                          <span>{zone.label}</span>
+                        </span>
+                        <span className="shrink-0 font-semibold tabular-nums">
+                          {zone.charge.toLocaleString("en-BD")} ৳
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               <div>
                 <p className="mb-2 text-sm font-medium">Payment</p>
                 <label className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3">

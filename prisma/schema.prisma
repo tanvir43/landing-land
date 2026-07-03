@@ -249,6 +249,16 @@ model SiteSettings {
   whatsappNumber        String   @default("+8801711271767")
   phoneNumber           String   @default("01815472222")
   deliveryChargeDefault Decimal  @default(60) @db.Decimal(12, 2)
+  /// When true, checkout shows two delivery zones (inside/outside Dhaka) instead of a single flat charge.
+  deliveryZonesEnabled  Boolean  @default(true)
+  /// Delivery charge for the "inside" zone (e.g. inside Dhaka).
+  deliveryChargeInside  Decimal  @default(60) @db.Decimal(12, 2)
+  /// Delivery charge for the "outside" zone (e.g. outside Dhaka).
+  deliveryChargeOutside Decimal  @default(120) @db.Decimal(12, 2)
+  /// Label for the inside zone radio option shown at checkout.
+  deliveryZoneInsideLabel  String @default("ঢাকার ভিতরে")
+  /// Label for the outside zone radio option shown at checkout.
+  deliveryZoneOutsideLabel String @default("ঢাকার বাহিরে")
   trustBadge1           String   @default("Cash on Delivery")
   trustBadge2           String   @default("Trusted Quality")
   trustBadge3           String   @default("Fast Delivery")

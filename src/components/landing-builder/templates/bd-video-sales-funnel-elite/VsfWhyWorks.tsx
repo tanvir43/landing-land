@@ -5,7 +5,7 @@ import { Zap } from "lucide-react";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import { VsfSectionShell } from "./VsfSectionShell";
 import { vsfCardDark, vsfChapter, vsfH2 } from "./vsf-layout";
-import { vsfLeadingVar, vsfSectionEyebrow } from "./vsf-utils";
+import { vsfLeadingVar, vsfRevealOnScroll, vsfSectionEyebrow } from "./vsf-utils";
 
 type Block = Extract<LandingBlock, { type: "bullet-list" }>;
 
@@ -15,11 +15,16 @@ type Block = Extract<LandingBlock, { type: "bullet-list" }>;
 export function VsfWhyWorks({
   block,
   locale,
+  preview,
+  previewViewport,
 }: {
   block: Block;
   locale: LandingThemeLocale;
+  preview?: boolean;
+  previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
+  const reveal = vsfRevealOnScroll(reduced, preview, previewViewport);
   const items = block.items;
   if (items.length === 0) return null;
   const leading = vsfLeadingVar(locale);
@@ -47,8 +52,8 @@ export function VsfWhyWorks({
             <motion.li
               key={i}
               className={`${vsfCardDark} flex gap-4 p-5 sm:p-6 ${i % 2 === 1 ? "lg:ml-10" : "lg:mr-10"}`}
-              initial={reduced ? false : { opacity: 0, x: i % 2 ? 20 : -20 }}
-              whileInView={reduced ? undefined : { opacity: 1, x: 0 }}
+              initial={reveal ? { opacity: 0, x: i % 2 ? 20 : -20 } : false}
+              whileInView={reveal ? { opacity: 1, x: 0 } : undefined}
               viewport={{ once: true, margin: "-80px" }}
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F97316] font-display text-sm font-black text-white">

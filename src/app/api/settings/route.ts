@@ -155,6 +155,18 @@ export async function PUT(request: Request) {
         whatsappNumber: String(body.whatsappNumber ?? ""),
         phoneNumber: String(body.phoneNumber ?? ""),
         deliveryChargeDefault: Number(body.deliveryChargeDefault ?? 60),
+        deliveryZonesEnabled:
+          body.deliveryZonesEnabled != null ? Boolean(body.deliveryZonesEnabled) : true,
+        deliveryChargeInside: Math.max(0, Number(body.deliveryChargeInside ?? 60)),
+        deliveryChargeOutside: Math.max(0, Number(body.deliveryChargeOutside ?? 120)),
+        deliveryZoneInsideLabel:
+          body.deliveryZoneInsideLabel != null && String(body.deliveryZoneInsideLabel).trim() !== ""
+            ? String(body.deliveryZoneInsideLabel).trim()
+            : "ঢাকার ভিতরে",
+        deliveryZoneOutsideLabel:
+          body.deliveryZoneOutsideLabel != null && String(body.deliveryZoneOutsideLabel).trim() !== ""
+            ? String(body.deliveryZoneOutsideLabel).trim()
+            : "ঢাকার বাহিরে",
         trustBadge1: String(body.trustBadge1 ?? ""),
         trustBadge2: String(body.trustBadge2 ?? ""),
         trustBadge3: String(body.trustBadge3 ?? ""),
@@ -187,6 +199,23 @@ export async function PUT(request: Request) {
         ...(body.deliveryChargeDefault != null && {
           deliveryChargeDefault: Number(body.deliveryChargeDefault),
         }),
+        ...(body.deliveryZonesEnabled != null && {
+          deliveryZonesEnabled: Boolean(body.deliveryZonesEnabled),
+        }),
+        ...(body.deliveryChargeInside != null && {
+          deliveryChargeInside: Math.max(0, Number(body.deliveryChargeInside)),
+        }),
+        ...(body.deliveryChargeOutside != null && {
+          deliveryChargeOutside: Math.max(0, Number(body.deliveryChargeOutside)),
+        }),
+        ...(body.deliveryZoneInsideLabel != null &&
+          String(body.deliveryZoneInsideLabel).trim() !== "" && {
+            deliveryZoneInsideLabel: String(body.deliveryZoneInsideLabel).trim(),
+          }),
+        ...(body.deliveryZoneOutsideLabel != null &&
+          String(body.deliveryZoneOutsideLabel).trim() !== "" && {
+            deliveryZoneOutsideLabel: String(body.deliveryZoneOutsideLabel).trim(),
+          }),
         ...(body.trustBadge1 != null && { trustBadge1: String(body.trustBadge1) }),
         ...(body.trustBadge2 != null && { trustBadge2: String(body.trustBadge2) }),
         ...(body.trustBadge3 != null && { trustBadge3: String(body.trustBadge3) }),

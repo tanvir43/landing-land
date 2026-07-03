@@ -19,6 +19,12 @@ export type LandingSettings = {
   whatsappNumber: string;
   phoneNumber: string;
   deliveryChargeDefault: number;
+  /** When true, checkout offers two delivery zones (inside/outside Dhaka) instead of a flat charge. */
+  deliveryZonesEnabled: boolean;
+  deliveryChargeInside: number;
+  deliveryChargeOutside: number;
+  deliveryZoneInsideLabel: string;
+  deliveryZoneOutsideLabel: string;
   trustBadge1: string;
   trustBadge2: string;
   trustBadge3: string;

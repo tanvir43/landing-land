@@ -22,6 +22,7 @@ import {
   vsfLeadingVar,
   vsfMostPopularLabel,
   vsfParsePackBody,
+  vsfRevealOnScroll,
   vsfSectionEyebrow,
 } from "./vsf-utils";
 
@@ -31,14 +32,17 @@ export function VsfDemoShowcase({
   block,
   locale,
   checkoutAnchorId,
+  preview,
   previewViewport,
 }: {
   block: Block;
   locale: LandingThemeLocale;
   checkoutAnchorId: string | null;
+  preview?: boolean;
   previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
+  const reveal = vsfRevealOnScroll(reduced, preview, previewViewport);
   const leading = vsfLeadingVar(locale);
   const forceRail = previewViewport === "mobile";
   const forceGrid = previewViewport === "desktop";
@@ -62,8 +66,8 @@ export function VsfDemoShowcase({
       <motion.li
         key={i}
         className={`${vsfRailCardW} shrink-0 snap-start ${forceGrid ? "lg:w-auto lg:shrink" : ""}`}
-        initial={reduced ? false : { opacity: 0, y: 16 }}
-        whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+        initial={reveal ? { opacity: 0, y: 16 } : false}
+        whileInView={reveal ? { opacity: 1, y: 0 } : undefined}
         viewport={{ once: true, margin: "-60px" }}
         transition={{ delay: i * 0.06 }}
       >

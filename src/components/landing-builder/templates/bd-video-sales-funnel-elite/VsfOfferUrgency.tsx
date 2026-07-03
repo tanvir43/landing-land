@@ -10,6 +10,7 @@ import {
   vsfCheckoutHref,
   vsfPadCountdownDigits,
   vsfResolveCampaignEnd,
+  vsfRevealOnScroll,
   vsfSectionEyebrow,
 } from "./vsf-utils";
 
@@ -19,12 +20,17 @@ export function VsfOfferUrgency({
   block,
   locale,
   checkoutAnchorId,
+  preview,
+  previewViewport,
 }: {
   block: Block;
   locale: LandingThemeLocale;
   checkoutAnchorId: string | null;
+  preview?: boolean;
+  previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
+  const reveal = vsfRevealOnScroll(reduced, preview, previewViewport);
   const { hours, minutes, seconds } = useLiveCampaignCountdown(vsfResolveCampaignEnd);
 
   const items = block.items;
@@ -52,8 +58,8 @@ export function VsfOfferUrgency({
       <motion.div
         className="text-white"
         data-maslama-vc="offer-urgency"
-        initial={reduced ? false : { opacity: 0, y: 16 }}
-        whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+        initial={reveal ? { opacity: 0, y: 16 } : false}
+        whileInView={reveal ? { opacity: 1, y: 0 } : undefined}
         viewport={{ once: true }}
       >
         <div className="mx-auto max-w-2xl text-center">

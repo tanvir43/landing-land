@@ -21,6 +21,7 @@ import {
   computeLiveOrderTotals,
   mainProductUnitPrice,
 } from "@/lib/upsell-pricing";
+import { resolveDeliveryZones, type DeliveryZoneKey } from "@/lib/delivery-zones";
 import { EbcSectionShell } from "./EbcSectionShell";
 import { ebcLeadingVar } from "./ebc-utils";
 
@@ -42,6 +43,7 @@ function formLabels(locale: LandingThemeLocale) {
       name: "আপনার নাম",
       phone: "মোবাইল নম্বর",
       address: "ডেলিভারি ঠিকানা",
+      deliveryArea: "ডেলিভারি এলাকা",
       quantity: "পরিমাণ",
       placeOrder: "অর্ডার কনফার্ম করুন",
       placing: "অর্ডার হচ্ছে…",
@@ -56,6 +58,7 @@ function formLabels(locale: LandingThemeLocale) {
     name: "Full name",
     phone: "Mobile number",
     address: "Delivery address",
+    deliveryArea: "Delivery area",
     quantity: "Quantity",
     placeOrder: "Place order",
     placing: "Placing…",
@@ -88,6 +91,12 @@ export function EbcCheckoutBand({
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerAddress, setCustomerAddress] = useState("");
+  const deliveryZones = useMemo(() => resolveDeliveryZones(settings), [settings]);
+  const [deliveryZone, setDeliveryZone] = useState<DeliveryZoneKey>("inside");
+  const delivery = deliveryZones.enabled
+    ? deliveryZones.options.find((o) => o.key === deliveryZone)?.charge ??
+      deliveryZones.fallbackCharge
+    : deliveryZones.fallbackCharge;
   const [upsellSelections, setUpsellSelections] = useState<UpsellSelection[]>([]);
   const [upsellOffers, setUpsellOffers] = useState<UpsellOffer[]>([]);
   const [loading, setLoading] = useState(false);
@@ -252,6 +261,7 @@ export function EbcCheckoutBand({
           customerAddress: customerAddress.trim(),
           paymentMethod: "cod",
           landingPageId,
+          ...(deliveryZones.enabled ? { deliveryZone } : {}),
           items,
         }),
       });
@@ -261,7 +271,6 @@ export function EbcCheckoutBand({
       orderSucceededRef.current = true;
       setOrderNumber(data.orderNumber ?? null);
 
-      const delivery = settings.deliveryChargeDefault;
       const purchaseBase = purchasePayloadSingleProduct(
         product,
         variantLabel,
@@ -402,6 +411,40 @@ export function EbcCheckoutBand({
                 autoComplete="street-address"
               />
             </div>
+            {deliveryZones.enabled ? (
+              <div>
+                <label className="mb-1 block text-sm font-medium text-[var(--lp-text)]">
+                  {labels.deliveryArea}
+                </label>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {deliveryZones.options.map((zone) => (
+                    <label
+                      key={zone.key}
+                      className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-sm transition ${
+                        deliveryZone === zone.key
+                          ? "border-[var(--lp-primary)] bg-[var(--lp-primary-50)] text-[var(--lp-primary-900)]"
+                          : "border-[var(--lp-border)] bg-[var(--lp-surface)] text-[var(--lp-text)]"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="ebc-delivery-zone"
+                          value={zone.key}
+                          checked={deliveryZone === zone.key}
+                          onChange={() => setDeliveryZone(zone.key)}
+                          className="accent-[var(--lp-primary)]"
+                        />
+                        <span className="font-bengali">{zone.label}</span>
+                      </span>
+                      <span className="shrink-0 font-semibold tabular-nums">
+                        {zone.charge.toLocaleString("en-BD")} ৳
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
 
           <UpsellPanel
@@ -419,6 +462,7 @@ export function EbcCheckoutBand({
             upsellOffers={upsellOffers}
             upsellSelections={upsellSelections}
             settings={settings}
+            deliveryChargeOverride={deliveryZones.enabled ? delivery : null}
             locale={locale}
           />
 

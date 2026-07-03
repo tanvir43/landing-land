@@ -13,6 +13,7 @@ import {
 } from "@/lib/types";
 import { getOrCreateSiteSettings } from "@/lib/settings";
 import { resolveUpsellOffer } from "@/lib/upsell-pricing.server";
+import { parseDeliveryZoneKey } from "@/lib/delivery-zones";
 
 const ALLOWED_PAYMENT = new Set(["cod", "bkash", "nagad", "online"]);
 const EDUCATIONAL_TEMPLATE_ID = "educational-book-commerce";
@@ -305,6 +306,7 @@ export async function POST(request: Request) {
       notes,
       paymentMethod: rawPayment,
       landingPageId: rawLandingPageId,
+      deliveryZone: rawDeliveryZone,
     } = body;
 
     if (!customerName || !customerPhone || !customerAddress) {
@@ -333,7 +335,16 @@ export async function POST(request: Request) {
 
     const publicTenantId = await resolveTenantId(request);
     const settings = await getOrCreateSiteSettings();
-    const deliveryCharge = decimalToNumber(settings.deliveryChargeDefault);
+    const deliveryZone = parseDeliveryZoneKey(rawDeliveryZone);
+    // Delivery charge is resolved server-side from settings (never trust a client amount).
+    const deliveryCharge =
+      settings.deliveryZonesEnabled && deliveryZone
+        ? decimalToNumber(
+            deliveryZone === "inside"
+              ? settings.deliveryChargeInside
+              : settings.deliveryChargeOutside,
+          )
+        : decimalToNumber(settings.deliveryChargeDefault);
 
     let resolvedLandingPageId: string | null = null;
     let landingProductId: string | null = null;

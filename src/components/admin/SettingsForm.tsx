@@ -15,6 +15,11 @@ export type SettingsFormData = {
   whatsappNumber: string;
   phoneNumber: string;
   deliveryChargeDefault: number;
+  deliveryZonesEnabled: boolean;
+  deliveryChargeInside: number;
+  deliveryChargeOutside: number;
+  deliveryZoneInsideLabel: string;
+  deliveryZoneOutsideLabel: string;
   trustBadge1: string;
   trustBadge2: string;
   trustBadge3: string;
@@ -158,6 +163,76 @@ export function SettingsForm({ initial }: { initial: SettingsFormData }) {
           onChange={(e) => set("deliveryChargeDefault", Number(e.target.value))}
           className="w-full max-w-xs rounded-lg border border-neutral-300 px-3 py-2"
         />
+        <p className="mt-1 text-xs text-neutral-500">
+          Used only when zone-based delivery below is turned off.
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-neutral-200 bg-neutral-50/60 p-4">
+        <label className="flex items-center gap-2 text-sm font-medium text-neutral-800">
+          <input
+            type="checkbox"
+            checked={form.deliveryZonesEnabled}
+            onChange={(e) => set("deliveryZonesEnabled", e.target.checked)}
+            className="h-4 w-4 accent-emerald-700"
+          />
+          Enable zone-based delivery (inside / outside Dhaka)
+        </label>
+        <p className="mt-1 text-xs text-neutral-500">
+          When enabled, every theme&apos;s checkout shows two delivery options and applies the
+          matching charge automatically.
+        </p>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-neutral-700">
+              Inside-zone label
+            </label>
+            <input
+              value={form.deliveryZoneInsideLabel}
+              onChange={(e) => set("deliveryZoneInsideLabel", e.target.value)}
+              className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+              placeholder="ঢাকার ভিতরে"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-neutral-700">
+              Inside-zone charge (৳)
+            </label>
+            <input
+              type="number"
+              min={0}
+              step={1}
+              value={form.deliveryChargeInside}
+              onChange={(e) => set("deliveryChargeInside", Number(e.target.value))}
+              className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-neutral-700">
+              Outside-zone label
+            </label>
+            <input
+              value={form.deliveryZoneOutsideLabel}
+              onChange={(e) => set("deliveryZoneOutsideLabel", e.target.value)}
+              className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+              placeholder="ঢাকার বাহিরে"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-neutral-700">
+              Outside-zone charge (৳)
+            </label>
+            <input
+              type="number"
+              min={0}
+              step={1}
+              value={form.deliveryChargeOutside}
+              onChange={(e) => set("deliveryChargeOutside", Number(e.target.value))}
+              className="w-full rounded-lg border border-neutral-300 px-3 py-2"
+            />
+          </div>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">

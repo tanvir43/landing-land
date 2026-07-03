@@ -6,7 +6,7 @@ import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 import { VsfSectionShell } from "./VsfSectionShell";
 import { vsfChapter, vsfH2, vsfLead } from "./vsf-layout";
-import { vsfLeadingVar, vsfSectionEyebrow } from "./vsf-utils";
+import { vsfLeadingVar, vsfRevealOnScroll, vsfSectionEyebrow } from "./vsf-utils";
 
 type PainBlock = Extract<LandingBlock, { type: "image-text" }>;
 type SolutionBlock = Extract<LandingBlock, { type: "image-text" }>;
@@ -124,21 +124,26 @@ export function VsfProblemSolution({
   solutionBlock,
   locale,
   checkoutAnchorId,
+  preview,
+  previewViewport,
 }: {
   painBlock: PainBlock | null;
   solutionBlock: SolutionBlock | null;
   locale: LandingThemeLocale;
   checkoutAnchorId: string | null;
+  preview?: boolean;
+  previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
+  const reveal = vsfRevealOnScroll(reduced, preview, previewViewport);
   if (!painBlock && !solutionBlock) return null;
 
   return (
     <VsfSectionShell tone="reactor" breath id="lp-problem-solution-anchor">
       <motion.div
         data-maslama-vc="problem-solution"
-        initial={reduced ? false : { opacity: 0, y: 20 }}
-        whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+        initial={reveal ? { opacity: 0, y: 20 } : false}
+        whileInView={reveal ? { opacity: 1, y: 0 } : undefined}
         viewport={{ once: true, margin: "-8%" }}
         transition={{ duration: 0.45 }}
       >

@@ -101,6 +101,8 @@ export function BdVideoSalesFunnelEliteRenderer({
           solutionBlock={solutionBlock ?? null}
           locale={locale}
           checkoutAnchorId={checkoutAnchorId}
+          preview={preview}
+          previewViewport={previewViewport}
         />
       );
     } else if (block.type === "package-grid" && sk === "demo-showcase") {
@@ -110,18 +112,27 @@ export function BdVideoSalesFunnelEliteRenderer({
           block={block}
           locale={locale}
           checkoutAnchorId={checkoutAnchorId}
+          preview={preview}
           previewViewport={previewViewport}
         />
       );
     } else if (block.type === "bullet-list" && sk === "why-works") {
       useAnchor = true;
-      inner = <VsfWhyWorks block={block} locale={locale} />;
+      inner = (
+        <VsfWhyWorks
+          block={block}
+          locale={locale}
+          preview={preview}
+          previewViewport={previewViewport}
+        />
+      );
     } else if (block.type === "testimonials" && sk === "customer-proof") {
       useAnchor = true;
       inner = (
         <VsfProofReels
           block={block}
           locale={locale}
+          preview={preview}
           previewViewport={previewViewport}
         />
       );
@@ -132,6 +143,8 @@ export function BdVideoSalesFunnelEliteRenderer({
           block={block}
           locale={locale}
           checkoutAnchorId={checkoutAnchorId}
+          preview={preview}
+          previewViewport={previewViewport}
         />
       );
     } else if (block.type === "checkout" && sk === "checkout") {

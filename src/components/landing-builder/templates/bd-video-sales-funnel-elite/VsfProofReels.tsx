@@ -6,20 +6,23 @@ import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 import { VsfSectionShell } from "./VsfSectionShell";
 import { vsfCardReel, vsfChapter, vsfH2 } from "./vsf-layout";
-import { vsfLeadingVar, vsfSectionEyebrow } from "./vsf-utils";
+import { vsfLeadingVar, vsfRevealOnScroll, vsfSectionEyebrow } from "./vsf-utils";
 
 type Block = Extract<LandingBlock, { type: "testimonials" }>;
 
 export function VsfProofReels({
   block,
   locale,
+  preview,
   previewViewport,
 }: {
   block: Block;
   locale: LandingThemeLocale;
+  preview?: boolean;
   previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
+  const reveal = vsfRevealOnScroll(reduced, preview, previewViewport);
   const leading = vsfLeadingVar(locale);
   const items = block.items;
   if (items.length === 0) return null;
@@ -58,8 +61,8 @@ export function VsfProofReels({
             <motion.li
               key={i}
               className={`w-[min(72vw,16rem)] shrink-0 snap-center md:w-auto ${vsfCardReel}`}
-              initial={reduced ? false : { opacity: 0, scale: 0.96 }}
-              whileInView={reduced ? undefined : { opacity: 1, scale: 1 }}
+              initial={reveal ? { opacity: 0, scale: 0.96 } : false}
+              whileInView={reveal ? { opacity: 1, scale: 1 } : undefined}
               viewport={{ once: true }}
               transition={{ delay: i * 0.05 }}
             >

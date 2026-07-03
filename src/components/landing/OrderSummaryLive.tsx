@@ -17,6 +17,8 @@ export type OrderSummaryLiveProps = {
   upsellOffers: UpsellOffer[];
   upsellSelections: UpsellSelection[];
   settings: Pick<LandingSettings, "deliveryChargeDefault">;
+  /** Overrides the delivery charge (e.g. selected delivery zone) when provided. */
+  deliveryChargeOverride?: number | null;
   locale?: LandingThemeLocale;
   className?: string;
 };
@@ -39,10 +41,14 @@ export function OrderSummaryLive({
   upsellOffers,
   upsellSelections,
   settings,
+  deliveryChargeOverride = null,
   locale = "bn",
   className = "",
 }: OrderSummaryLiveProps) {
   const labels = summaryLabels(locale);
+
+  const deliveryCharge =
+    deliveryChargeOverride != null ? deliveryChargeOverride : settings.deliveryChargeDefault;
 
   const totals = useMemo(
     () =>
@@ -52,7 +58,7 @@ export function OrderSummaryLive({
         variantLabel,
         upsellOffers,
         upsellSelections,
-        deliveryCharge: settings.deliveryChargeDefault,
+        deliveryCharge,
         locale,
       }),
     [
@@ -61,7 +67,7 @@ export function OrderSummaryLive({
       variantLabel,
       upsellOffers,
       upsellSelections,
-      settings.deliveryChargeDefault,
+      deliveryCharge,
       locale,
     ],
   );
