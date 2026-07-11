@@ -36,6 +36,10 @@ export function roundUpsellMoney(amount: number): number {
   return Math.round(amount * 100) / 100;
 }
 
+function assertNever(value: never): never {
+  throw new Error(`Unhandled discount type: ${String(value)}`);
+}
+
 /**
  * Base catalog unit price for an upsell product (product discount, not rule discount).
  * Mirrors main-product pricing: use discountPrice when set and positive.
@@ -67,10 +71,8 @@ export function computeUpsellOfferUnitPrice(
       const pct = Math.min(100, Math.max(0, rule.discountValue ?? 0));
       return roundUpsellMoney(base * (1 - pct / 100));
     }
-    default: {
-      const exhaustiveCheck: never = rule.discountType;
-      throw new Error(`Unhandled discount type: ${String(exhaustiveCheck)}`);
-    }
+    default:
+      return assertNever(rule.discountType);
   }
 }
 
