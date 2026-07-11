@@ -3,6 +3,8 @@ import { ShowcaseLanding } from "@/components/showcase/ShowcaseLanding";
 import { getShowcaseFeaturedPublicConfig } from "@/lib/showcase-featured";
 import { getShowcaseGalleryCards } from "@/lib/showcase-gallery";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Sniporder — মিনিটের মধ্যে প্রফেশনাল ল্যান্ডিং পেজ",
   description:
