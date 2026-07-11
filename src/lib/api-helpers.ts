@@ -191,9 +191,9 @@ export function tenantMayDelete(role: string | undefined): boolean {
 /**
  * GET/PATCH tenant template access: super_admin only.
  */
-export async function requireTenantTemplateAccessAdmin(
-  _tenantIdParam: string,
-): Promise<{ session: Session; response: null } | { session: null; response: Response }> {
+export async function requireTenantTemplateAccessAdmin(): Promise<
+  { session: Session; response: null } | { session: null; response: Response }
+> {
   const { session, response } = await requireSuperAdmin();
   if (!session) return { session: null, response: response! };
   return { session, response: null };
@@ -203,5 +203,19 @@ export async function requireTenantTemplateAccessAdmin(
 export async function requireTenantDomainAdmin(
   tenantIdParam: string,
 ): Promise<{ session: Session; response: null } | { session: null; response: Response }> {
-  return requireTenantTemplateAccessAdmin(tenantIdParam);
+  const { session, response } = await requireAdmin();
+  if (!session) return { session: null, response: response! };
+  const role = (session.user?.role ?? "tenant_admin") as string;
+  if (role === "super_admin") return { session, response: null };
+  if (role === "tenant_admin" || role === "tenant_super_admin") {
+    const userTenantId = session.user?.tenantId ?? null;
+    if (!userTenantId || userTenantId !== tenantIdParam) {
+      return {
+        session: null,
+        response: Response.json({ error: "Forbidden" }, { status: 403 }),
+      };
+    }
+    return { session, response: null };
+  }
+  return { session: null, response: Response.json({ error: "Forbidden" }, { status: 403 }) };
 }

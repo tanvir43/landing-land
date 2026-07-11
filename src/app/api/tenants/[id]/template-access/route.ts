@@ -25,7 +25,7 @@ function readSettingsObject(raw: unknown): Record<string, unknown> {
 
 export async function GET(_request: Request, context: Ctx) {
   const { id } = await context.params;
-  const { session, response } = await requireTenantTemplateAccessAdmin(id);
+  const { session, response } = await requireTenantTemplateAccessAdmin();
   if (!session) return response;
 
   const tenant = await prisma.tenant.findUnique({
@@ -46,7 +46,7 @@ export async function GET(_request: Request, context: Ctx) {
 
 export async function PATCH(request: Request, context: Ctx) {
   const { id } = await context.params;
-  const { session, response } = await requireTenantTemplateAccessAdmin(id);
+  const { session, response } = await requireTenantTemplateAccessAdmin();
   if (!session) return response;
 
   let body: unknown;
