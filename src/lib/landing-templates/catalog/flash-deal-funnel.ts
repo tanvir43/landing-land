@@ -4,10 +4,10 @@ const id = "flash-deal-funnel";
 
 const IMG = {
   hero: "https://images.unsplash.com/photo-1513885535751-8b9238bd345a?auto=format&fit=crop&w=1600&q=80",
-  kitchen: "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80",
-  skincare: "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=800&q=80",
-  gadget: "https://images.unsplash.com/photo-1590658268037-6bf7b8c1566e?auto=format&fit=crop&w=800&q=80",
-  gift: "https://images.unsplash.com/photo-1513885535751-8b9238bd345a?auto=format&fit=crop&w=800&q=80",
+  kitchen: "https://images.unsplash.com/photo-1574623452370-dd94835228e?auto=format&fit=crop&w=800&q=80",
+  skincare: "https://images.unsplash.com/photo-1620916566392-75a4ca1b5daa?auto=format&fit=crop&w=800&q=80",
+  gadget: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80",
+  gift: "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=800&q=80",
   problem:
     "https://images.unsplash.com/photo-1556742111-a301076d9d18?auto=format&fit=crop&w=1600&q=80",
 } as const;

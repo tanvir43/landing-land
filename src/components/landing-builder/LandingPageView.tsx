@@ -12,6 +12,7 @@ import type { MaslamasLoittaShopFunnelConfig } from "@/lib/maslamas-loitta-shop-
 import { parseTaalPataliFunnelConfig } from "@/lib/taal-patali-funnel-config";
 import { parseMaslamasLoittaShopFunnelConfig } from "@/lib/maslamas-loitta-shop-funnel-config";
 import type { BlockHighlight } from "./BlockHighlightWrap";
+import { EditableText } from "./edit/EditableText";
 import { MetaPixelProvider } from "@/lib/meta-pixel/MetaPixelProvider";
 import type { ResolvedLandingMetaPixel } from "@/lib/meta-pixel/types";
 import type { ResolvedLandingGA4 } from "@/lib/ga4/types";
@@ -23,6 +24,7 @@ import {
   TenantLandingLogo,
   TenantLandingLogoHeaderBar,
 } from "@/components/landing-builder/TenantLandingLogo";
+import { LandingTopBar } from "./LandingTopBar";
 
 const LP_VIEW_SENT = "__maslama_lp_view_sent" as const;
 
@@ -217,36 +219,23 @@ export function LandingPageView({
         />
       ) : null}
 
-      {fullBleedBespoke ? null : announcementBar?.hidden === true ? null : announcementBar?.enabled !== false && announcementBar?.text ? (
-        <div className="sticky top-0 z-40 border-b border-[var(--lp-border)] bg-[var(--lp-topbar,var(--lp-primary))] px-3 py-2 text-center text-xs text-[var(--lp-topbar-ink,var(--lp-primary-ink))] backdrop-blur break-words sm:px-4 sm:text-sm">
-          {announcementBar.text}
-        </div>
-      ) : (
-        <div className="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-b border-[var(--lp-border)] bg-[var(--lp-topbar,var(--lp-primary))] px-3 py-2 text-center text-xs text-[var(--lp-topbar-ink,var(--lp-primary-ink))] backdrop-blur sm:gap-x-3 sm:px-4 sm:text-sm">
-          <span className="hidden sm:inline">Order on WhatsApp </span>
-          <a
-            href={waHref}
-            className="min-w-0 max-w-full font-semibold underline decoration-[var(--lp-accent)] break-all hover:opacity-90 sm:break-normal"
-          >
-            {settings.whatsappNumber}
-          </a>
-          <span className="opacity-60" aria-hidden>
-            |
-          </span>
-          <a
-            href={telHref}
-            className="min-w-0 max-w-full font-semibold break-all hover:opacity-90 sm:break-normal"
-          >
-            Call {settings.phoneNumber}
-          </a>
-        </div>
+      {fullBleedBespoke ? null : (
+        <LandingTopBar
+          announcementBar={announcementBar}
+          settings={settings}
+          waHref={waHref}
+          telHref={telHref}
+          preview={preview}
+        />
       )}
 
       <div
         className={
           fullBleedBespoke
             ? "pt-0"
-            : announcementBar?.hidden === true || (announcementBar?.enabled === false && !announcementBar?.text)
+            : announcementBar?.hidden === true && !preview
+              ? "pt-0"
+              : announcementBar?.enabled === false && !announcementBar?.text
               ? "pt-0"
               : ""
         }
@@ -312,44 +301,114 @@ export function LandingPageView({
                   className="mb-3"
                 />
               ) : null}
-              <p className="text-lg font-bold text-[var(--lp-text)]">{settings.footerCompanyName}</p>
-              <p className="mt-1 whitespace-pre-line text-sm text-[var(--lp-muted)]">{settings.footerAddress}</p>
+              <EditableText
+                as="p"
+                blockId="__footer__"
+                path="footerCompanyName"
+                settingsKey="footerCompanyName"
+                value={settings.footerCompanyName}
+                placeholder="Company name"
+                ariaLabel="Footer company name"
+                className="text-lg font-bold text-[var(--lp-text)]"
+              />
+              <EditableText
+                as="p"
+                blockId="__footer__"
+                path="footerAddress"
+                settingsKey="footerAddress"
+                value={settings.footerAddress}
+                multiline
+                placeholder="Address"
+                ariaLabel="Footer address"
+                className="mt-1 whitespace-pre-line text-sm text-[var(--lp-muted)]"
+              />
               {settings.footerNote ? (
                 <p className="mt-2 text-sm text-[var(--lp-muted)]">{settings.footerNote}</p>
               ) : null}
             </div>
             <div className="min-w-0 text-sm">
-              <p className="font-semibold text-[var(--lp-text)]">{settings.footerContactHeading}</p>
+              <EditableText
+                as="p"
+                blockId="__footer__"
+                path="footerContactHeading"
+                settingsKey="footerContactHeading"
+                value={settings.footerContactHeading}
+                placeholder="Contact heading"
+                ariaLabel="Footer contact heading"
+                className="font-semibold text-[var(--lp-text)]"
+              />
               <p className="mt-2">
                 <a
                   href={telHref}
                   className="flex min-w-0 items-start gap-2 break-all text-[var(--lp-primary)] hover:underline"
                 >
                   <Phone className="mt-0.5 h-4 w-4 shrink-0" />
-                  {settings.phoneNumber}
+                  <EditableText
+                    as="span"
+                    blockId="__footer__"
+                    path="phoneNumber"
+                    settingsKey="phoneNumber"
+                    value={settings.phoneNumber}
+                    placeholder="Phone number"
+                    ariaLabel="Footer phone number"
+                  />
                 </a>
               </p>
               <p className="mt-1 break-words">
                 <a href={waHref} className="text-[var(--lp-primary)] hover:underline">
-                  WhatsApp: {settings.whatsappNumber}
+                  WhatsApp:{" "}
+                  <EditableText
+                    as="span"
+                    blockId="__footer__"
+                    path="whatsappNumber"
+                    settingsKey="whatsappNumber"
+                    value={settings.whatsappNumber}
+                    placeholder="WhatsApp number"
+                    ariaLabel="Footer WhatsApp number"
+                  />
                 </a>
               </p>
               {showMainStore ? (
                 <p className="mt-3 text-[var(--lp-muted)]">
-                  {settings.footerStoreLabel}{" "}
+                  <EditableText
+                    as="span"
+                    blockId="__footer__"
+                    path="footerStoreLabel"
+                    settingsKey="footerStoreLabel"
+                    value={settings.footerStoreLabel}
+                    placeholder="Store label"
+                    ariaLabel="Footer store label"
+                  />{" "}
                   <a
                     href={settings.footerStoreUrl.trim()}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-[var(--lp-primary)] underline"
                   >
-                    {settings.footerStoreLinkText}
+                    <EditableText
+                      as="span"
+                      blockId="__footer__"
+                      path="footerStoreLinkText"
+                      settingsKey="footerStoreLinkText"
+                      value={settings.footerStoreLinkText}
+                      placeholder="Store link text"
+                      ariaLabel="Footer store link text"
+                    />
                   </a>
                 </p>
               ) : null}
             </div>
           </div>
-          <p className="mt-8 text-center text-xs text-[var(--lp-muted)]">{footerCopyLine}</p>
+          <EditableText
+            as="p"
+            blockId="__footer__"
+            path="footerCopyrightLine"
+            settingsKey="footerCopyrightLine"
+            value={footerCopyLine}
+            placeholder="© 2025 Company"
+            ariaLabel="Footer copyright line"
+            className="mt-8 text-center text-xs text-[var(--lp-muted)]"
+          />
         </footer>
       )}
     </div>

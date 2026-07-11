@@ -2,9 +2,64 @@
 
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import { Check, X } from "lucide-react";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { useEditController } from "@/components/landing-builder/edit/EditController";
+import {
+  AddItemButton,
+  RemoveItemButton,
+} from "@/components/landing-builder/edit/EditableItemControls";
 import { fdfContainer } from "./fdf-layout";
 
 type ComparisonBlock = Extract<LandingBlock, { type: "comparison" }>;
+
+function CheckCell({
+  on,
+  emphasize,
+  editing,
+  onToggle,
+}: {
+  on: boolean;
+  emphasize: boolean;
+  editing: boolean;
+  onToggle: () => void;
+}) {
+  const inner = on ? (
+    <span
+      aria-label="Included"
+      className={
+        emphasize
+          ? "inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--lp-primary)] text-[var(--lp-primary-ink)] sm:h-8 sm:w-8"
+          : "inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--lp-border)] bg-[var(--lp-surface)] text-[var(--lp-primary)] sm:h-8 sm:w-8"
+      }
+    >
+      <Check className="h-4 w-4 sm:h-3.5 sm:w-3.5" strokeWidth={2.5} />
+    </span>
+  ) : (
+    <span
+      aria-label="Not included"
+      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--lp-border)] text-[var(--lp-muted)] sm:h-8 sm:w-8"
+    >
+      <X className="h-4 w-4 sm:h-3.5 sm:w-3.5" strokeWidth={2} />
+    </span>
+  );
+
+  if (!editing) return inner;
+
+  return (
+    <button
+      type="button"
+      title={on ? "Click to mark as not included" : "Click to mark as included"}
+      aria-label="Toggle included"
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggle();
+      }}
+      className="rounded-full transition hover:ring-2 hover:ring-emerald-400"
+    >
+      {inner}
+    </button>
+  );
+}
 
 /**
  * Offer matrix — editorial table, single-column mobile stack; minimal decoration.
@@ -16,24 +71,39 @@ export function FdfOfferCompare({
   block: ComparisonBlock;
   locale?: LandingThemeLocale;
 }) {
+  const ctrl = useEditController();
+  const editing = Boolean(ctrl);
   const { columns, rows } = block;
-  if (columns.length === 0) return null;
+  if (columns.length === 0 && !editing) return null;
+
+  const subDefault =
+    locale === "bn" ? "আপনার বান্ডেল বনাম আলাদা কেনাকাটা" : "Your bundle vs buying separately";
+  const criteriaDefault = locale === "bn" ? "ক্রাইটেরিয়া" : "Criteria";
+  const newRowValues = columns.map(() => false);
 
   return (
     <div className={fdfContainer}>
       <div className="max-w-2xl">
-        {block.heading ? (
-          <h2
-            className="break-words font-display font-bold tracking-tight text-[var(--lp-text)]"
-            style={{ fontSize: "var(--lp-text-2xl)", lineHeight: 1.2 }}
-          >
-            {block.heading}
-          </h2>
-        ) : null}
-        <p className="mt-2 text-sm text-[var(--lp-muted)]">
-          {block.subheading?.trim() ||
-            (locale === "bn" ? "আপনার বান্ডেল বনাম আলাদা কেনাকাটা" : "Your bundle vs buying separately")}
-        </p>
+        <EditableText
+          as="h2"
+          blockId={block.id}
+          path="heading"
+          value={block.heading}
+          hideWhenEmpty
+          placeholder="Section heading"
+          ariaLabel="Comparison heading"
+          className="break-words font-display font-bold tracking-tight text-[var(--lp-text)]"
+          style={{ fontSize: "var(--lp-text-2xl)", lineHeight: 1.2 }}
+        />
+        <EditableText
+          as="p"
+          blockId={block.id}
+          path="subheading"
+          value={block.subheading?.trim() || subDefault}
+          placeholder={subDefault}
+          ariaLabel="Comparison subheading"
+          className="mt-2 text-sm text-[var(--lp-muted)]"
+        />
       </div>
 
       <div className="mt-8 hidden overflow-x-auto sm:block">
@@ -45,8 +115,14 @@ export function FdfOfferCompare({
                   scope="col"
                   className="p-4 text-xs font-semibold uppercase tracking-wide text-[var(--lp-muted)] sm:p-5"
                 >
-                  {block.criteriaColumnLabel?.trim() ||
-                    (locale === "bn" ? "ক্রাইটেরিয়া" : "Criteria")}
+                  <EditableText
+                    as="span"
+                    blockId={block.id}
+                    path="criteriaColumnLabel"
+                    value={block.criteriaColumnLabel}
+                    placeholder={criteriaDefault}
+                    ariaLabel="Criteria column label"
+                  />
                 </th>
                 {columns.map((col, i) => (
                   <th
@@ -58,7 +134,14 @@ export function FdfOfferCompare({
                         : "p-4 text-center text-sm font-medium text-[var(--lp-muted)] sm:p-5"
                     }
                   >
-                    {col.label}
+                    <EditableText
+                      as="span"
+                      blockId={block.id}
+                      path={`columns.${i}.label`}
+                      value={col.label}
+                      placeholder="Column"
+                      ariaLabel={`Column ${i + 1} label`}
+                    />
                   </th>
                 ))}
               </tr>
@@ -68,9 +151,25 @@ export function FdfOfferCompare({
                 <tr key={ri} className={ri < rows.length - 1 ? "border-b border-[var(--lp-border)]" : undefined}>
                   <th
                     scope="row"
-                    className="p-4 text-left text-sm font-medium text-[var(--lp-text)] sm:p-5"
+                    className="relative p-4 text-left text-sm font-medium text-[var(--lp-text)] sm:p-5"
                   >
-                    {row.feature}
+                    {editing ? (
+                      <RemoveItemButton
+                        blockId={block.id}
+                        arrayPath="rows"
+                        index={ri}
+                        className="absolute left-1 top-1/2 z-[8] inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full bg-red-600 text-white shadow hover:bg-red-700"
+                      />
+                    ) : null}
+                    <EditableText
+                      as="span"
+                      blockId={block.id}
+                      path={`rows.${ri}.feature`}
+                      value={row.feature}
+                      placeholder="Feature"
+                      ariaLabel={`Row ${ri + 1} feature`}
+                      className={editing ? "pl-6" : undefined}
+                    />
                   </th>
                   {columns.map((col, ci) => (
                     <td
@@ -81,7 +180,18 @@ export function FdfOfferCompare({
                           : "p-4 text-center sm:p-5"
                       }
                     >
-                      <CheckCell on={row.values[ci] === true} emphasize={col.isUs === true} />
+                      <CheckCell
+                        on={row.values[ci] === true}
+                        emphasize={col.isUs === true}
+                        editing={editing}
+                        onToggle={() =>
+                          ctrl?.patchField(
+                            block.id,
+                            `rows.${ri}.values.${ci}`,
+                            !(row.values[ci] === true),
+                          )
+                        }
+                      />
                     </td>
                   ))}
                 </tr>
@@ -95,9 +205,18 @@ export function FdfOfferCompare({
         {rows.map((row, ri) => (
           <div
             key={ri}
-            className="rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)] bg-[var(--lp-surface)] p-4 shadow-sm"
+            className="relative rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)] bg-[var(--lp-surface)] p-4 shadow-sm"
           >
-            <p className="mb-3 text-sm font-semibold text-[var(--lp-text)]">{row.feature}</p>
+            {editing ? <RemoveItemButton blockId={block.id} arrayPath="rows" index={ri} /> : null}
+            <EditableText
+              as="p"
+              blockId={block.id}
+              path={`rows.${ri}.feature`}
+              value={row.feature}
+              placeholder="Feature"
+              ariaLabel={`Row ${ri + 1} feature`}
+              className="mb-3 text-sm font-semibold text-[var(--lp-text)]"
+            />
             <dl className="space-y-1">
               {columns.map((col, ci) => (
                 <div
@@ -107,10 +226,28 @@ export function FdfOfferCompare({
                   }`}
                 >
                   <dt className="min-w-0 shrink text-xs font-medium leading-snug text-[var(--lp-muted)]">
-                    {col.label}
+                    <EditableText
+                      as="span"
+                      blockId={block.id}
+                      path={`columns.${ci}.label`}
+                      value={col.label}
+                      placeholder="Column"
+                      ariaLabel={`Column ${ci + 1} label`}
+                    />
                   </dt>
                   <dd className="flex shrink-0 items-center justify-center">
-                    <CheckCell on={row.values[ci] === true} emphasize={col.isUs === true} />
+                    <CheckCell
+                      on={row.values[ci] === true}
+                      emphasize={col.isUs === true}
+                      editing={editing}
+                      onToggle={() =>
+                        ctrl?.patchField(
+                          block.id,
+                          `rows.${ri}.values.${ci}`,
+                          !(row.values[ci] === true),
+                        )
+                      }
+                    />
                   </dd>
                 </div>
               ))}
@@ -118,31 +255,17 @@ export function FdfOfferCompare({
           </div>
         ))}
       </div>
-    </div>
-  );
-}
 
-function CheckCell({ on, emphasize }: { on: boolean; emphasize: boolean }) {
-  if (on) {
-    return (
-      <span
-        aria-label="Included"
-        className={
-          emphasize
-            ? "inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--lp-primary)] text-[var(--lp-primary-ink)] sm:h-8 sm:w-8"
-            : "inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--lp-border)] bg-[var(--lp-surface)] text-[var(--lp-primary)] sm:h-8 sm:w-8"
-        }
-      >
-        <Check className="h-4 w-4 sm:h-3.5 sm:w-3.5" strokeWidth={2.5} />
-      </span>
-    );
-  }
-  return (
-    <span
-      aria-label="Not included"
-      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--lp-border)] text-[var(--lp-muted)] sm:h-8 sm:w-8"
-    >
-      <X className="h-4 w-4 sm:h-3.5 sm:w-3.5" strokeWidth={2} />
-    </span>
+      {editing ? (
+        <div className="mt-6 flex justify-center">
+          <AddItemButton
+            blockId={block.id}
+            arrayPath="rows"
+            item={{ feature: "New row", values: newRowValues }}
+            label="Add row"
+          />
+        </div>
+      ) : null}
+    </div>
   );
 }

@@ -12,8 +12,12 @@ import { parseVariants } from "@/lib/types";
 export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
   if (session?.user?.id) {
-    // Admin view: scope to the session's resolved tenant.
-    const { tenantId, response } = await requireTenantScopedAdmin();
+    const url = new URL(request.url);
+    const scopedTenantId = url.searchParams.get("scopedTenantId");
+    // Admin view: scope to the session's resolved tenant (or explicit fallback).
+    const { tenantId, response } = await requireTenantScopedAdmin({
+      explicitTenantId: scopedTenantId,
+    });
     if (!tenantId) return response!;
     const products = await prisma.product.findMany({
       where: { tenantId },
@@ -35,11 +39,21 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const { tenantId, response } = await requireTenantScopedAdmin();
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const scopedTenantId =
+    typeof body.scopedTenantId === "string" ? body.scopedTenantId.trim() : null;
+  const { tenantId, response } = await requireTenantScopedAdmin({
+    explicitTenantId: scopedTenantId,
+  });
   if (!tenantId) return response!;
 
   try {
-    const body = await request.json();
     const {
       name,
       nameEn,

@@ -144,6 +144,9 @@ export function StructuredTrustCommerceRenderer({
         blockId={block.id}
         blockType={block.type}
         highlight={highlight}
+        blockLayout={block.blockLayout}
+        styles={block.styles}
+          hiddenTextFields={block.hiddenTextFields}
       >
         {anchored}
       </BlockHighlightWrap>

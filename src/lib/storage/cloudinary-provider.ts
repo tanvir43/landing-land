@@ -68,7 +68,7 @@ export function createCloudinaryProvider(): ImageStorageProvider {
       const result = await uploadBuffer(buffer, {
         folder: meta.folder,
         public_id: safeBase,
-        resource_type: "image",
+        resource_type: meta.kind === "video" ? "video" : "image",
         overwrite: false,
         use_filename: false,
         unique_filename: false,
@@ -76,9 +76,11 @@ export function createCloudinaryProvider(): ImageStorageProvider {
       return result;
     },
 
-    async delete(publicId: string): Promise<void> {
+    async delete(publicId: string, opts?: { resourceType?: "image" | "video" }): Promise<void> {
       configureCloudinary();
-      const res = await cloudinary.uploader.destroy(publicId, { resource_type: "image" });
+      const res = await cloudinary.uploader.destroy(publicId, {
+        resource_type: opts?.resourceType === "video" ? "video" : "image",
+      });
       const r = res as { result?: string };
       if (r.result !== "ok" && r.result !== "not found") {
         throw new Error(`Cloudinary destroy failed: ${r.result ?? "unknown"}`);

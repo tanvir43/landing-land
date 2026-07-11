@@ -36,7 +36,7 @@ export default async function AdminDashboardLayout({
       : Promise.resolve(null),
     role === "super_admin"
       ? prisma.tenant.findMany({
-          where: { isActive: true },
+          where: { isActive: true, deletedAt: null },
           orderBy: { name: "asc" },
           select: { id: true, name: true, slug: true },
         })

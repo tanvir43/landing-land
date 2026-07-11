@@ -10,52 +10,13 @@ import {
 } from "../../GenericBlockList";
 import { BlockHighlightWrap } from "../../BlockHighlightWrap";
 import { EbcHero } from "./EbcHero";
+import { EbcBenefits } from "./EbcBenefits";
 import { EbcBookPreview } from "./EbcBookPreview";
+import { EbcTrustBand } from "./EbcTrustBand";
 import { EbcCheckoutBand } from "./EbcCheckoutBand";
 import { EbcFaq } from "./EbcFaq";
-import { EbcSectionShell } from "./EbcSectionShell";
-import {
-  EBC_SOURCE_KEYS,
-  ebcStubSectionTitle,
-  type EbcSourceKey,
-} from "./ebc-utils";
-
-type EbcStubSectionProps = {
-  sourceKey: EbcSourceKey | string;
-  block: LandingBlock;
-  locale: "en" | "bn";
-  toneIndex: number;
-};
-
-/**
- * Placeholder surface until remaining bespoke sections replace each stub.
- * Shows block heading when present so admin preview mirrors block data.
- */
-function EbcStubSection({ sourceKey, block, locale, toneIndex }: EbcStubSectionProps) {
-  const title = ebcStubSectionTitle(sourceKey, locale);
-  const heading =
-    "heading" in block && typeof block.heading === "string" ? block.heading.trim() : "";
-
-  return (
-    <EbcSectionShell toneIndex={toneIndex}>
-      <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
-        <p className="text-xs font-medium uppercase tracking-wide text-[var(--lp-muted)]">
-          {title}
-        </p>
-        {heading ? (
-          <h2 className="mt-2 text-xl font-semibold text-[var(--lp-text)] sm:text-2xl">
-            {heading}
-          </h2>
-        ) : null}
-        <p className="mt-3 text-sm text-[var(--lp-muted)]">
-          {locale === "bn"
-            ? "এই সেকশন শীঘ্রই যুক্ত হবে।"
-            : "This section is coming soon."}
-        </p>
-      </div>
-    </EbcSectionShell>
-  );
-}
+import { EbcClosingCta } from "./EbcClosingCta";
+import { EBC_SOURCE_KEYS } from "./ebc-utils";
 
 function isEbcRoutedBlock(block: LandingBlock): block is LandingBlock & { sourceKey: string } {
   const sk =
@@ -70,8 +31,10 @@ function isEbcRoutedBlock(block: LandingBlock): block is LandingBlock & { source
   ) {
     return true;
   }
+  if (block.type === "metrics" && sk === EBC_SOURCE_KEYS.trust) return true;
   if (block.type === "faq" && sk === EBC_SOURCE_KEYS.faq) return true;
   if (block.type === "checkout" && sk === EBC_SOURCE_KEYS.checkout) return true;
+  if (block.type === "cta" && sk === EBC_SOURCE_KEYS.cta) return true;
 
   return false;
 }
@@ -89,15 +52,12 @@ function ebcSourceKeyForBlock(block: LandingBlock): string {
 }
 
 /**
- * Educational Book Commerce — bespoke renderer shell.
+ * Educational Book Commerce — bespoke renderer.
  *
- * Section flow (MVP):
- *   HERO → BENEFITS → BOOK PREVIEW → FAQ → CHECKOUT
+ * Section flow:
+ *   HERO → BENEFITS → BOOK PREVIEW → TRUST → FAQ → CHECKOUT → CLOSING CTA
  *
- * `sourceKey` routing:
- *   hero · benefits · preview (alias book-preview) · faq · checkout
- *
- * Unknown blocks fall through to the generic block list (e.g. trust metrics, CTA).
+ * Unknown blocks fall through to the generic block list.
  */
 export function EducationalBookCommerceRenderer({
   blocks,
@@ -153,6 +113,10 @@ export function EducationalBookCommerceRenderer({
             previewViewport={previewViewport}
           />
         );
+      } else if (block.type === "feature-grid" && sourceKey === EBC_SOURCE_KEYS.benefits) {
+        inner = (
+          <EbcBenefits block={block} locale={locale} toneIndex={surfaceToneIdx++} />
+        );
       } else if (
         block.type === "package-grid" &&
         (sourceKey === EBC_SOURCE_KEYS.preview || sourceKey === EBC_SOURCE_KEYS.bookPreview)
@@ -165,6 +129,10 @@ export function EducationalBookCommerceRenderer({
             toneIndex={surfaceToneIdx++}
             previewViewport={previewViewport}
           />
+        );
+      } else if (block.type === "metrics" && sourceKey === EBC_SOURCE_KEYS.trust) {
+        inner = (
+          <EbcTrustBand block={block} locale={locale} toneIndex={surfaceToneIdx++} />
         );
       } else if (block.type === "faq" && sourceKey === EBC_SOURCE_KEYS.faq) {
         inner = (
@@ -187,11 +155,11 @@ export function EducationalBookCommerceRenderer({
             preview={preview}
           />
         );
-      } else {
+      } else if (block.type === "cta" && sourceKey === EBC_SOURCE_KEYS.cta) {
         inner = (
-          <EbcStubSection
-            sourceKey={sourceKey}
+          <EbcClosingCta
             block={block}
+            checkoutAnchorId={checkoutAnchorId}
             locale={locale}
             toneIndex={surfaceToneIdx++}
           />
@@ -209,6 +177,9 @@ export function EducationalBookCommerceRenderer({
         blockId={block.id}
         blockType={block.type}
         highlight={highlight}
+        blockLayout={block.blockLayout}
+        styles={block.styles}
+        hiddenTextFields={block.hiddenTextFields}
       >
         {anchored}
       </BlockHighlightWrap>

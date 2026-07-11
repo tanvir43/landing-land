@@ -2,7 +2,8 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
-import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableMediaSlot } from "@/components/landing-builder/edit/EditableMediaSlot";
 import {
   csfChapter,
   csfCtaPrimary,
@@ -49,29 +50,51 @@ export function CsfHookHero({
 
   const copy = (
     <div className={`${csfInset} border-[var(--lp-accent)]/20 bg-[var(--lp-surface)]/95 backdrop-blur-sm`}>
-      <p className={csfChapter}>{csfChapterLabel(locale, 1)}</p>
-      {block.eyebrow ? (
-        <p className={`${csfEyebrow} mt-3`} style={{ lineHeight: leading }}>
-          {block.eyebrow}
-        </p>
-      ) : null}
-      <h1
+      <EditableText
+        as="p"
+        blockId={block.id}
+        path="sectionLabel"
+        value={block.sectionLabel?.trim() || csfChapterLabel(locale, 1)}
+        placeholder={csfChapterLabel(locale, 1)}
+        ariaLabel="Section step label"
+        className={csfChapter}
+      />
+      <EditableText
+        as="p"
+        blockId={block.id}
+        path="eyebrow"
+        value={block.eyebrow}
+        hideWhenEmpty
+        placeholder="Eyebrow"
+        ariaLabel="Hero eyebrow"
+        className={`${csfEyebrow} mt-3`}
+        style={{ lineHeight: leading }}
+      />
+      <EditableText
+        as="h1"
+        blockId={block.id}
+        path="heading"
+        value={block.heading}
+        placeholder="Hero heading"
+        ariaLabel="Hero heading"
         className="mt-4 max-w-[14ch] font-display font-semibold tracking-tight text-[var(--lp-text)] text-pretty sm:max-w-none"
         style={{
           fontSize: compact ? "var(--lp-text-3xl)" : "clamp(1.875rem, 6vw, 3.25rem)",
           lineHeight: locale === "bn" ? 1.12 : 1.06,
         }}
-      >
-        {block.heading}
-      </h1>
-      {block.sub ? (
-        <p
-          className="mt-5 max-w-prose text-[var(--lp-muted)]"
-          style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
-        >
-          {block.sub}
-        </p>
-      ) : null}
+      />
+      <EditableText
+        as="p"
+        blockId={block.id}
+        path="sub"
+        value={block.sub}
+        hideWhenEmpty
+        multiline
+        placeholder="Supporting text"
+        ariaLabel="Hero supporting text"
+        className="mt-5 max-w-prose text-[var(--lp-muted)]"
+        style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
+      />
       <motion.div
         className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
         initial={reduced ? false : { opacity: 0, y: 10 }}
@@ -79,10 +102,24 @@ export function CsfHookHero({
         transition={{ delay: 0.12, duration: 0.4, ease: "easeOut" }}
       >
         <a href={primaryHref} className={csfCtaPrimary}>
-          {ctaLabel}
+          <EditableText
+            as="span"
+            blockId={block.id}
+            path="ctaLabel"
+            value={ctaLabel}
+            placeholder="Primary CTA"
+            ariaLabel="Hero primary button label"
+          />
         </a>
         <a href="#lp-problem-amplify" className={csfCtaSecondary}>
-          {secondary}
+          <EditableText
+            as="span"
+            blockId={block.id}
+            path="secondaryCtaLabel"
+            value={secondary}
+            placeholder="Secondary CTA"
+            ariaLabel="Hero secondary button label"
+          />
         </a>
       </motion.div>
     </div>
@@ -101,14 +138,21 @@ export function CsfHookHero({
         <div className={`${csfMax} ${csfGutter} ${csfSectionYHero}`}>
           {copy}
           <div className="mt-8 overflow-hidden rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)]/80">
-            <LandingMediaSlot
+            <EditableMediaSlot
+              blockId={block.id}
               slot="csf.hero.hook"
+              label="Hero hook image"
               src={null}
               alt=""
               priority
               className="w-full !aspect-[4/5] !max-h-[min(48svh,360px)] sm:!aspect-[16/10] sm:!max-h-[min(42svh,400px)]"
               objectFit={block.bannerObjectFit}
               objectPosition={block.bannerObjectPosition}
+              urlPath="bannerUrl"
+              imageIdPath="bannerTenantImageId"
+              fitPath="bannerObjectFit"
+              positionPath="bannerObjectPosition"
+              currentImageId={block.bannerTenantImageId}
             />
           </div>
         </div>
@@ -124,14 +168,21 @@ export function CsfHookHero({
         animate={reduced ? undefined : { scale: 1 }}
         transition={reduced ? undefined : { duration: 18, ease: "linear" }}
       >
-        <LandingMediaSlot
+        <EditableMediaSlot
+          blockId={block.id}
           slot="csf.hero.hook"
+          label="Hero hook image"
           src={banner}
           alt=""
           priority
           className="w-full"
           objectFit={block.bannerObjectFit}
           objectPosition={block.bannerObjectPosition}
+          urlPath="bannerUrl"
+          imageIdPath="bannerTenantImageId"
+          fitPath="bannerObjectFit"
+          positionPath="bannerObjectPosition"
+          currentImageId={block.bannerTenantImageId}
         />
         <div
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--lp-bg)] via-[var(--lp-bg)]/50 to-black/25"

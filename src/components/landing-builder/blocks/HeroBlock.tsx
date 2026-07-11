@@ -2,14 +2,17 @@
 
 import type { LandingBlock, HeroBannerHeight } from "@/lib/landing-blocks";
 import type { LandingImageObjectFit, LandingImageObjectPosition } from "@/lib/landing-image-display";
+import type { LandingProduct } from "@/components/landing/types";
 import { landingImageObjectClassName } from "@/lib/landing-image-display";
 import { OptimizedImage } from "@/components/landing-builder/OptimizedImage";
-import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 import { LANDING_MEDIA_PLACEHOLDER_PATH } from "@/lib/landing-media-placeholder";
 import { blockCtaButtonStyle } from "@/lib/cta-button-style";
 import { heroBannerOverlayClass } from "@/lib/hero-banner";
 import { toVideoEmbedSrc } from "@/lib/video-embed";
 import type { LandingMediaSlotId } from "@/lib/landing-media-slots";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableMediaSlot } from "@/components/landing-builder/edit/EditableMediaSlot";
+import { LandingProductPrice } from "@/components/landing-builder/LandingProductPrice";
 
 function stackedHeroBannerSlot(bannerHeight?: HeroBannerHeight): LandingMediaSlotId {
   return bannerHeight === "lg" ? "commerce.hero.bannerTall" : "commerce.hero.banner";
@@ -123,6 +126,7 @@ export function HeroBlock({
   preview,
   previewViewport,
   fallbackBannerUrl,
+  product,
 }: {
   block: Extract<LandingBlock, { type: "hero" }>;
   checkoutAnchorId: string | null;
@@ -130,6 +134,7 @@ export function HeroBlock({
   previewViewport?: "mobile" | "desktop";
   /** Used when the block has no `bannerUrl` (e.g. admin preview + product image). */
   fallbackBannerUrl?: string | null;
+  product?: LandingProduct;
   /** @deprecated theme-aware tokens now drive dark mode; retained for call-site compatibility. */
   isDark?: boolean;
 }) {
@@ -175,36 +180,87 @@ export function HeroBlock({
     (typeof fallbackBannerUrl === "string" ? fallbackBannerUrl.trim() : "") ||
     null;
 
+  const priceNode =
+    block.showProductPrice === true && product && product.price > 0 ? (
+      <LandingProductPrice
+        product={product}
+        className={
+          layout === "overlay"
+            ? "mt-4 font-display text-xl font-bold text-white sm:text-2xl [text-shadow:0_1px_12px_rgba(0,0,0,0.45)]"
+            : "mt-4 font-display text-xl font-bold text-[var(--lp-primary)] sm:text-2xl"
+        }
+        compareClassName={
+          layout === "overlay"
+            ? "ml-2 text-base font-normal text-white/75 line-through [text-shadow:0_1px_8px_rgba(0,0,0,0.35)]"
+            : "ml-2 text-base font-normal text-[var(--lp-muted)] line-through"
+        }
+      />
+    ) : null;
+
   if (layout === "stacked") {
     return (
       <>
         <header className="relative w-full overflow-hidden">
-          <LandingMediaSlot
+          <EditableMediaSlot
+            blockId={block.id}
             slot={stackedHeroBannerSlot(block.bannerHeight)}
+            label="Hero banner"
             src={bannerSrc}
             alt=""
             priority
             className="w-full"
             objectFit={block.bannerObjectFit}
             objectPosition={block.bannerObjectPosition}
+            urlPath="bannerUrl"
+            imageIdPath="bannerTenantImageId"
+            fitPath="bannerObjectFit"
+            positionPath="bannerObjectPosition"
+            currentImageId={block.bannerTenantImageId}
           />
           {imageSection}
           <div className="border-b border-[var(--lp-border)] bg-[var(--lp-surface)]">
             <div className="relative mx-auto max-w-5xl px-4 py-10 sm:py-14">
-              {block.eyebrow ? (
-                <p className="text-sm font-medium uppercase tracking-[0.2em] text-[var(--lp-primary)]">
-                  {block.eyebrow}
-                </p>
-              ) : null}
-              <h1 className="mt-3 break-words font-bengali text-3xl font-bold leading-tight text-[var(--lp-primary)] sm:text-4xl lg:text-5xl">
-                {block.heading}
-              </h1>
-              {block.sub ? (
-                <p className="mt-4 max-w-3xl break-words text-lg text-[var(--lp-muted)]">{block.sub}</p>
-              ) : null}
+              <EditableText
+                as="p"
+                blockId={block.id}
+                path="eyebrow"
+                value={block.eyebrow}
+                hideWhenEmpty
+                placeholder="Eyebrow"
+                ariaLabel="Hero eyebrow"
+                className="text-sm font-medium uppercase tracking-[0.2em] text-[var(--lp-primary)]"
+              />
+              <EditableText
+                as="h1"
+                blockId={block.id}
+                path="heading"
+                value={block.heading}
+                placeholder="Hero heading"
+                ariaLabel="Hero heading"
+                className="mt-3 break-words font-bengali text-3xl font-bold leading-tight text-[var(--lp-primary)] sm:text-4xl lg:text-5xl"
+              />
+              <EditableText
+                as="p"
+                blockId={block.id}
+                path="sub"
+                value={block.sub}
+                hideWhenEmpty
+                multiline
+                placeholder="Supporting text"
+                ariaLabel="Hero supporting text"
+                className="mt-4 max-w-3xl break-words text-lg text-[var(--lp-muted)]"
+              />
+              {priceNode}
               <div className="mt-8">
                 <a href={href} className={ctaClass} style={ctaBtnStyle}>
-                  {block.ctaLabel ?? "Order now"}
+                  <EditableText
+                    as="span"
+                    blockId={block.id}
+                    path="ctaLabel"
+                    value={block.ctaLabel ?? "Order now"}
+                    placeholder="Button label"
+                    ariaLabel="Hero button label"
+                  />
                 </a>
               </div>
             </div>
@@ -247,22 +303,47 @@ export function HeroBlock({
           </div>
         )}
         <div className="relative mx-auto max-w-5xl px-4 py-16 sm:py-24 lg:py-28">
-          {block.eyebrow ? (
-            <p className="text-sm font-medium uppercase tracking-[0.2em] text-[var(--lp-accent)] [text-shadow:0_1px_12px_rgba(0,0,0,0.55)]">
-              {block.eyebrow}
-            </p>
-          ) : null}
-          <h1 className="mt-4 break-words font-bengali text-3xl font-bold leading-tight text-white sm:text-4xl lg:text-5xl [text-shadow:0_2px_28px_rgba(0,0,0,0.5)]">
-            {block.heading}
-          </h1>
-          {block.sub ? (
-            <p className="mt-4 max-w-xl break-words text-lg text-white/95 [text-shadow:0_1px_18px_rgba(0,0,0,0.45)]">
-              {block.sub}
-            </p>
-          ) : null}
+          <EditableText
+            as="p"
+            blockId={block.id}
+            path="eyebrow"
+            value={block.eyebrow}
+            hideWhenEmpty
+            placeholder="Eyebrow"
+            ariaLabel="Hero eyebrow"
+            className="text-sm font-medium uppercase tracking-[0.2em] text-[var(--lp-accent)] [text-shadow:0_1px_12px_rgba(0,0,0,0.55)]"
+          />
+          <EditableText
+            as="h1"
+            blockId={block.id}
+            path="heading"
+            value={block.heading}
+            placeholder="Hero heading"
+            ariaLabel="Hero heading"
+            className="mt-4 break-words font-bengali text-3xl font-bold leading-tight text-white sm:text-4xl lg:text-5xl [text-shadow:0_2px_28px_rgba(0,0,0,0.5)]"
+          />
+          <EditableText
+            as="p"
+            blockId={block.id}
+            path="sub"
+            value={block.sub}
+            hideWhenEmpty
+            multiline
+            placeholder="Supporting text"
+            ariaLabel="Hero supporting text"
+            className="mt-4 max-w-xl break-words text-lg text-white/95 [text-shadow:0_1px_18px_rgba(0,0,0,0.45)]"
+          />
+          {priceNode}
           <div className="mt-8">
             <a href={href} className={ctaClass} style={ctaBtnStyle}>
-              {block.ctaLabel ?? "Order now"}
+              <EditableText
+                as="span"
+                blockId={block.id}
+                path="ctaLabel"
+                value={block.ctaLabel ?? "Order now"}
+                placeholder="Button label"
+                ariaLabel="Hero button label"
+              />
             </a>
           </div>
         </div>

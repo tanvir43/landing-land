@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default async function TaalPataliJhoolaMaslamaStepPage() {
   const settingsRow = await getOrCreateSiteSettings();
   const settings = serializeSettings(settingsRow);
-  const wa = settings.whatsappNumber?.trim() || "+8801711271767";
+  const wa = settings.whatsappNumber?.trim() || "01796580404";
 
   const cfg = parseTaalPataliFunnelConfig(null);
   return <TaalPataliMaslamaFunnel config={cfg} whatsappNumber={wa} />;

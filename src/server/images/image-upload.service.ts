@@ -1,12 +1,14 @@
 import { prisma } from "@/lib/prisma";
 import { assertCloudinaryConfigured } from "@/lib/cloudinary/config";
 import { getImageStorageProvider } from "@/lib/storage";
-import type { UploadContext } from "@/lib/storage/types";
+import type { MediaKind, UploadContext } from "@/lib/storage/types";
 import { buildStorageFolderPath } from "@/server/images/build-storage-folder";
 import { ImageHttpError } from "@/server/images/image-http-error";
 import {
   validateImageFile,
   validateImageMagicBytes,
+  validateVideoFile,
+  validateVideoMagicBytes,
 } from "@/server/images/image-validation";
 
 export type UploadAuthContext = {
@@ -21,6 +23,8 @@ export type UploadFormFields = {
   productId?: string | null;
   /** super_admin only: active admin tenant when no product/page id exists yet */
   scopedTenantId?: string | null;
+  /** Media kind being uploaded. Defaults to `image`. */
+  kind?: MediaKind;
 };
 
 export type UploadSuccessPayload = {
@@ -142,16 +146,22 @@ export async function uploadTenantImage(input: {
   auth: UploadAuthContext;
   form: UploadFormFields;
 }): Promise<UploadSuccessPayload> {
-  const fileCheck = validateImageFile(input.file);
+  const kind: MediaKind = input.form.kind === "video" ? "video" : "image";
+
+  const fileCheck =
+    kind === "video" ? validateVideoFile(input.file) : validateImageFile(input.file);
   if (!fileCheck.ok) {
     throw new ImageHttpError(fileCheck.message, 400, fileCheck.code);
   }
 
-  const magic = validateImageMagicBytes(input.buffer);
+  const magic =
+    kind === "video"
+      ? validateVideoMagicBytes(input.buffer)
+      : validateImageMagicBytes(input.buffer);
   if (!magic.ok) {
     throw new ImageHttpError(magic.message, 400, magic.code);
   }
-  if (magic.mime !== fileCheck.mime) {
+  if (kind === "image" && magic.mime !== fileCheck.mime) {
     throw new ImageHttpError(
       "File type does not match contents. Use a real JPEG, PNG, or WebP file.",
       400,
@@ -176,11 +186,15 @@ export async function uploadTenantImage(input: {
     uploaded = await storage.upload(input.buffer, {
       folder,
       mimeType: fileCheck.mime,
-      originalFilename: input.file.name || "image",
+      originalFilename: input.file.name || (kind === "video" ? "video" : "image"),
+      kind,
     });
   } catch (e) {
     console.error("[uploadTenantImage] storage upload failed", e);
-    throw new ImageHttpError("Image storage upload failed", 502);
+    throw new ImageHttpError(
+      kind === "video" ? "Video storage upload failed" : "Image storage upload failed",
+      502,
+    );
   }
 
   const row = await prisma.tenantImage.create({
@@ -197,10 +211,15 @@ export async function uploadTenantImage(input: {
     },
   });
 
-  const url = storage.toDeliveryUrl({
-    publicId: uploaded.publicId,
-    secureUrl: uploaded.secureUrl,
-  });
+  // Image delivery transforms (f_auto/q_auto) don't apply to raw video files;
+  // serve the original secure URL for video assets.
+  const url =
+    kind === "video"
+      ? uploaded.secureUrl
+      : storage.toDeliveryUrl({
+          publicId: uploaded.publicId,
+          secureUrl: uploaded.secureUrl,
+        });
 
   return {
     url,

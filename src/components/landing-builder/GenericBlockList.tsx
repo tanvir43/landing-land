@@ -6,6 +6,7 @@ import type { CartLine, LandingProduct, LandingSettings } from "@/components/lan
 import { HeroBlock } from "./blocks/HeroBlock";
 import { FeatureGridBlock } from "./blocks/FeatureGridBlock";
 import { ImageTextBlock } from "./blocks/ImageTextBlock";
+import { VideoBlock } from "./blocks/VideoBlock";
 import { BulletListBlock } from "./blocks/BulletListBlock";
 import { UseCasesBlock } from "./blocks/UseCasesBlock";
 import { TestimonialsBlock } from "./blocks/TestimonialsBlock";
@@ -16,6 +17,7 @@ import { LogoStripBlock } from "./blocks/LogoStripBlock";
 import { MetricsBlock } from "./blocks/MetricsBlock";
 import { IntegrationsBlock } from "./blocks/IntegrationsBlock";
 import { ComparisonBlock } from "./blocks/ComparisonBlock";
+import { ProductPriceBlock } from "./blocks/ProductPriceBlock";
 import { PackageGridBlock } from "./blocks/PackageGridBlock";
 import { SectionNavBlock } from "./blocks/SectionNavBlock";
 import { BlockHighlightWrap, type BlockHighlight } from "./BlockHighlightWrap";
@@ -26,9 +28,17 @@ export function wrapLpScrollAnchor(block: LandingBlock, node: ReactNode): ReactN
   if (block.type === "checkout" || block.type === "section-nav") return node;
   const sk =
     "sourceKey" in block && typeof block.sourceKey === "string" ? block.sourceKey.trim() : "";
-  if (!sk) return node;
+  const blockAnchorId = `lp-block-${block.id}`;
+  // Always expose a block-id anchor so the section-nav picker can target any
+  // section; keep the legacy source-key id when present.
   return (
-    <section id={`lp-${sk}`} className="scroll-mt-24 sm:scroll-mt-28">
+    <section
+      id={sk ? `lp-${sk}` : blockAnchorId}
+      className="scroll-mt-24 sm:scroll-mt-28 flex min-h-full flex-1 flex-col"
+    >
+      {sk ? (
+        <span id={blockAnchorId} aria-hidden className="block h-0 scroll-mt-24 sm:scroll-mt-28" />
+      ) : null}
       {node}
     </section>
   );
@@ -76,6 +86,7 @@ export function renderGenericBlock(block: LandingBlock, ctx: GenericBlockContext
             previewViewport={ctx.previewViewport}
             isDark={ctx.isDark}
             fallbackBannerUrl={ctx.product.images[0] ?? null}
+            product={ctx.product}
           />
         </div>
       );
@@ -86,7 +97,7 @@ export function renderGenericBlock(block: LandingBlock, ctx: GenericBlockContext
     case "package-grid":
       inner = (
         <div key={block.id} className="min-w-0 w-full" data-maslama-vc="package-grid">
-          <PackageGridBlock block={block} />
+          <PackageGridBlock block={block} product={ctx.product} locale={ctx.theme.defaultLocale ?? "bn"} />
         </div>
       );
       break;
@@ -102,6 +113,13 @@ export function renderGenericBlock(block: LandingBlock, ctx: GenericBlockContext
     case "image-text":
       inner = <ImageTextBlock key={block.id} block={block} />;
       break;
+    case "video":
+      inner = (
+        <div key={block.id} className="min-w-0 w-full" data-maslama-vc="video">
+          <VideoBlock block={block} />
+        </div>
+      );
+      break;
     case "bullet-list":
       inner = <BulletListBlock key={block.id} block={block} />;
       break;
@@ -116,7 +134,7 @@ export function renderGenericBlock(block: LandingBlock, ctx: GenericBlockContext
       break;
     case "cta":
       inner = (
-        <CtaBlock key={block.id} block={block} checkoutAnchorId={ctx.checkoutAnchorId} />
+        <CtaBlock key={block.id} block={block} checkoutAnchorId={ctx.checkoutAnchorId} product={ctx.product} />
       );
       break;
     case "checkout":
@@ -147,6 +165,13 @@ export function renderGenericBlock(block: LandingBlock, ctx: GenericBlockContext
     case "comparison":
       inner = <ComparisonBlock key={block.id} block={block} />;
       break;
+    case "product-price":
+      inner = (
+        <div key={block.id} className="min-w-0 w-full" data-maslama-vc="product-price">
+          <ProductPriceBlock block={block} product={ctx.product} />
+        </div>
+      );
+      break;
     default:
       inner = null;
   }
@@ -172,6 +197,9 @@ export function GenericBlockList({
           blockId={block.id}
           blockType={block.type}
           highlight={ctx.highlight}
+          blockLayout={block.blockLayout}
+          styles={block.styles}
+          hiddenTextFields={block.hiddenTextFields}
         >
           {renderGenericBlock(block, ctx)}
         </BlockHighlightWrap>

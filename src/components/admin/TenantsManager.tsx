@@ -14,6 +14,7 @@ type TenantRow = {
   name: string;
   plan: string;
   isActive: boolean;
+  deletedAt: string | null;
   customDomain: string | null;
   branding: Branding;
   counts: {
@@ -45,6 +46,81 @@ export function TenantsManager({
   const [creating, setCreating] = useState(false);
   const [switchingId, setSwitchingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [showRemoved, setShowRemoved] = useState(true);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const [hardDeleteTarget, setHardDeleteTarget] = useState<TenantRow | null>(null);
+  const [hardDeleteConfirm, setHardDeleteConfirm] = useState("");
+
+  const visibleTenants = showRemoved
+    ? tenants
+    : tenants.filter((t) => !t.deletedAt);
+
+  async function softRemove(tenant: TenantRow) {
+    const label = tenant.branding.displayName || tenant.name;
+    if (
+      !confirm(
+        `Soft remove "${label}"?\n\nThe tenant will be hidden and blocked from login/storefront. Data is kept and can be restored later.`,
+      )
+    ) {
+      return;
+    }
+
+    setRemovingId(tenant.id);
+    try {
+      const res = await fetch(`/api/tenants/${tenant.id}?mode=soft`, { method: "DELETE" });
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(body.error || "Failed");
+      toast.success("Tenant soft removed");
+      if (expandedId === tenant.id) setExpandedId(null);
+      router.refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not remove tenant");
+    } finally {
+      setRemovingId(null);
+    }
+  }
+
+  async function restoreTenant(tenant: TenantRow) {
+    setRemovingId(tenant.id);
+    try {
+      const res = await fetch(`/api/tenants/${tenant.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ restore: true }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(body.error || "Failed");
+      toast.success("Tenant restored");
+      router.refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not restore tenant");
+    } finally {
+      setRemovingId(null);
+    }
+  }
+
+  async function hardRemove(tenant: TenantRow) {
+    if (hardDeleteConfirm.trim().toLowerCase() !== tenant.slug.toLowerCase()) {
+      toast.error("Type the tenant slug exactly to confirm permanent deletion");
+      return;
+    }
+
+    setRemovingId(tenant.id);
+    try {
+      const res = await fetch(`/api/tenants/${tenant.id}?mode=hard`, { method: "DELETE" });
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(body.error || "Failed");
+      toast.success("Tenant permanently deleted");
+      setHardDeleteTarget(null);
+      setHardDeleteConfirm("");
+      if (expandedId === tenant.id) setExpandedId(null);
+      router.refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not delete tenant");
+    } finally {
+      setRemovingId(null);
+    }
+  }
 
   async function impersonate(tenantId: string) {
     setSwitchingId(tenantId);
@@ -119,7 +195,16 @@ export function TenantsManager({
 
   return (
     <div className="mt-8 space-y-6">
-      <div className="flex items-center justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <label className="inline-flex items-center gap-2 text-sm text-neutral-600">
+          <input
+            type="checkbox"
+            checked={showRemoved}
+            onChange={(e) => setShowRemoved(e.target.checked)}
+            className="rounded border-neutral-300 text-emerald-700 focus:ring-emerald-600"
+          />
+          Show soft-removed tenants
+        </label>
         <button
           type="button"
           onClick={() => setShowCreate((v) => !v)}
@@ -194,18 +279,22 @@ export function TenantsManager({
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
-              {tenants.length === 0 ? (
+              {visibleTenants.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-12 text-center text-neutral-500">
-                    No tenants yet. Create your first one to start onboarding customers.
+                    {tenants.length === 0
+                      ? "No tenants yet. Create your first one to start onboarding customers."
+                      : "No active tenants. Enable “Show soft-removed tenants” to see removed workspaces."}
                   </td>
                 </tr>
               ) : (
-                tenants.map((t) => {
+                visibleTenants.map((t) => {
                   const isExpanded = expandedId === t.id;
+                  const isRemoved = Boolean(t.deletedAt);
+                  const isBusy = removingId === t.id;
                   return (
                     <Fragment key={t.id}>
-                      <tr className="hover:bg-neutral-50/80">
+                      <tr className={`hover:bg-neutral-50/80 ${isRemoved ? "bg-red-50/40" : ""}`}>
                         <td className="px-4 py-3">
                           <p className="font-medium text-neutral-900">
                             {t.branding.displayName || t.name}
@@ -223,17 +312,24 @@ export function TenantsManager({
                           {t.counts.landingPages} landings · {t.counts.orders} orders
                         </td>
                         <td className="px-4 py-3">
-                          <button
-                            type="button"
-                            onClick={() => toggleActive(t)}
-                            className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                              t.isActive
-                                ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
-                                : "bg-neutral-200 text-neutral-600 hover:bg-neutral-300"
-                            }`}
-                          >
-                            {t.isActive ? "Active" : "Suspended"}
-                          </button>
+                          {isRemoved ? (
+                            <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-800">
+                              Removed
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => toggleActive(t)}
+                              disabled={isBusy}
+                              className={`rounded-full px-3 py-1 text-xs font-semibold transition disabled:opacity-60 ${
+                                t.isActive
+                                  ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
+                                  : "bg-neutral-200 text-neutral-600 hover:bg-neutral-300"
+                              }`}
+                            >
+                              {t.isActive ? "Active" : "Suspended"}
+                            </button>
+                          )}
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex flex-wrap gap-2">
@@ -249,10 +345,40 @@ export function TenantsManager({
                             <button
                               type="button"
                               onClick={() => impersonate(t.id)}
-                              disabled={switchingId === t.id}
+                              disabled={switchingId === t.id || isRemoved}
                               className="rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60"
                             >
                               {switchingId === t.id ? "Switching…" : "View as tenant"}
+                            </button>
+                            {!isRemoved ? (
+                              <button
+                                type="button"
+                                onClick={() => void softRemove(t)}
+                                disabled={isBusy}
+                                className="rounded-lg border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-50 disabled:opacity-60"
+                              >
+                                {isBusy ? "Removing…" : "Soft remove"}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => void restoreTenant(t)}
+                                disabled={isBusy}
+                                className="rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60"
+                              >
+                                {isBusy ? "Restoring…" : "Restore"}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setHardDeleteTarget(t);
+                                setHardDeleteConfirm("");
+                              }}
+                              disabled={isBusy}
+                              className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
+                            >
+                              Hard delete
                             </button>
                             <Link
                               href={`/admin/tenants/${t.id}/template-access`}
@@ -285,6 +411,55 @@ export function TenantsManager({
           </table>
         </div>
       </div>
+
+      {hardDeleteTarget ? (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/45 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-bold text-neutral-900">Permanently delete tenant?</h2>
+            <p className="mt-2 text-sm text-neutral-600">
+              This will delete{" "}
+              <strong>{hardDeleteTarget.branding.displayName || hardDeleteTarget.name}</strong> (
+              <span className="font-mono">{hardDeleteTarget.slug}</span>) and all related products,
+              landing pages, orders, leads, admins, and domains. This cannot be undone.
+            </p>
+            <label className="mt-4 block text-sm">
+              <span className="font-medium text-neutral-700">
+                Type <span className="font-mono">{hardDeleteTarget.slug}</span> to confirm
+              </span>
+              <input
+                value={hardDeleteConfirm}
+                onChange={(e) => setHardDeleteConfirm(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm"
+                placeholder={hardDeleteTarget.slug}
+                autoFocus
+              />
+            </label>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setHardDeleteTarget(null);
+                  setHardDeleteConfirm("");
+                }}
+                className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void hardRemove(hardDeleteTarget)}
+                disabled={
+                  removingId === hardDeleteTarget.id ||
+                  hardDeleteConfirm.trim().toLowerCase() !== hardDeleteTarget.slug.toLowerCase()
+                }
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                {removingId === hardDeleteTarget.id ? "Deleting…" : "Delete permanently"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

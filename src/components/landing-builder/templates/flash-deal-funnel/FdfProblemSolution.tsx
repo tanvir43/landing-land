@@ -1,14 +1,12 @@
 "use client";
 
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
-import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableMediaSlot } from "@/components/landing-builder/edit/EditableMediaSlot";
 import { fdfContainer } from "./fdf-layout";
 
-type ImageTextBlock = Extract<LandingBlock, { type: "image-text" }>;
+type ImageTextBlock = Extract<LandingBlock, { type: "image-text"; body: string }>;
 
-/**
- * Problem/solution — stacked on mobile; clean two-column on lg (no negative overlap).
- */
 export function FdfProblemSolution({
   block,
 }: {
@@ -18,30 +16,47 @@ export function FdfProblemSolution({
   const imageFirst = block.side === "left";
 
   const visual = (
-    <LandingMediaSlot
+    <EditableMediaSlot
+      blockId={block.id}
       slot="fdf.editorial.hero"
+      label="Section image"
       src={block.imageUrl?.trim() || null}
       alt=""
       loading="lazy"
       className="w-full"
       objectFit={block.imageObjectFit}
       objectPosition={block.imageObjectPosition}
+      urlPath="imageUrl"
+      imageIdPath="imageTenantImageId"
+      fitPath="imageObjectFit"
+      positionPath="imageObjectPosition"
+      currentImageId={block.imageTenantImageId}
     />
   );
 
   const text = (
     <div className="min-w-0">
-      {block.heading ? (
-        <h2
-          className="break-words font-display font-bold tracking-tight text-[var(--lp-text)]"
-          style={{ fontSize: "var(--lp-text-2xl)", lineHeight: 1.2 }}
-        >
-          {block.heading}
-        </h2>
-      ) : null}
-      <div className="mt-4 break-words whitespace-pre-wrap text-sm leading-relaxed text-[var(--lp-text)]">
-        {block.body}
-      </div>
+      <EditableText
+        as="h2"
+        blockId={block.id}
+        path="heading"
+        value={block.heading}
+        hideWhenEmpty
+        placeholder="Section heading"
+        ariaLabel="Problem/solution heading"
+        className="break-words font-display font-bold tracking-tight text-[var(--lp-text)]"
+        style={{ fontSize: "var(--lp-text-2xl)", lineHeight: 1.2 }}
+      />
+      <EditableText
+        as="div"
+        blockId={block.id}
+        path="body"
+        value={block.body}
+        multiline
+        placeholder="Body copy"
+        ariaLabel="Problem/solution body"
+        className="mt-4 break-words whitespace-pre-wrap text-sm leading-relaxed text-[var(--lp-text)]"
+      />
     </div>
   );
 

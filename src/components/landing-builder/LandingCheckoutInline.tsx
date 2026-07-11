@@ -11,15 +11,7 @@ import { submitAbandonedCheckoutLead } from "@/lib/submit-abandoned-checkout-lea
 import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 import { checkoutPhoneDigitCount } from "@/lib/checkout-form";
 import { resolveDeliveryZones, type DeliveryZoneKey } from "@/lib/delivery-zones";
-
-function unitPrice(p: LandingProduct, variantLabel: string | null): number {
-  if (variantLabel) {
-    const v = p.variants.find((x) => x.label === variantLabel);
-    if (v) return v.price;
-  }
-  if (p.discountPrice != null && p.discountPrice > 0) return p.discountPrice;
-  return p.price;
-}
+import { mainProductUnitPrice } from "@/lib/upsell-pricing";
 
 export function LandingCheckoutInline({
   product,
@@ -103,8 +95,12 @@ export function LandingCheckoutInline({
     };
   }, [flushAbandonedCheckoutLead]);
 
+  useEffect(() => {
+    setVariantLabel(product.variants[0]?.label ?? null);
+  }, [product.id, product.price, product.discountPrice, product.variants]);
+
   const subtotal = useMemo(
-    () => unitPrice(product, variantLabel) * quantity,
+    () => mainProductUnitPrice(product, variantLabel) * quantity,
     [product, variantLabel, quantity],
   );
   const delivery = deliveryZones.enabled

@@ -2,13 +2,21 @@
 
 import { useLiveCampaignCountdown } from "@/lib/use-live-campaign-countdown";
 import { Flame, PhoneCall, Truck, Timer, Zap } from "lucide-react";
+import type { CSSProperties } from "react";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import type { LandingSettings } from "@/components/landing/types";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { useEditController } from "@/components/landing-builder/edit/EditController";
+import {
+  AddItemButton,
+  RemoveItemButton,
+} from "@/components/landing-builder/edit/EditableItemControls";
 import {
   fspDiagonalStripeThin,
   fspGutter,
   fspMaxWide,
 } from "./fsp-layout";
+import { useSectionStretchHeight } from "@/components/landing-builder/edit/SectionStretchContext";
 import { fspPadCountdownDigits, fspResolveCampaignEnd } from "./fsp-utils";
 
 type Block = Extract<LandingBlock, { type: "logo-strip" }>;
@@ -38,20 +46,20 @@ export function FspTopbar({
   locale: LandingThemeLocale;
 }) {
   const { hours, minutes, seconds } = useLiveCampaignCountdown(fspResolveCampaignEnd);
+  const editing = Boolean(useEditController());
 
   const labelHr = locale === "bn" ? "ঘণ্টা" : "Hr";
   const labelMin = locale === "bn" ? "মিনিট" : "Min";
   const labelSec = locale === "bn" ? "সেকেন্ড" : "Sec";
 
   /* Marquee headline — falls back to a default if the block heading is empty. */
-  const marqueeLine =
-    block.heading?.trim() ||
-    (locale === "bn"
+  const marqueeDefault =
+    locale === "bn"
       ? "ফ্ল্যাশ সেল লাইভ · মেগা ডিসকাউন্ট · ফ্রি ডেলিভারি · সীমিত স্টক"
-      : "FLASH SALE LIVE · MEGA DISCOUNT · FREE DELIVERY · LIMITED STOCK");
+      : "FLASH SALE LIVE · MEGA DISCOUNT · FREE DELIVERY · LIMITED STOCK";
 
   /* Trust micro-pills — drawn from logo-strip items so tenants can edit. */
-  const items = block.items.slice(0, 3);
+  const items = block.items;
 
   /* Item ids we will render with semantic icons — falls back to Zap. */
   const PILL_ICON_MAP: Array<{ regex: RegExp; Icon: typeof Truck }> = [
@@ -70,13 +78,31 @@ export function FspTopbar({
   const telHref = `tel:${settings.phoneNumber.replace(/\s/g, "")}`;
   const hotlineLabel = locale === "bn" ? "হটলাইন" : "Hotline";
 
+  const stretchH = useSectionStretchHeight() ?? block.blockLayout?.minHeight;
+  const rootStyle: CSSProperties | undefined = stretchH
+    ? { minHeight: `${stretchH}px`, height: `${stretchH}px` }
+    : undefined;
+
   return (
-    <header className="relative w-full" data-fsp-topbar>
+    <header
+      className="lp-stretch-section relative flex h-full min-h-full w-full flex-1 flex-col overflow-hidden"
+      style={rootStyle}
+      data-maslama-vc="trust-topbar"
+      data-fsp-topbar
+    >
       {/* Row 1 — Aggressive ignite ribbon (marquee scrolls on mobile). */}
       <div className="relative overflow-hidden bg-gradient-to-r from-[#DC2626] via-[#EF4444] to-[#F97316] text-white">
         <div className="flex items-center justify-center gap-3 px-3 py-2 text-[12px] font-extrabold uppercase tracking-[0.18em] sm:text-[13px]">
           <Flame className="h-3.5 w-3.5 shrink-0 text-[#FACC15]" aria-hidden />
-          <span className="truncate text-center">{marqueeLine}</span>
+          <EditableText
+            as="span"
+            blockId={block.id}
+            path="heading"
+            value={block.heading?.trim() || marqueeDefault}
+            placeholder={marqueeDefault}
+            ariaLabel="Topbar marquee"
+            className="truncate text-center"
+          />
           <Flame className="h-3.5 w-3.5 shrink-0 text-[#FACC15]" aria-hidden />
         </div>
       </div>
@@ -101,19 +127,43 @@ export function FspTopbar({
 
             {/* Trust pills — hidden on tiny phones to keep countdown legible */}
             <ul className="hidden min-w-0 flex-wrap items-center gap-1.5 sm:flex">
-              {items.map((it) => {
+              {items.slice(0, 3).map((it, i) => {
+                if (!it.name?.trim() && !editing) return null;
                 const Icon = pickIcon(it.name);
                 return (
                   <li
-                    key={it.name}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 font-display text-[11px] font-extrabold uppercase tracking-[0.14em] text-white backdrop-blur"
+                    key={i}
+                    className="relative inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 font-display text-[11px] font-extrabold uppercase tracking-[0.14em] text-white backdrop-blur"
                   >
+                    <RemoveItemButton
+                      blockId={block.id}
+                      arrayPath="items"
+                      index={i}
+                      variant="chip"
+                    />
                     <Icon className="h-3 w-3 text-[#FACC15]" aria-hidden />
-                    <span className="truncate max-w-[18ch]">{it.name}</span>
+                    <EditableText
+                      as="span"
+                      blockId={block.id}
+                      path={`items.${i}.name`}
+                      value={it.name}
+                      placeholder="Trust pill"
+                      ariaLabel={`Topbar pill ${i + 1}`}
+                      className="truncate max-w-[18ch]"
+                      removable={false}
+                    />
                   </li>
                 );
               })}
             </ul>
+            {editing ? (
+              <AddItemButton
+                blockId={block.id}
+                arrayPath="items"
+                item={{ name: "Trust pill" }}
+                label="Add pill"
+              />
+            ) : null}
 
             {/* Hotline */}
             <a
@@ -121,7 +171,17 @@ export function FspTopbar({
               className="inline-flex items-center gap-1.5 rounded-full bg-[#FACC15] px-3 py-1.5 font-display text-[11.5px] font-black uppercase tracking-[0.14em] text-[#0F172A] shadow-[0_8px_18px_-6px_rgba(250,204,21,0.55)] transition hover:bg-[#EAB308]"
             >
               <PhoneCall className="h-3.5 w-3.5" aria-hidden />
-              <span className="hidden xs:inline">{hotlineLabel}:</span>
+              <span className="hidden xs:inline">
+                <EditableText
+                  as="span"
+                  blockId={block.id}
+                  path="sectionLabel"
+                  value={block.sectionLabel?.trim() || hotlineLabel}
+                  placeholder={hotlineLabel}
+                  ariaLabel="Hotline label"
+                />
+                :
+              </span>
               <span className="tabular-nums">{settings.phoneNumber}</span>
             </a>
           </div>
@@ -130,6 +190,7 @@ export function FspTopbar({
 
       {/* Row 3 — diagonal accent stripe seals the topbar */}
       <div className={fspDiagonalStripeThin} aria-hidden />
+      {stretchH ? <div className="min-h-0 flex-1 bg-[#0F172A]" aria-hidden /> : null}
     </header>
   );
 }

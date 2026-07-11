@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { useSectionStretchHeight } from "@/components/landing-builder/edit/SectionStretchContext";
 import {
   vsfGutter,
   vsfMax,
@@ -74,28 +75,38 @@ export function VsfSectionShell({
   children,
 }: Props) {
   const y = compact ? vsfSectionYTight : breath ? vsfSectionYBreath : vsfSectionY;
-  const base = `vsf-section relative w-full min-w-0 overflow-hidden ${y} ${TONE_CLASS[tone]} ${className}`.trim();
+  const stretchH = useSectionStretchHeight();
+  const stretchStyle: CSSProperties | undefined = stretchH
+    ? { minHeight: `${stretchH}px`, height: `${stretchH}px` }
+    : undefined;
+  const base =
+    `vsf-section lp-stretch-section relative flex h-full min-h-full w-full flex-1 flex-col overflow-hidden ${y} ${TONE_CLASS[tone]} ${className}`.trim();
   const overlay = TONE_OVERLAY[tone];
+  const inner = (
+    <div className={`${wide ? vsfMaxWide : vsfMax} ${vsfGutter} ${innerClassName}`.trim()}>
+      {children}
+    </div>
+  );
 
   if (bleed) {
     return (
-      <section id={id} className={base}>
+      <section id={id} className={base} style={stretchStyle}>
         {overlay ? (
           <div className={`pointer-events-none absolute inset-0 -z-10 ${overlay}`} aria-hidden />
         ) : null}
         {children}
+        {stretchH ? <div className="min-h-0 flex-1" aria-hidden /> : null}
       </section>
     );
   }
 
   return (
-    <section id={id} className={base}>
+    <section id={id} className={base} style={stretchStyle}>
       {overlay ? (
         <div className={`pointer-events-none absolute inset-0 -z-10 ${overlay}`} aria-hidden />
       ) : null}
-      <div className={`${wide ? vsfMaxWide : vsfMax} ${vsfGutter} ${innerClassName}`.trim()}>
-        {children}
-      </div>
+      {inner}
+      {stretchH ? <div className="min-h-0 flex-1" aria-hidden /> : null}
     </section>
   );
 }

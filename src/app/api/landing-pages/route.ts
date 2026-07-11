@@ -3,7 +3,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireTenantScopedAdmin } from "@/lib/api-helpers";
 import { serializeLandingPage } from "@/lib/serialize";
-import { validateBlocksArray } from "@/lib/landing-blocks";
+import { parseTheme, validateBlocksArray } from "@/lib/landing-blocks";
 import {
   assertCanUseTemplate,
   cloneTemplateBlocks,
@@ -12,6 +12,7 @@ import {
 import { mergeTemplateThemeWithVariant } from "@/lib/landing-theme-variants";
 import { mergeTemplateThemeWithCategorySkin } from "@/lib/landing-category-skins";
 import { loadTemplateGateContext } from "@/lib/load-template-gate";
+import { tenantOwnsTemplate } from "@/lib/template-entitlements";
 import type { LandingLocale } from "@/lib/landing-templates";
 
 const LANDING_LOCALES: readonly LandingLocale[] = ["en", "bn"];
@@ -47,11 +48,21 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { tenantId, response } = await requireTenantScopedAdmin();
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const scopedTenantId =
+    typeof body.scopedTenantId === "string" ? body.scopedTenantId.trim() : null;
+  const { tenantId, response } = await requireTenantScopedAdmin({
+    explicitTenantId: scopedTenantId,
+  });
   if (!tenantId) return response!;
 
   try {
-    const body = await request.json();
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const slug = typeof body.slug === "string" ? body.slug.trim().toLowerCase() : "";
     const productId = typeof body.productId === "string" ? body.productId.trim() : "";
@@ -94,9 +105,9 @@ export async function POST(request: Request) {
       );
     }
 
-    // When a template is chosen, its `theme` + `blocks` overwrite whatever the
-    // client sent — the two-step creation flow only submits `templateId`, and
-    // letting both paths coexist would make precedence ambiguous.
+    // Template create: default blocks/theme come from the catalog unless the
+    // client sends edited `blocks` (template preview save) — then keep the
+    // preview theme so surfaces match what the user saw while editing.
     let blocksPayload: Prisma.InputJsonValue = [];
     let themePayload: Prisma.InputJsonValue =
       typeof body.theme === "object" && body.theme != null
@@ -115,6 +126,7 @@ export async function POST(request: Request) {
         getTemplateById(templateId),
         ctx.gate,
       );
+      let templateForCreate = check.ok ? check.template : undefined;
       if (!check.ok) {
         if (check.code === "TEMPLATE_NOT_FOUND" || check.code === "THEME_HIDDEN") {
           return NextResponse.json(
@@ -122,29 +134,58 @@ export async function POST(request: Request) {
             { status: 404 },
           );
         }
-        return NextResponse.json(
-          { error: "Theme locked", code: "THEME_LOCKED" },
-          { status: 403 },
-        );
+        if (check.code === "THEME_LOCKED") {
+          const owned = await tenantOwnsTemplate(tenantId, templateId);
+          if (!owned) {
+            return NextResponse.json(
+              { error: "Theme locked", code: "THEME_LOCKED" },
+              { status: 403 },
+            );
+          }
+          templateForCreate = getTemplateById(templateId);
+          if (!templateForCreate) {
+            return NextResponse.json(
+              { error: "Template not found", code: "TEMPLATE_NOT_FOUND" },
+              { status: 404 },
+            );
+          }
+        } else {
+          return NextResponse.json(
+            { error: "Theme locked", code: "THEME_LOCKED" },
+            { status: 403 },
+          );
+        }
       }
-      localePayload = requestedLocale ?? check.template.defaultLocale;
-      blocksPayload = cloneTemplateBlocks(
-        check.template,
-        localePayload,
-      ) as unknown as Prisma.InputJsonValue;
+      localePayload = requestedLocale ?? templateForCreate!.defaultLocale;
+      if (body.blocks !== undefined) {
+        const v = validateBlocksArray(body.blocks);
+        if (!v.ok) return NextResponse.json({ error: v.error }, { status: 400 });
+        blocksPayload = v.blocks as unknown as Prisma.InputJsonValue;
+      } else {
+        blocksPayload = cloneTemplateBlocks(
+          templateForCreate!,
+          localePayload,
+        ) as unknown as Prisma.InputJsonValue;
+      }
       const requestedSkin =
         typeof body.commerceCategorySkin === "string"
           ? body.commerceCategorySkin.trim()
           : "";
       if (requestedSkin) {
         themePayload = mergeTemplateThemeWithCategorySkin(
-          check.template.theme,
+          templateForCreate!.theme,
           templateId,
           requestedSkin,
         ) as unknown as Prisma.InputJsonValue;
+      } else if (
+        body.blocks !== undefined &&
+        typeof body.theme === "object" &&
+        body.theme != null
+      ) {
+        themePayload = parseTheme(body.theme) as unknown as Prisma.InputJsonValue;
       } else {
         themePayload = mergeTemplateThemeWithVariant(
-          check.template.theme,
+          templateForCreate!.theme,
           templateId,
           typeof body.themeVariant === "string" ? body.themeVariant : undefined,
         ) as unknown as Prisma.InputJsonValue;

@@ -191,6 +191,12 @@ export function cloneTemplateBlocks(
       case "section-nav":
         return { ...b, id: nextId, items: b.items.map((it) => ({ ...it })) };
       case "image-text":
+        return {
+          ...b,
+          id: nextId,
+          ...("items" in b && b.items ? { items: b.items.map((it) => ({ ...it })) } : {}),
+        };
+      case "video":
         return { ...b, id: nextId };
       case "bullet-list":
         return { ...b, id: nextId, items: [...b.items] };
@@ -222,6 +228,8 @@ export function cloneTemplateBlocks(
           columns: b.columns.map((c) => ({ ...c })),
           rows: b.rows.map((r) => ({ ...r, values: [...r.values] })),
         };
+      case "product-price":
+        return { ...b, id: nextId };
     }
   });
 

@@ -2,12 +2,17 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/api-helpers";
-import { ALL_TEMPLATES } from "@/lib/landing-templates";
+import { ALL_TEMPLATES, getTemplateById, getTemplateProductPlan } from "@/lib/landing-templates";
 import {
   normalizeTemplateProductPlanPatch,
   parseTemplateProductPlanOverrides,
+  resolveCatalogTemplatePlan,
   serializeTemplateProductPlanOverrides,
 } from "@/lib/template-product-plan-overrides";
+import {
+  serializeTemplatePricingStorage,
+  splitTemplatePricingStorage,
+} from "@/lib/template-pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -37,10 +42,13 @@ export async function PATCH(request: Request) {
 
   const site = await prisma.siteSettings.findUnique({
     where: { id: "site" },
-    select: { templateProductPlanOverrides: true },
+    select: { templateProductPlanOverrides: true, templatePricing: true },
   });
   const current = parseTemplateProductPlanOverrides(site?.templateProductPlanOverrides);
   const next = { ...current };
+
+  const template = getTemplateById(templateId);
+  const oldPlan = template ? resolveCatalogTemplatePlan(template, current) : null;
 
   if (src.plan === "default") {
     delete next[templateId];
@@ -48,20 +56,41 @@ export async function PATCH(request: Request) {
     Object.assign(next, patch.value);
   }
 
-  const json = serializeTemplateProductPlanOverrides(next);
+  const newPlan = template ? resolveCatalogTemplatePlan(template, next) : null;
+  const planChanged = oldPlan !== newPlan;
+
+  const planJson = serializeTemplateProductPlanOverrides(next);
+
+  let pricingJson: Record<string, { price: number; compareAtPrice: number | null }> | undefined;
+  if (planChanged) {
+    const { overrides, planDefaults } = splitTemplatePricingStorage(site?.templatePricing);
+    delete overrides[templateId];
+    pricingJson = serializeTemplatePricingStorage(overrides, planDefaults);
+  }
 
   try {
     await prisma.siteSettings.upsert({
       where: { id: "site" },
       create: {
         id: "site",
-        templateProductPlanOverrides: json as Prisma.InputJsonValue,
+        templateProductPlanOverrides: planJson as Prisma.InputJsonValue,
+        ...(pricingJson
+          ? { templatePricing: pricingJson as Prisma.InputJsonValue }
+          : {}),
       },
       update: {
-        templateProductPlanOverrides: json as Prisma.InputJsonValue,
+        templateProductPlanOverrides: planJson as Prisma.InputJsonValue,
+        ...(pricingJson
+          ? { templatePricing: pricingJson as Prisma.InputJsonValue }
+          : {}),
       },
     });
-    return NextResponse.json({ ok: true, plan: next[templateId] ?? getDefaultPlanLabel(templateId) });
+    return NextResponse.json({
+      ok: true,
+      plan: next[templateId] ?? getDefaultPlanLabel(templateId),
+      planChanged,
+      priceOverrideCleared: planChanged,
+    });
   } catch (e) {
     console.error(e);
     return NextResponse.json({ error: "Failed to update template plan" }, { status: 500 });
@@ -69,6 +98,7 @@ export async function PATCH(request: Request) {
 }
 
 function getDefaultPlanLabel(templateId: string): string {
-  const t = ALL_TEMPLATES.find((x) => x.id === templateId);
-  return t ? "default" : "unknown";
+  const t = getTemplateById(templateId);
+  if (!t) return "unknown";
+  return getTemplateProductPlan(t);
 }

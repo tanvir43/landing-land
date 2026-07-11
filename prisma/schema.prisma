@@ -17,6 +17,11 @@ model AdminUser {
   /// Nullable: legacy rows and rows whose plaintext was never captured stay null.
   passwordEnc String?
   name      String
+  /// Set when email is verified (manual activation or OAuth).
+  emailVerifiedAt DateTime?
+  /// OAuth provider id, e.g. `google` or `facebook`.
+  oauthProvider   String?
+  oauthAccountId  String?
   /// One of: "super_admin" (platform), "tenant_super_admin" (one primary admin per tenant), "tenant_admin" (tenant staff).
   role      String   @default("tenant_admin")
   tenantId  String?
@@ -27,12 +32,29 @@ model AdminUser {
   @@index([tenantId])
 }
 
+/// Holds signup details until the user verifies their email activation code.
+model PendingSignup {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  passwordEnc  String?
+  storeName    String
+  code         String
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
 model Tenant {
   id        String   @id @default(cuid())
   slug      String   @unique
   name      String
   plan      String   @default("free")
   isActive  Boolean  @default(true)
+  /// Set when a super admin soft-removes the tenant (data kept, storefront/login blocked).
+  deletedAt DateTime?
   /// JSON: { displayName?, accentColor?, logoUrl?, landingLogo?: { enabled?, placement?, scope?, templateOverrides? } }
   branding  Json     @default("{}")
   /// Reserved for per-tenant overrides of SiteSettings in a later slice.
@@ -56,6 +78,21 @@ model Tenant {
   tenantImages   TenantImage[]
   domains        TenantDomain[]
   productUpsells ProductUpsell[]
+  templateEntitlements TenantTemplateEntitlement[]
+
+  @@index([deletedAt])
+}
+
+/// Per-template purchase/unlock for a tenant (from preview checkout flow).
+model TenantTemplateEntitlement {
+  id         String   @id @default(cuid())
+  tenantId   String
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  templateId String
+  purchasedAt DateTime @default(now())
+
+  @@unique([tenantId, templateId])
+  @@index([tenantId])
 }
 
 enum TenantDomainStatus {
@@ -246,8 +283,8 @@ model SiteSettings {
   heroSubtitle          String   @default("Premium food, trusted quality.") @db.Text
   heroCtaText           String   @default("Shop now")
   heroBannerUrl         String?
-  whatsappNumber        String   @default("+8801711271767")
-  phoneNumber           String   @default("01815472222")
+  whatsappNumber        String   @default("01796580404")
+  phoneNumber           String   @default("01796580404")
   deliveryChargeDefault Decimal  @default(60) @db.Decimal(12, 2)
   /// When true, checkout shows two delivery zones (inside/outside Dhaka) instead of a single flat charge.
   deliveryZonesEnabled  Boolean  @default(true)
@@ -264,14 +301,14 @@ model SiteSettings {
   trustBadge3           String   @default("Fast Delivery")
   footerNote            String?  @db.Text
   /// Shown in the landing page footer (template shell).
-  footerCompanyName     String   @default("Maslama")
-  footerAddress         String   @default("House-4, Kawlar, New Airport, Uttara, 1229 Dhaka, Bangladesh") @db.Text
+  footerCompanyName     String   @default("SnipOrder")
+  footerAddress         String   @default("Dhaka, Bangladesh") @db.Text
   footerContactHeading  String   @default("Contact")
   footerStoreLabel      String   @default("Main store:")
-  footerStoreUrl        String   @default("https://maslama.shop")
-  footerStoreLinkText   String   @default("maslama.shop")
+  footerStoreUrl        String   @default("https://www.sniporder.com")
+  footerStoreLinkText   String   @default("www.sniporder.com")
   /// If set, replaces the default “© {year} {company}. All rights reserved.”
-  footerCopyrightLine   String?  @db.Text
+  footerCopyrightLine   String?  @default("© 2026 SnipOrder. All rights reserved") @db.Text
   /// JSON: `{ categories?, templates?, plans?: { [tenantPlan]: { categories?, templates? } } }` — modes: catalog | force_free | force_premium | hidden.
   templateAccessPlan    Json     @default("{}")
   /// Public Sniporder homepage (`/`) featured storefront: tenant slug for `?tenant=`.

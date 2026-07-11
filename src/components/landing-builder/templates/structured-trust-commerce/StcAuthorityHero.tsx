@@ -1,7 +1,8 @@
 "use client";
 
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
-import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableMediaSlot } from "@/components/landing-builder/edit/EditableMediaSlot";
 import { stcGutter, stcImageFrame, stcMax } from "./stc-layout";
 
 type HeroBlock = Extract<LandingBlock, { type: "hero" }>;
@@ -27,11 +28,8 @@ export function StcAuthorityHero({
   const leading = locale === "bn" ? "var(--lp-leading-bn)" : "var(--lp-leading-en)";
   const mobilePreview = previewViewport === "mobile";
   const primaryHref = checkoutHref(checkoutAnchorId);
-  const ctaLabel =
-    block.ctaLabel?.trim() || (locale === "bn" ? "নিরাপদে অর্ডার করুন" : "Order securely");
-  const secondary =
-    block.secondaryCtaLabel?.trim() ||
-    (locale === "bn" ? "পণ্যের প্রমাণ দেখুন" : "See product proof");
+  const secondaryDefault =
+    locale === "bn" ? "পণ্যের প্রমাণ দেখুন" : "See product proof";
 
   const banner = block.bannerUrl?.trim() || null;
   const showBand =
@@ -57,14 +55,21 @@ export function StcAuthorityHero({
           data-stc-hero-band
         >
           <div className={stcImageFrame}>
-            <LandingMediaSlot
+            <EditableMediaSlot
+              blockId={block.id}
               slot="stc.hero.band"
+              label="Hero band"
               src={block.imageSectionUrl!.trim()}
               alt=""
               priority
               className="w-full"
               objectFit={block.imageSectionObjectFit}
               objectPosition={block.imageSectionObjectPosition}
+              urlPath="imageSectionUrl"
+              imageIdPath="imageSectionTenantImageId"
+              fitPath="imageSectionObjectFit"
+              positionPath="imageSectionObjectPosition"
+              currentImageId={block.imageSectionTenantImageId}
             />
           </div>
         </div>
@@ -83,34 +88,59 @@ export function StcAuthorityHero({
               mobilePreview || copyOnly ? "min-w-0" : "min-w-0 @lg:col-span-5"
             }
           >
-            {block.eyebrow ? (
-              <p
-                className="font-display text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--lp-muted)]"
-                style={{ lineHeight: leading }}
-              >
-                {block.eyebrow}
-              </p>
-            ) : null}
-            <h1
+            <EditableText
+              as="p"
+              blockId={block.id}
+              path="eyebrow"
+              value={block.eyebrow}
+              hideWhenEmpty
+              placeholder="Eyebrow label"
+              ariaLabel="Hero eyebrow"
+              className="font-display text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--lp-muted)]"
+              style={{ lineHeight: leading }}
+            />
+            <EditableText
+              as="h1"
+              blockId={block.id}
+              path="heading"
+              value={block.heading}
+              placeholder="Hero heading"
+              ariaLabel="Hero heading"
               className="mt-3 max-w-[26ch] break-normal font-display text-3xl font-semibold tracking-tight text-[var(--lp-text)] text-pretty sm:max-w-none sm:text-4xl @lg:max-w-none @lg:text-[2.35rem] @lg:leading-[1.08]"
               style={{ lineHeight: locale === "bn" ? 1.14 : 1.06 }}
-            >
-              {block.heading}
-            </h1>
-            {block.sub ? (
-              <p
-                className="mt-5 max-w-prose text-pretty text-[var(--lp-muted)]"
-                style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
-              >
-                {block.sub}
-              </p>
-            ) : null}
+            />
+            <EditableText
+              as="p"
+              blockId={block.id}
+              path="sub"
+              value={block.sub}
+              hideWhenEmpty
+              multiline
+              placeholder="Supporting text"
+              ariaLabel="Hero supporting text"
+              className="mt-5 max-w-prose text-pretty text-[var(--lp-muted)]"
+              style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
+            />
             <div className="mt-8 flex w-full max-w-xl flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
               <a href={primaryHref} className={primaryClass}>
-                {ctaLabel}
+                <EditableText
+                  as="span"
+                  blockId={block.id}
+                  path="ctaLabel"
+                  value={block.ctaLabel}
+                  placeholder={locale === "bn" ? "নিরাপদে অর্ডার করুন" : "Order securely"}
+                  ariaLabel="Hero button label"
+                />
               </a>
               <a href="#lp-product-proof" className={secondaryClass}>
-                {secondary}
+                <EditableText
+                  as="span"
+                  blockId={block.id}
+                  path="secondaryCtaLabel"
+                  value={block.secondaryCtaLabel}
+                  placeholder={secondaryDefault}
+                  ariaLabel="Hero secondary link label"
+                />
               </a>
             </div>
           </div>
@@ -124,14 +154,21 @@ export function StcAuthorityHero({
               }
             >
               <div className={`${stcImageFrame} p-1.5`}>
-                <LandingMediaSlot
+                <EditableMediaSlot
+                  blockId={block.id}
                   slot="stc.hero.product"
+                  label="Hero product image"
                   src={banner}
                   alt=""
                   priority={!showBand}
                   className="w-full"
                   objectFit={block.bannerObjectFit}
                   objectPosition={block.bannerObjectPosition}
+                  urlPath="bannerUrl"
+                  imageIdPath="bannerTenantImageId"
+                  fitPath="bannerObjectFit"
+                  positionPath="bannerObjectPosition"
+                  currentImageId={block.bannerTenantImageId}
                 />
               </div>
               <p

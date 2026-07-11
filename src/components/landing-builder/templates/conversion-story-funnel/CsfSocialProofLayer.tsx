@@ -1,7 +1,12 @@
 "use client";
 
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
-import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableMediaSlot } from "@/components/landing-builder/edit/EditableMediaSlot";
+import {
+  AddItemButton,
+  RemoveItemButton,
+} from "@/components/landing-builder/edit/EditableItemControls";
 import { csfChapter, csfH2 } from "./csf-layout";
 import { csfChapterLabel, csfLeadingVar, csfPreferCompactLayout } from "./csf-utils";
 
@@ -14,7 +19,7 @@ function cardShellClass(emphasized: boolean, mobileRail: boolean) {
   const width = mobileRail
     ? "w-[min(88vw,20.5rem)] shrink-0 snap-center"
     : "w-[min(88vw,20.5rem)] shrink-0 snap-center md:w-auto md:shrink";
-  return `flex min-h-0 ${width} flex-col rounded-[var(--lp-radius-lg)] border p-5 sm:p-6 ${
+  return `relative flex min-h-0 ${width} flex-col rounded-[var(--lp-radius-lg)] border p-5 sm:p-6 ${
     emphasized
       ? "border-[var(--lp-accent)]/40 bg-[var(--lp-surface)] shadow-[0_16px_40px_-20px_rgba(0,0,0,0.15)]"
       : "border-[var(--lp-border)] bg-[var(--lp-surface-alt)]/50"
@@ -43,23 +48,67 @@ function Stars({ n }: { n: number }) {
 }
 
 function TestimonialCard({
+  blockId,
   item,
+  index,
   emphasized,
   mobileRail,
 }: {
+  blockId: string;
   item: Block["items"][number];
+  index: number;
   emphasized: boolean;
   mobileRail: boolean;
 }) {
   const img = item.imageUrl?.trim();
   return (
     <li className={cardShellClass(emphasized, mobileRail)}>
+      <RemoveItemButton blockId={blockId} arrayPath="items" index={index} />
       {img ? (
-        <LandingMediaSlot slot="commerce.socialProof" src={img} alt="" className="mb-4 w-full" />
-      ) : null}
+        <EditableMediaSlot
+          blockId={blockId}
+          slot="commerce.socialProof"
+          label={`Testimonial ${index + 1} image`}
+          src={img}
+          alt=""
+          className="mb-4 w-full"
+          urlPath={`items.${index}.imageUrl`}
+          imageIdPath={`items.${index}.imageTenantImageId`}
+          currentImageId={item.imageTenantImageId}
+        />
+      ) : (
+        <EditableMediaSlot
+          blockId={blockId}
+          slot="commerce.socialProof"
+          label={`Testimonial ${index + 1} image`}
+          src={null}
+          alt=""
+          className="mb-4 w-full"
+          urlPath={`items.${index}.imageUrl`}
+          imageIdPath={`items.${index}.imageTenantImageId`}
+          currentImageId={item.imageTenantImageId}
+        />
+      )}
       {typeof item.rating === "number" ? <Stars n={item.rating} /> : null}
-      <p className={cardBodyClass}>{item.body}</p>
-      <p className="mt-4 text-left text-xs font-medium text-[var(--lp-muted)]">{item.name}</p>
+      <EditableText
+        as="p"
+        blockId={blockId}
+        path={`items.${index}.body`}
+        value={item.body}
+        multiline
+        placeholder="Review text"
+        ariaLabel={`Testimonial ${index + 1} body`}
+        className={cardBodyClass}
+      />
+      <EditableText
+        as="p"
+        blockId={blockId}
+        path={`items.${index}.name`}
+        value={item.name}
+        placeholder="Name"
+        ariaLabel={`Testimonial ${index + 1} name`}
+        className="mt-4 text-left text-xs font-medium text-[var(--lp-muted)]"
+      />
     </li>
   );
 }
@@ -88,32 +137,58 @@ export function CsfSocialProofLayer({
     <div className="min-w-0">
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-6">
         <div className="min-w-0">
-          <p className={csfChapter}>{csfChapterLabel(locale, 6)}</p>
-          {block.heading ? (
-            <h2
-              className={`${headingClass} mt-3 max-w-2xl text-balance`}
-              style={{ lineHeight: locale === "bn" ? 1.35 : 1.15 }}
-            >
-              {block.heading}
-            </h2>
-          ) : null}
+          <EditableText
+            as="p"
+            blockId={block.id}
+            path="sectionLabel"
+            value={block.sectionLabel?.trim() || csfChapterLabel(locale, 6)}
+            placeholder={csfChapterLabel(locale, 6)}
+            ariaLabel="Section step label"
+            className={csfChapter}
+          />
+          <EditableText
+            as="h2"
+            blockId={block.id}
+            path="heading"
+            value={block.heading}
+            hideWhenEmpty
+            placeholder="Section heading"
+            ariaLabel="Social proof heading"
+            className={`${headingClass} mt-3 max-w-2xl text-balance`}
+            style={{ lineHeight: locale === "bn" ? 1.35 : 1.15 }}
+          />
         </div>
-        <p className="shrink-0 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--lp-muted)] md:max-w-[11rem] md:text-right">
-          {block.asideCaption?.trim() ||
-            (locale === "bn" ? "গ্রাহকের মেসেজ" : "Buyer messages")}
-        </p>
+        <EditableText
+          as="p"
+          blockId={block.id}
+          path="asideCaption"
+          value={block.asideCaption?.trim() || (locale === "bn" ? "গ্রাহকের মেসেজ" : "Buyer messages")}
+          placeholder={locale === "bn" ? "গ্রাহকের মেসেজ" : "Buyer messages"}
+          ariaLabel="Social proof aside caption"
+          className="shrink-0 text-left text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--lp-muted)] md:max-w-[11rem] md:text-right"
+        />
       </div>
 
       <ul className={listClass} style={{ lineHeight: leading }}>
         {block.items.map((item, i) => (
           <TestimonialCard
             key={i}
+            blockId={block.id}
             item={item}
+            index={i}
             emphasized={i === 1}
             mobileRail={editorMobile}
           />
         ))}
       </ul>
+      <div className="mt-4 flex justify-center md:justify-start">
+        <AddItemButton
+          blockId={block.id}
+          arrayPath="items"
+          item={{ name: "Customer", body: "Review text" }}
+          label="Add testimonial"
+        />
+      </div>
     </div>
   );
 }

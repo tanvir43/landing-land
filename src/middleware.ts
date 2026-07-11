@@ -30,6 +30,7 @@ export default withAuth(
       authorized({ token, req }) {
         if (!isAdminPath(req.nextUrl.pathname)) return true;
         if (req.nextUrl.pathname === "/admin/login") return true;
+        if (req.nextUrl.pathname === "/admin/signup") return true;
         return !!token;
       },
     },

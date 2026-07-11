@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ExternalLink, SlidersHorizontal } from "lucide-react";
+import { ExternalLink, Pencil, SlidersHorizontal } from "lucide-react";
 
 import type { LandingTemplateProductPlan } from "@/lib/landing-templates/types";
 import { formatBdtPrice } from "@/lib/template-pricing";
@@ -25,6 +25,8 @@ export type CatalogItem = {
   catalogHref?: string;
   price: number | null;
   compareAtPrice: number | null;
+  /** Super-admin only: full click-to-edit sections on `/templates/[id]/preview`. */
+  hasFullInlineEditor?: boolean;
 };
 
 const PLAN_LABEL: Record<LandingTemplateProductPlan, string> = {
@@ -123,7 +125,7 @@ function PriceTag({ item }: { item: CatalogItem }) {
   );
 }
 
-function Card({ item }: { item: CatalogItem }) {
+function Card({ item, showInlineFlags }: { item: CatalogItem; showInlineFlags?: boolean }) {
   const hasPrice = item.price != null;
 
   return (
@@ -141,6 +143,22 @@ function Card({ item }: { item: CatalogItem }) {
             {PLAN_LABEL[item.plan]}
           </span>
         ) : null}
+        {showInlineFlags && item.hasFullInlineEditor ? (
+          <span
+            className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-violet-600/95 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm backdrop-blur"
+            title="পূর্ণ ইনলাইন এডিটর — প্রিভিউতে টেক্সট ও ছবি ক্লিক করে এডিট করা যায়"
+          >
+            <Pencil className="h-3 w-3" aria-hidden />
+            ইনলাইন এডিটর
+          </span>
+        ) : showInlineFlags ? (
+          <span
+            className="absolute bottom-3 left-3 rounded-full bg-neutral-800/80 px-2.5 py-1 text-[11px] font-medium text-white/90 shadow-sm backdrop-blur"
+            title="শুধু প্রিভিউ — পূর্ণ ইনলাইন সেকশন এডিট এখনো নেই"
+          >
+            প্রিভিউ মাত্র
+          </span>
+        ) : null}
         <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-neutral-700 opacity-0 shadow-sm backdrop-blur transition group-hover:opacity-100">
           <ExternalLink className="h-3.5 w-3.5" />
           লাইভ দেখুন
@@ -148,7 +166,15 @@ function Card({ item }: { item: CatalogItem }) {
       </a>
       <div className="flex flex-1 flex-col gap-2 px-5 py-4">
         <div>
-          <p className="truncate text-base font-semibold text-neutral-900">{item.name}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="min-w-0 truncate text-base font-semibold text-neutral-900">{item.name}</p>
+            {showInlineFlags && item.hasFullInlineEditor ? (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-800">
+                <Pencil className="h-3 w-3" aria-hidden />
+                Inline
+              </span>
+            ) : null}
+          </div>
           <p className="mt-0.5 line-clamp-2 text-sm leading-relaxed text-neutral-500">
             {item.description}
           </p>
@@ -173,7 +199,14 @@ function Card({ item }: { item: CatalogItem }) {
   );
 }
 
-export function TemplateCatalog({ items }: { items: CatalogItem[] }) {
+export function TemplateCatalog({
+  items,
+  showInlineEditorFlags = false,
+}: {
+  items: CatalogItem[];
+  /** Super-admin catalog: show which themes support full inline preview editing. */
+  showInlineEditorFlags?: boolean;
+}) {
   const [plan, setPlan] = useState<PlanFilter>("all");
 
   const filtered = useMemo(
@@ -181,8 +214,27 @@ export function TemplateCatalog({ items }: { items: CatalogItem[] }) {
     [items, plan],
   );
 
+  const inlineCount = useMemo(
+    () => items.filter((i) => i.hasFullInlineEditor).length,
+    [items],
+  );
+
   return (
     <div className="space-y-8">
+      {showInlineEditorFlags ? (
+        <div className="mx-auto max-w-2xl rounded-xl border border-violet-200 bg-violet-50/60 px-4 py-3 text-sm text-violet-950">
+          <p className="font-semibold">সুপার অ্যাডমিন — ইনলাইন এডিটর স্ট্যাটাস</p>
+          <p className="mt-1 text-violet-900/90">
+            <span className="inline-flex items-center gap-1 font-medium">
+              <Pencil className="h-3.5 w-3.5" aria-hidden />
+              ইনলাইন এডিটর
+            </span>{" "}
+            ব্যাজ = প্রিভিউতে টেক্সট/ছবি ক্লিক করে এডিট ({inlineCount}/{items.length})।{" "}
+            <span className="font-medium">প্রিভিউ মাত্র</span> = শুধু দেখা যায়, পূর্ণ সেকশন এডিট
+            নেই।
+          </p>
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center justify-center gap-2">
         {PLAN_CHIPS.map((chip) => (
           <button
@@ -202,7 +254,7 @@ export function TemplateCatalog({ items }: { items: CatalogItem[] }) {
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.map((item) => (
-          <Card key={item.id} item={item} />
+          <Card key={item.id} item={item} showInlineFlags={showInlineEditorFlags} />
         ))}
       </div>
 

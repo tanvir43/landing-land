@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, useEffect, useCallback, type ReactNode } from "react";
 import type { BespokeRendererProps } from "../registry";
 import type { LandingBlock } from "@/lib/landing-blocks";
 import {
@@ -19,6 +19,9 @@ import { FspStockUrgency } from "./FspStockUrgency";
 import { FspOrderTerminal } from "./FspOrderTerminal";
 import { FspLastPushCta } from "./FspLastPushCta";
 import { FspStickyCtaRail } from "./FspStickyCtaRail";
+import { syncDefaultVariantPrice } from "@/lib/landing-product-deal-copy";
+import { packBlockItemAt } from "@/lib/pack-variant-sync";
+import { fspProductForPackSelection } from "./fsp-utils";
 
 /**
  * BD Flash Sale Conversion Pro (FSP) — premium BD F-commerce flash-sale
@@ -74,8 +77,34 @@ export function BdFlashSaleConversionProRenderer({
   };
 
   const locale = pageLocaleProp ?? theme.defaultLocale ?? "bn";
+  const heroBlock =
+    (blocks.find((b) => b.type === "hero" && b.sourceKey === "hero") as
+      | Extract<LandingBlock, { type: "hero" }>
+      | undefined) ?? null;
   const hasCheckout = blocks.some(
     (b) => b.type === "checkout" && b.sourceKey === "checkout",
+  );
+
+  const productRailBlock = blocks.find(
+    (b): b is Extract<LandingBlock, { type: "package-grid" }> =>
+      b.type === "package-grid" && b.sourceKey === "product-rail",
+  );
+
+  const [checkoutProduct, setCheckoutProduct] = useState(product);
+  useEffect(() => {
+    setCheckoutProduct(syncDefaultVariantPrice(product));
+  }, [product]);
+
+  const handlePackOrder = useCallback(
+    (index: number) => {
+      if (!productRailBlock) return;
+      const item = packBlockItemAt(productRailBlock.items, index, product, locale);
+      if (!item.title && !item.body && !product.variants[index]) return;
+      setCheckoutProduct(
+        fspProductForPackSelection(product, item, index, productRailBlock.items, locale),
+      );
+    },
+    [productRailBlock, product, locale],
   );
 
   const rendered = blocks.map((block) => {
@@ -103,6 +132,7 @@ export function BdFlashSaleConversionProRenderer({
       inner = (
         <FspOfferCompare
           block={block}
+          product={product}
           locale={locale}
           checkoutAnchorId={checkoutAnchorId}
           preview={preview}
@@ -114,8 +144,10 @@ export function BdFlashSaleConversionProRenderer({
       inner = (
         <FspProductRail
           block={block}
+          product={product}
           locale={locale}
           checkoutAnchorId={checkoutAnchorId}
+          onPackOrder={handlePackOrder}
           preview={preview}
           previewViewport={previewViewport}
         />
@@ -156,7 +188,7 @@ export function BdFlashSaleConversionProRenderer({
       inner = (
         <FspOrderTerminal
           block={block}
-          product={product}
+          product={checkoutProduct}
           settings={settings}
           landingPageId={landingPageId}
           preview={preview}
@@ -191,6 +223,9 @@ export function BdFlashSaleConversionProRenderer({
         blockId={block.id}
         blockType={block.type}
         highlight={highlight}
+        blockLayout={block.blockLayout}
+        styles={block.styles}
+          hiddenTextFields={block.hiddenTextFields}
       >
         {anchored}
       </BlockHighlightWrap>
@@ -202,7 +237,8 @@ export function BdFlashSaleConversionProRenderer({
       {rendered}
       {hasCheckout ? (
         <FspStickyCtaRail
-          product={product}
+          heroBlock={heroBlock}
+          product={checkoutProduct}
           checkoutAnchorId={checkoutAnchorId}
           locale={locale}
           previewViewport={previewViewport}

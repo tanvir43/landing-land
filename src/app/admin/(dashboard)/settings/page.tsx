@@ -14,7 +14,11 @@ import { ShowcaseGalleryForm } from "@/components/admin/ShowcaseGalleryForm";
 import { parseShowcaseGallery } from "@/lib/showcase-gallery";
 import { parseTenantBranding } from "@/lib/tenant-branding";
 import { TemplatePricingForm } from "@/components/admin/TemplatePricingForm";
-import { parseTemplatePricing } from "@/lib/template-pricing";
+import { splitTemplatePricingStorage } from "@/lib/template-pricing";
+import {
+  parseTemplateProductPlanOverrides,
+  resolveCatalogTemplatePlan,
+} from "@/lib/template-product-plan-overrides";
 import { ALL_TEMPLATES, getTemplateProductPlan } from "@/lib/landing-templates";
 
 export const metadata = {
@@ -65,6 +69,14 @@ export default async function AdminSettingsPage() {
 
   const branding = tenant ? parseTenantBranding(tenant.branding) : {};
   const tenantTracking = tenant ? parseTenantTrackingSettings(tenant.trackingSettings) : {};
+  const templatePlanOverrides =
+    s != null
+      ? parseTemplateProductPlanOverrides(
+          (s as { templateProductPlanOverrides?: unknown }).templateProductPlanOverrides,
+        )
+      : {};
+  const { overrides: templatePricingOverrides, planDefaults: templatePlanPricing } =
+    splitTemplatePricingStorage(s != null ? (s as { templatePricing?: unknown }).templatePricing : undefined);
 
   return (
     <div className="space-y-10">
@@ -191,12 +203,12 @@ export default async function AdminSettingsPage() {
               templates={ALL_TEMPLATES.map((t) => ({
                 id: t.id,
                 name: t.name,
-                productPlan: getTemplateProductPlan(t),
+                productPlan:
+                  resolveCatalogTemplatePlan(t, templatePlanOverrides) ?? getTemplateProductPlan(t),
                 category: t.category,
               }))}
-              initialPricing={parseTemplatePricing(
-                (s as { templatePricing?: unknown }).templatePricing,
-              )}
+              initialPlanPricing={templatePlanPricing}
+              initialOverrides={templatePricingOverrides}
             />
           </div>
         </section>

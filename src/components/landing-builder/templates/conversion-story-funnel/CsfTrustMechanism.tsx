@@ -2,6 +2,11 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import {
+  AddItemButton,
+  RemoveItemButton,
+} from "@/components/landing-builder/edit/EditableItemControls";
 import { csfChapter, csfH2 } from "./csf-layout";
 import { csfChapterLabel, csfLeadingVar } from "./csf-utils";
 
@@ -28,30 +33,61 @@ export function CsfTrustMechanism({
       viewport={{ once: true }}
       transition={{ duration: 0.4 }}
     >
-      <p className={csfChapter}>{csfChapterLabel(locale, 5)}</p>
-      {block.heading ? (
-        <h2 className={`${csfH2} mt-4`} style={{ lineHeight: locale === "bn" ? 1.2 : 1.12 }}>
-          {block.heading}
-        </h2>
-      ) : null}
+      <EditableText
+        as="p"
+        blockId={block.id}
+        path="sectionLabel"
+        value={block.sectionLabel?.trim() || csfChapterLabel(locale, 5)}
+        placeholder={csfChapterLabel(locale, 5)}
+        ariaLabel="Section step label"
+        className={csfChapter}
+      />
+      <EditableText
+        as="h2"
+        blockId={block.id}
+        path="heading"
+        value={block.heading}
+        hideWhenEmpty
+        placeholder="Section heading"
+        ariaLabel="Trust mechanism heading"
+        className={`${csfH2} mt-4`}
+        style={{ lineHeight: locale === "bn" ? 1.2 : 1.12 }}
+      />
       <ol className="mt-8 space-y-4">
         {block.items.map((item, i) => (
           <li
             key={i}
-            className="flex gap-4 rounded-[var(--lp-radius-md)] border border-[var(--lp-border)]/80 bg-[var(--lp-bg)]/60 p-4 sm:p-5"
+            className="relative flex gap-4 rounded-[var(--lp-radius-md)] border border-[var(--lp-border)]/80 bg-[var(--lp-bg)]/60 p-4 sm:p-5"
           >
+            <RemoveItemButton blockId={block.id} arrayPath="items" index={i} />
             <span
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--lp-primary)]/10 font-display text-sm font-semibold text-[var(--lp-primary)]"
               aria-hidden
             >
               {i + 1}
             </span>
-            <p className="text-sm leading-relaxed text-[var(--lp-text)] sm:text-base" style={{ lineHeight: leading }}>
-              {item}
-            </p>
+            <EditableText
+              as="p"
+              blockId={block.id}
+              path={`items.${i}`}
+              value={item}
+              multiline
+              placeholder="Trust point"
+              ariaLabel={`Trust point ${i + 1}`}
+              className="min-w-0 flex-1 text-sm leading-relaxed text-[var(--lp-text)] sm:text-base"
+              style={{ lineHeight: leading }}
+            />
           </li>
         ))}
       </ol>
+      <div className="mt-6 flex justify-center">
+        <AddItemButton
+          blockId={block.id}
+          arrayPath="items"
+          item="New trust point"
+          label="Add point"
+        />
+      </div>
     </motion.div>
   );
 }

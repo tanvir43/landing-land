@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 export default async function MaslamasLoittaShopStepPage() {
   const settingsRow = await getOrCreateSiteSettings();
   const settings = serializeSettings(settingsRow);
-  const wa = settings.whatsappNumber?.trim() || "+8801711271767";
-  const phone = settings.phoneNumber?.trim() || "+8801815472222";
+  const wa = settings.whatsappNumber?.trim() || "01796580404";
+  const phone = settings.phoneNumber?.trim() || "01796580404";
 
   const cfg = parseMaslamasLoittaShopFunnelConfig(null);
   return <MaslamaLoittaShopFunnel config={cfg} whatsappNumber={wa} phoneNumber={phone} />;

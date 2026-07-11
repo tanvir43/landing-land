@@ -9,19 +9,11 @@ import { postMetaConversionFromBrowser } from "@/lib/meta-capi/post-conversion-f
 import { purchasePayloadFromCart } from "@/lib/meta-pixel/product-payload";
 import { submitAbandonedCheckoutLead } from "@/lib/submit-abandoned-checkout-lead";
 import { resolveDeliveryZones, type DeliveryZoneKey } from "@/lib/delivery-zones";
+import { mainProductUnitPrice } from "@/lib/upsell-pricing";
 import type { CartLine, LandingProduct, LandingSettings } from "./types";
 
 function digitCount(s: string): number {
   return (s.match(/\d/g) ?? []).length;
-}
-
-function unitPrice(p: LandingProduct, variantLabel: string | null): number {
-  if (variantLabel) {
-    const v = p.variants.find((x) => x.label === variantLabel);
-    if (v) return v.price;
-  }
-  if (p.discountPrice != null && p.discountPrice > 0) return p.discountPrice;
-  return p.price;
 }
 
 export function CheckoutDrawer({
@@ -131,7 +123,7 @@ export function CheckoutDrawer({
   const subtotal = useMemo(
     () =>
       cart.reduce(
-        (sum, line) => sum + unitPrice(line.product, line.variantLabel) * line.quantity,
+        (sum, line) => sum + mainProductUnitPrice(line.product, line.variantLabel) * line.quantity,
         0,
       ),
     [cart],
@@ -335,7 +327,7 @@ export function CheckoutDrawer({
                       </div>
                     </div>
                     <div className="text-right text-sm font-semibold text-emerald-800">
-                      {(unitPrice(line.product, line.variantLabel) * line.quantity).toLocaleString(
+                      {(mainProductUnitPrice(line.product, line.variantLabel) * line.quantity).toLocaleString(
                         "en-BD",
                       )}{" "}
                       ৳

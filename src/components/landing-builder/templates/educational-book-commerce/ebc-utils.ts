@@ -7,8 +7,10 @@ export const EBC_SOURCE_KEYS = {
   /** Catalog default; `book-preview` alias kept for forward-compatible routing. */
   preview: "preview",
   bookPreview: "book-preview",
+  trust: "trust",
   faq: "faq",
   checkout: "checkout",
+  cta: "cta",
 } as const;
 
 export type EbcSourceKey = (typeof EBC_SOURCE_KEYS)[keyof typeof EBC_SOURCE_KEYS];
@@ -60,10 +62,36 @@ export function ebcStubSectionTitle(
     benefits: { bn: "সুবিধাসমূহ", en: "Benefits" },
     preview: { bn: "বইয়ের ঝলক", en: "Book preview" },
     "book-preview": { bn: "বইয়ের ঝলক", en: "Book preview" },
+    trust: { bn: "বিশ্বাস ব্যান্ড", en: "Trust band" },
     faq: { bn: "প্রশ্নোত্তর", en: "FAQ" },
     checkout: { bn: "অর্ডার ফর্ম", en: "Checkout" },
+    cta: { bn: "শেষ CTA", en: "Closing CTA" },
   };
   const entry = labels[sourceKey.trim()];
   if (!entry) return sourceKey;
   return entry[locale];
+}
+
+export function ebcDefaultHeroTrustChips(locale: LandingThemeLocale): string[] {
+  return locale === "bn"
+    ? ["COD যেখানে ডেলিভারি", "দ্রুত ডিসপ্যাচ", "অরিজিনাল বই"]
+    : ["COD where we deliver", "Fast dispatch", "Authentic book"];
+}
+
+export function ebcDefaultCheckoutTrustChips(locale: LandingThemeLocale): string[] {
+  return locale === "bn"
+    ? ["ক্যাশ অন ডেলিভারি", "অরিজিনাল বই", "সাপোর্ট"]
+    : ["Cash on delivery", "Authentic book", "Support"];
+}
+
+export function ebcResolveStringList(
+  stored: string[] | undefined,
+  defaults: string[],
+  editing: boolean,
+): { value: string; pathIndex: number }[] {
+  const count = Math.max(defaults.length, stored?.length ?? 0, editing ? defaults.length : 0);
+  return Array.from({ length: count }, (_, i) => ({
+    value: stored?.[i]?.trim() || defaults[i] || "",
+    pathIndex: i,
+  })).filter((row) => row.value || editing);
 }

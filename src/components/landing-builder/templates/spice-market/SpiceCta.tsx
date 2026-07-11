@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import type { LandingBlock } from "@/lib/landing-blocks";
 import { blockCtaButtonStyle } from "@/lib/cta-button-style";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
 
 /**
  * Full-bleed closing CTA band with a warm primary→darker-primary→accent
@@ -47,25 +48,44 @@ export function SpiceCta({
         viewport={{ once: true, margin: "-15%" }}
         transition={{ duration: 0.6 }}
       >
-        <h2 className="break-words font-display text-[clamp(1.5rem,4vw+0.5rem,3.5rem)] font-semibold leading-[1.05]">
-          {block.heading}
-        </h2>
-        {block.body ? (
-          <p className="mx-auto mt-5 max-w-xl break-words text-lg opacity-90">
-            {block.body}
-          </p>
-        ) : null}
+        <EditableText
+          as="h2"
+          blockId={block.id}
+          path="heading"
+          value={block.heading}
+          placeholder="CTA heading"
+          ariaLabel="CTA heading"
+          className="break-words font-display text-[clamp(1.5rem,4vw+0.5rem,3.5rem)] font-semibold leading-[1.05]"
+        />
+        <EditableText
+          as="p"
+          blockId={block.id}
+          path="body"
+          value={block.body}
+          hideWhenEmpty
+          multiline
+          placeholder="Supporting text"
+          ariaLabel="CTA body"
+          className="mx-auto mt-5 max-w-xl break-words text-lg opacity-90"
+        />
         <div className="mt-10 flex w-full justify-center">
-        <a
-          href={href}
-          className={`group inline-flex w-full max-w-sm items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold uppercase tracking-wider shadow-[0_24px_48px_-20px_rgba(0,0,0,0.5)] transition hover:-translate-y-0.5 sm:w-auto sm:max-w-none sm:px-8 ${
-            btnColors ? "" : "bg-[var(--lp-accent)] text-[var(--lp-accent-ink)]"
-          }`}
-          style={btnColors}
-        >
-          {block.ctaLabel}
-          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-        </a>
+          <a
+            href={href}
+            className={`group inline-flex w-full max-w-sm items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold uppercase tracking-wider shadow-[0_24px_48px_-20px_rgba(0,0,0,0.5)] transition hover:-translate-y-0.5 sm:w-auto sm:max-w-none sm:px-8 ${
+              btnColors ? "" : "bg-[var(--lp-accent)] text-[var(--lp-accent-ink)]"
+            }`}
+            style={btnColors}
+          >
+            <EditableText
+              as="span"
+              blockId={block.id}
+              path="ctaLabel"
+              value={block.ctaLabel}
+              placeholder="Button label"
+              ariaLabel="CTA button label"
+            />
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </a>
         </div>
       </motion.div>
     </section>

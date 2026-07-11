@@ -1,6 +1,15 @@
 import type { LandingProduct } from "@/components/landing/types";
 import type { LandingThemeLocale } from "@/lib/landing-blocks";
 
+function catalogEffectivePrice(
+  product: Pick<LandingProduct, "price" | "discountPrice">,
+): number {
+  if (product.discountPrice != null && product.discountPrice > 0) {
+    return product.discountPrice;
+  }
+  return product.price;
+}
+
 /** Mirrors one item from `GET /api/public/upsells/[productId]`. */
 export type UpsellOffer = {
   id: string;
@@ -87,14 +96,30 @@ export function mainProductUnitPrice(
   product: Pick<LandingProduct, "price" | "discountPrice" | "variants">,
   variantLabel: string | null = null,
 ): number {
-  if (variantLabel) {
-    const variant = product.variants.find((v) => v.label === variantLabel);
-    if (variant) return roundMoney(variant.price);
+  const effective = catalogEffectivePrice(product);
+
+  if (!variantLabel) {
+    return roundMoney(effective);
   }
-  if (product.discountPrice != null && product.discountPrice > 0) {
-    return roundMoney(product.discountPrice);
+
+  const variant = product.variants.find((v) => v.label === variantLabel);
+  if (!variant) {
+    return roundMoney(effective);
   }
-  return roundMoney(product.price);
+
+  const isFirstVariant = product.variants[0]?.label === variantLabel;
+
+  // Multi-SKU catalog: first option tracks live offer price from the product tab.
+  if (isFirstVariant && product.variants.length > 1) {
+    return roundMoney(effective);
+  }
+
+  // Single-variant products (default catalog or pack snapshot) use live effective price.
+  if (product.variants.length === 1) {
+    return roundMoney(effective);
+  }
+
+  return roundMoney(variant.price);
 }
 
 export function mainProductLineTotal(

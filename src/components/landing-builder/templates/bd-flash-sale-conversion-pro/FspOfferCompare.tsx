@@ -1,8 +1,20 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, BadgePercent, Flame, Tag } from "lucide-react";
+import type { LandingProduct } from "@/components/landing/types";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
+import {
+  isProductPriced,
+  structuredOfferFromProduct,
+} from "@/lib/landing-product-deal-copy";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { useEditController } from "@/components/landing-builder/edit/EditController";
+import {
+  AddItemButton,
+  RemoveItemButton,
+} from "@/components/landing-builder/edit/EditableItemControls";
 import { FspSectionShell } from "./FspSectionShell";
 import {
   fspBadgeOffer,
@@ -47,12 +59,14 @@ type Block = Extract<LandingBlock, { type: "metrics" }>;
  */
 export function FspOfferCompare({
   block,
+  product,
   locale,
   checkoutAnchorId,
   preview,
   previewViewport,
 }: {
   block: Block;
+  product: LandingProduct;
   locale: LandingThemeLocale;
   checkoutAnchorId: string | null;
   preview?: boolean;
@@ -61,18 +75,25 @@ export function FspOfferCompare({
   const reduced = useReducedMotion();
   const animate = fspAnimateEntrance(preview, reduced, previewViewport);
   const leading = fspLeadingVar(locale);
+  const editing = Boolean(useEditController());
   const items = block.items;
-  if (items.length === 0) return null;
+  if (items.length === 0 && !editing) return null;
 
-  /* Try the "structured 4-cell" layout first. */
-  const structured = parseStructuredOfferItems(items, locale);
+  /* Try the "structured 4-cell" layout first — product modal wins when priced. */
+  const structured =
+    structuredOfferFromProduct(product, locale) ??
+    parseStructuredOfferItems(items, locale);
+  const priceFromProduct = isProductPriced(product);
 
   const href = fspCheckoutHref(checkoutAnchorId);
-  const ctaLabel = locale === "bn" ? "এই দামে অর্ডার করুন" : "Grab this price";
-  const urgencyLine =
+  const ctaLabelDefault = locale === "bn" ? "এই দামে অর্ডার করুন" : "Grab this price";
+  const ctaLabel = block.ctaLabel?.trim() || ctaLabelDefault;
+  const urgencyLineDefault =
     locale === "bn"
       ? "এই দাম শুধুমাত্র এই ফ্ল্যাশ সেল চলাকালীন। স্টক শেষ হলে স্বাভাবিক মূল্যে ফেরত যাবে।"
       : "This price is live only during the flash sale. Once stock is gone, regular pricing resumes.";
+  const youSaveDefault = locale === "bn" ? "মোট সেভ" : "You save";
+  const todayOnlyDefault = locale === "bn" ? "শুধু আজ" : "Today only";
 
   return (
     <FspSectionShell tone="arena" breath id="lp-offer-compare-anchor">
@@ -80,39 +101,77 @@ export function FspOfferCompare({
         <div className="mx-auto max-w-2xl text-center">
           <p className={`${fspChapter} justify-center text-[#F97316]`}>
             <BadgePercent className="h-3.5 w-3.5" aria-hidden />
-            {fspSectionEyebrow(locale, "offer-compare")}
+            <EditableText
+              as="span"
+              blockId={block.id}
+              path="sectionEyebrow"
+              value={block.sectionEyebrow?.trim() || fspSectionEyebrow(locale, "offer-compare")}
+              placeholder={fspSectionEyebrow(locale, "offer-compare")}
+              ariaLabel="Offer compare section eyebrow"
+            />
           </p>
-          {block.heading ? (
-            <h2
+          {block.heading || editing ? (
+            <EditableText
+              as="h2"
+              blockId={block.id}
+              path="heading"
+              value={block.heading}
+              hideWhenEmpty={!editing}
+              placeholder="Section heading"
+              ariaLabel="Offer compare heading"
               className={`${fspH2} mt-3 text-white`}
               style={{ lineHeight: locale === "bn" ? 1.22 : 1.08 }}
-            >
-              {block.heading}
-            </h2>
+            />
           ) : null}
-          <p
+          <EditableText
+            as="p"
+            blockId={block.id}
+            path="subheading"
+            value={block.subheading?.trim() || urgencyLineDefault}
+            placeholder={urgencyLineDefault}
+            ariaLabel="Offer compare urgency line"
             className="mt-4 text-[15px] text-white/70 sm:text-[16px]"
             style={{ lineHeight: leading }}
-          >
-            {urgencyLine}
-          </p>
+          />
         </div>
 
         {structured ? (
           <StructuredOfferGrid
+            block={block}
             structured={structured}
             locale={locale}
             animate={animate}
             previewViewport={previewViewport}
+            priceFromProduct={priceFromProduct}
+            youSaveDefault={youSaveDefault}
+            todayOnlyDefault={todayOnlyDefault}
           />
         ) : (
-          <GenericMetricsGrid items={items} animate={animate} />
+          <GenericMetricsGrid block={block} items={items} animate={animate} />
         )}
+
+        {editing ? (
+          <div className="mt-6 flex justify-center">
+            <AddItemButton
+              blockId={block.id}
+              arrayPath="items"
+              item={{ value: "৳0", label: "Label", suffix: "" }}
+              label="Add price cell"
+            />
+          </div>
+        ) : null}
 
         <div className="mt-10 flex justify-center">
           <a href={href} className={fspCtaYellow}>
             <Flame className="h-4 w-4" aria-hidden />
-            {ctaLabel}
+            <EditableText
+              as="span"
+              blockId={block.id}
+              path="ctaLabel"
+              value={ctaLabel}
+              placeholder={ctaLabelDefault}
+              ariaLabel="Offer compare CTA"
+            />
             <ArrowRight
               aria-hidden
               className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
@@ -185,18 +244,72 @@ function parseStructuredOfferItems(
 }
 
 function StructuredOfferGrid({
+  block,
   structured,
   locale,
   animate,
   previewViewport,
+  priceFromProduct = false,
+  youSaveDefault,
+  todayOnlyDefault,
 }: {
+  block: Block;
   structured: StructuredOffer;
   locale: LandingThemeLocale;
   animate: boolean;
   previewViewport?: "mobile" | "desktop";
+  priceFromProduct?: boolean;
+  youSaveDefault: string;
+  todayOnlyDefault: string;
 }) {
   const compact = fspPreferCompactLayout(previewViewport);
   const sideBySide = previewViewport === "desktop";
+
+  const priceCell = (
+    path: string,
+    value: string,
+    placeholder: string,
+    ariaLabel: string,
+    className: string,
+    style?: CSSProperties,
+  ) =>
+    priceFromProduct ? (
+      <p className={className} style={style}>
+        {value}
+      </p>
+    ) : (
+      <EditableText
+        as="p"
+        blockId={block.id}
+        path={path}
+        value={value}
+        placeholder={placeholder}
+        ariaLabel={ariaLabel}
+        className={className}
+        style={style}
+      />
+    );
+
+  const inlinePrice = (
+    path: string,
+    value: string,
+    placeholder: string,
+    ariaLabel: string,
+    className?: string,
+  ) =>
+    priceFromProduct ? (
+      <span className={className}>{value}</span>
+    ) : (
+      <EditableText
+        as="span"
+        blockId={block.id}
+        path={path}
+        value={value}
+        placeholder={placeholder}
+        ariaLabel={ariaLabel}
+        className={className}
+      />
+    );
 
   const gridClass = sideBySide
     ? "mt-9 grid grid-cols-1 items-stretch gap-4 min-[520px]:grid-cols-[minmax(0,5fr)_auto_minmax(0,5fr)] min-[520px]:gap-5"
@@ -220,14 +333,23 @@ function StructuredOfferGrid({
       >
         <div className="px-5 py-6 sm:px-7 sm:py-8">
           <p className="font-display text-[11px] font-extrabold uppercase tracking-[0.18em] text-white/55">
-            {structured.mrp.label || (locale === "bn" ? "নিয়মিত দাম" : "Regular price")}
+            <EditableText
+              as="span"
+              blockId={block.id}
+              path="items.0.label"
+              value={structured.mrp.label || (locale === "bn" ? "নিয়মিত দাম" : "Regular price")}
+              placeholder={locale === "bn" ? "নিয়মিত দাম" : "Regular price"}
+              ariaLabel="MRP label"
+            />
           </p>
-          <p
-            className={`${fspPriceLarge} mt-3 text-white/55`}
-            style={{ textDecoration: "line-through" }}
-          >
-            {structured.mrp.value}
-          </p>
+          {priceCell(
+            "items.0.value",
+            structured.mrp.value,
+            "MRP",
+            "MRP value",
+            `${fspPriceLarge} mt-3 text-white/55`,
+            { textDecoration: "line-through" },
+          )}
           <p className="mt-3 text-[12px] text-white/60">
             {locale === "bn"
               ? "ফ্ল্যাশ সেল ছাড়া এই দামেই বিক্রি হয়"
@@ -269,26 +391,78 @@ function StructuredOfferGrid({
         <div className="rounded-[22px] border-2 border-[#FACC15] bg-gradient-to-br from-[#EF4444] via-[#F97316] to-[#F97316] px-5 py-6 text-white shadow-[0_28px_56px_-18px_rgba(239,68,68,0.6)] sm:px-7 sm:py-8">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <p className="min-w-0 font-display text-[11px] font-extrabold uppercase tracking-[0.18em] text-white">
-              {structured.deal.label ||
-                (locale === "bn" ? "ফ্ল্যাশ সেল দাম" : "Flash sale price")}
+              <EditableText
+                as="span"
+                blockId={block.id}
+                path="items.1.label"
+                value={
+                  structured.deal.label ||
+                  (locale === "bn" ? "ফ্ল্যাশ সেল দাম" : "Flash sale price")
+                }
+                placeholder={locale === "bn" ? "ফ্ল্যাশ সেল দাম" : "Flash sale price"}
+                ariaLabel="Deal label"
+              />
             </p>
             <span className={`${fspBadgeOffer} shrink-0 whitespace-nowrap`}>
               <Tag className="h-3 w-3 shrink-0" aria-hidden />
-              {`${structured.savePercent.value}${structured.savePercent.suffix} ${structured.savePercent.label || (locale === "bn" ? "ছাড়" : "off")}`}
+              {inlinePrice(
+                "items.3.value",
+                structured.savePercent.value,
+                "60",
+                "Discount percent value",
+              )}
+              {inlinePrice(
+                "items.3.suffix",
+                structured.savePercent.suffix,
+                "%",
+                "Discount percent suffix",
+              )}{" "}
+              <EditableText
+                as="span"
+                blockId={block.id}
+                path="items.3.label"
+                value={
+                  structured.savePercent.label || (locale === "bn" ? "ছাড়" : "off")
+                }
+                placeholder={locale === "bn" ? "ছাড়" : "off"}
+                ariaLabel="Discount label"
+              />
             </span>
           </div>
-          <p
-            className={`${fspPriceLarge} mt-3 text-white`}
-            style={{ textShadow: "0 4px 18px rgba(15,23,42,0.45)" }}
-          >
-            {structured.deal.value}
-          </p>
+          {priceCell(
+            "items.1.value",
+            structured.deal.value,
+            "Deal price",
+            "Deal value",
+            `${fspPriceLarge} mt-3 text-white`,
+            { textShadow: "0 4px 18px rgba(15,23,42,0.45)" },
+          )}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <span className={fspSavingsRibbon}>
-              {locale === "bn" ? "মোট সেভ" : "You save"} {structured.saveAmount.value}
+              <EditableText
+                as="span"
+                blockId={block.id}
+                path="sectionLabel"
+                value={block.sectionLabel?.trim() || youSaveDefault}
+                placeholder={youSaveDefault}
+                ariaLabel="You save label"
+              />{" "}
+              {inlinePrice(
+                "items.2.value",
+                structured.saveAmount.value,
+                "Save amount",
+                "Save amount value",
+              )}
             </span>
             <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-white/85">
-              {locale === "bn" ? "শুধু আজ" : "Today only"}
+              <EditableText
+                as="span"
+                blockId={block.id}
+                path="trustChips.0"
+                value={block.trustChips?.[0]?.trim() || todayOnlyDefault}
+                placeholder={todayOnlyDefault}
+                ariaLabel="Today only label"
+              />
             </span>
           </div>
         </div>
@@ -298,9 +472,11 @@ function StructuredOfferGrid({
 }
 
 function GenericMetricsGrid({
+  block,
   items,
   animate,
 }: {
+  block: Block;
   items: Block["items"];
   animate: boolean;
 }) {
@@ -309,19 +485,42 @@ function GenericMetricsGrid({
       {items.map((it, i) => (
         <motion.div
           key={`${it.label}-${i}`}
-          className="rounded-[20px] border border-white/10 bg-white/6 px-5 py-5 text-white shadow-[0_18px_36px_-18px_rgba(15,23,42,0.6)] backdrop-blur"
+          className="relative rounded-[20px] border border-white/10 bg-white/6 px-5 py-5 text-white shadow-[0_18px_36px_-18px_rgba(15,23,42,0.6)] backdrop-blur"
           initial={animate ? { opacity: 0, y: 14 } : false}
           whileInView={animate ? { opacity: 1, y: 0 } : undefined}
           viewport={{ once: true, margin: "-60px" }}
           transition={{ duration: 0.45, ease: "easeOut", delay: i * 0.05 }}
         >
-          <p className="font-display text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#FACC15]">
-            {it.label}
-          </p>
+          <RemoveItemButton blockId={block.id} arrayPath="items" index={i} />
+          <EditableText
+            as="p"
+            blockId={block.id}
+            path={`items.${i}.label`}
+            value={it.label}
+            placeholder="Label"
+            ariaLabel={`Metric ${i + 1} label`}
+            className="font-display text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#FACC15]"
+          />
           <p className={`${fspPriceLarge} mt-2 tabular-nums text-white`}>
-            {it.value}
+            <EditableText
+              as="span"
+              blockId={block.id}
+              path={`items.${i}.value`}
+              value={it.value}
+              placeholder="00"
+              ariaLabel={`Metric ${i + 1} value`}
+            />
             {it.suffix ? (
-              <span className="ml-1 text-[1.05rem] font-extrabold text-white/65">{it.suffix}</span>
+              <EditableText
+                as="span"
+                blockId={block.id}
+                path={`items.${i}.suffix`}
+                value={it.suffix}
+                hideWhenEmpty
+                placeholder="%"
+                ariaLabel={`Metric ${i + 1} suffix`}
+                className="ml-1 text-[1.05rem] font-extrabold text-white/65"
+              />
             ) : null}
           </p>
         </motion.div>

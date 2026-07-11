@@ -7,6 +7,11 @@ import {
   upsertLegacyTenantCustomDomain,
   clearLegacyTenantCustomDomain,
 } from "@/server/tenant-domains";
+import {
+  hardRemoveTenant,
+  softRemoveTenant,
+} from "@/lib/tenant-lifecycle";
+import { ACTIVE_TENANT_COOKIE, readActiveTenantCookie } from "@/lib/active-tenant";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +35,10 @@ export async function PATCH(request: Request, context: Ctx) {
     }
     if (typeof body.isActive === "boolean") {
       data.isActive = body.isActive;
+    }
+    if (body.restore === true) {
+      data.isActive = true;
+      data.deletedAt = null;
     }
     if (body.branding && typeof body.branding === "object" && !Array.isArray(body.branding)) {
       data.branding = body.branding as Prisma.InputJsonValue;
@@ -71,5 +80,53 @@ export async function PATCH(request: Request, context: Ctx) {
     }
     console.error(e);
     return NextResponse.json({ error: "Failed to update tenant" }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request, context: Ctx) {
+  const { session, response } = await requireSuperAdmin();
+  if (!session) return response;
+
+  const { id } = await context.params;
+  const mode = new URL(request.url).searchParams.get("mode");
+  const isHard = mode === "hard";
+
+  try {
+    if (isHard) {
+      await hardRemoveTenant(id);
+    } else {
+      await softRemoveTenant(id);
+    }
+
+    const res = NextResponse.json({
+      ok: true,
+      id,
+      mode: isHard ? "hard" : "soft",
+    });
+
+    const activeTenantId = readActiveTenantCookie();
+    if (activeTenantId === id) {
+      res.cookies.set(ACTIVE_TENANT_COOKIE, "", {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 0,
+      });
+    }
+
+    return res;
+  } catch (e) {
+    if (e instanceof Error && e.message === "NOT_FOUND") {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025") {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+    console.error(e);
+    return NextResponse.json(
+      { error: isHard ? "Failed to permanently delete tenant" : "Failed to remove tenant" },
+      { status: 500 },
+    );
   }
 }

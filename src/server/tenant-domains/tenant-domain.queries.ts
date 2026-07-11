@@ -33,7 +33,7 @@ export async function findActiveTenantDomainByHostname(
     where: {
       hostname,
       status: { in: ACTIVE_STATUSES },
-      tenant: { isActive: true },
+      tenant: { isActive: true, deletedAt: null },
     },
     select: {
       id: true,
@@ -52,7 +52,7 @@ export async function findActiveTenantDomainByHostname(
   }
 
   const legacy = await prisma.tenant.findFirst({
-    where: { isActive: true, customDomain: hostname },
+    where: { isActive: true, deletedAt: null, customDomain: hostname },
     select: { id: true, customDomain: true },
   });
   if (!legacy?.customDomain) return null;

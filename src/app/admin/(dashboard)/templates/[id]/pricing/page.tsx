@@ -7,7 +7,7 @@ import { getOptionalTenantScope } from "@/lib/admin-scope";
 import { getTemplateById, getTemplateProductPlan } from "@/lib/landing-templates";
 import { landingTemplateProductPlanLabel } from "@/lib/landing-templates/product-plan";
 import { getOrCreateSiteSettings } from "@/lib/settings";
-import { parseTemplatePricing } from "@/lib/template-pricing";
+import { splitTemplatePricingStorage } from "@/lib/template-pricing";
 import {
   parseTemplateProductPlanOverrides,
   resolveCatalogTemplatePlan,
@@ -36,7 +36,7 @@ export default async function AdminTemplateCatalogSettingsPage({ params }: Props
   if (!template) notFound();
 
   const settings = await getOrCreateSiteSettings();
-  const pricing = parseTemplatePricing(
+  const { overrides: pricingOverrides, planDefaults } = splitTemplatePricingStorage(
     (settings as { templatePricing?: unknown }).templatePricing,
   );
   const planOverrides = parseTemplateProductPlanOverrides(
@@ -112,7 +112,8 @@ export default async function AdminTemplateCatalogSettingsPage({ params }: Props
           defaultPlan={defaultPlan}
           currentPlan={currentPlan}
           hasPlanOverride={hasPlanOverride}
-          initialPricing={pricing}
+          planPricing={planDefaults}
+          priceOverride={pricingOverrides[template.id]}
         />
       </section>
     </div>

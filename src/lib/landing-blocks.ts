@@ -16,6 +16,7 @@ export const ALLOWED_TYPES = [
   "package-grid",
   "section-nav",
   "image-text",
+  "video",
   "bullet-list",
   "usecases",
   "testimonials",
@@ -26,6 +27,7 @@ export const ALLOWED_TYPES = [
   "metrics",
   "integrations",
   "comparison",
+  "product-price",
 ] as const;
 
 export type LandingBlockType = (typeof ALLOWED_TYPES)[number];
@@ -48,12 +50,56 @@ export type HeroBannerHeight = "md" | "lg";
  */
 export type LandingBlockSourceKey = string;
 
-/** In-page nav link: jump to `#lp-{targetSourceKey}` or to checkout anchor. */
+/**
+ * In-page nav link. Jumps to a section by block id (`#lp-block-{id}`, the
+ * editor-friendly picker default), by legacy source key (`#lp-{sourceKey}`),
+ * or to the checkout anchor.
+ */
 export type SectionNavItem =
+  | { label: string; targetBlockId: string }
   | { label: string; targetSourceKey: string }
   | { label: string; targetCheckout: true };
 
-export type LandingBlock =
+/**
+ * Generic per-section layout metadata set from the visual editor's canvas.
+ * Currently only `minHeight` (px) — set by dragging the section's bottom
+ * edge to make it taller. Applied by the section wrapper as an outer
+ * container so it works across templates without per-renderer changes.
+ */
+export type LandingBlockLayout = {
+  /** Editor-set minimum section height in px (drag the bottom edge down). */
+  minHeight?: number;
+};
+
+/**
+ * Per-field visual overrides set from the inline editor, keyed by the same
+ * dotted field path used by `EditableText` (e.g. `heading`, `items.2.body`).
+ * Currently only a font-size scale multiplier. Applied at render time by
+ * `EditableText`; unknown/empty entries are ignored.
+ */
+export type LandingBlockFieldStyle = {
+  /** Font-size multiplier (1 = default). Clamped to a sane range on parse. */
+  fontScale?: number;
+};
+
+export type ImageTextItem = {
+  heading?: string;
+  body: string;
+  imageUrl?: string;
+  imageTenantImageId?: string;
+  imageObjectFit?: LandingImageObjectFit;
+  imageObjectPosition?: LandingImageObjectPosition;
+};
+
+/** Single image-left/right + text layout (legacy template sections). */
+export type ImageTextSplitBlock = Extract<LandingBlock, { type: "image-text"; body: string }>;
+
+/** Horizontal grid of image + text columns. */
+export type ImageTextGridBlock = Extract<LandingBlock, { type: "image-text"; items: ImageTextItem[] }>;
+
+export type LandingBlockStyles = Record<string, LandingBlockFieldStyle>;
+
+export type LandingBlockVariant =
   | {
       id: string;
       type: "hero";
@@ -87,9 +133,16 @@ export type LandingBlock =
       ctaButtonTextColor?: string;
       /** Custom secondary CTA label (e.g. Flash Deal hero “View bundles” link). */
       secondaryCtaLabel?: string;
+      /** Optional caption below the hero masthead image (editorial templates). */
+      bannerCaption?: string;
+      /** Short label on the hero product image (e.g. live order pulse). */
+      imageCaption?: string;
+      /** When true, show linked catalog product price (and compare when set). */
+      showProductPrice?: boolean;
       /**
        * Flash Deal promo hero — right-hand “offer summary” card copy.
        * Omitted fields fall back to template defaults by page locale.
+       * Set `dealPanelHidden` to hide the card (static copy, not linked to product price).
        */
       fdfDealPanel?: {
         eyebrow?: string;
@@ -97,12 +150,26 @@ export type LandingBlock =
         compareLine?: string;
         footer?: string;
       };
+      /** When true, hide the hero offer/price card (fdfDealPanel UI). */
+      dealPanelHidden?: boolean;
+      /** When true, hide the hero product image column (banner + overlays). */
+      bannerHidden?: boolean;
+      /** Short trust badges under the hero copy (video-commerce templates). */
+      trustChips?: string[];
+      /** Mobile sticky bar primary button label (video-commerce templates). */
+      stickyCtaLabel?: string;
+      /** Mobile sticky bar subline (organic-commerce templates). */
+      stickySubline?: string;
     }
   | {
       id: string;
       type: "feature-grid";
       sourceKey?: LandingBlockSourceKey;
       heading?: string;
+      /** Hero benefit ribbon label (e.g. “Core promise”). */
+      badgeLabel?: string;
+      /** Optional stat tiles beside the hero benefit card. */
+      highlights?: { value: string; label: string }[];
       items: { icon?: string; title: string; body: string }[];
     }
   | {
@@ -112,6 +179,10 @@ export type LandingBlock =
       heading?: string;
       /** Shown under the heading on bundle rails (e.g. Flash Deal “scroll for more”). */
       subheading?: string;
+      /** Shared CTA label on demo / pack cards (video-commerce templates). */
+      ctaLabel?: string;
+      /** Featured-card ribbon label (video-commerce templates). */
+      badgeLabel?: string;
       items: {
         icon?: string;
         title: string;
@@ -132,6 +203,14 @@ export type LandingBlock =
       id: string;
       type: "image-text";
       sourceKey?: LandingBlockSourceKey;
+      /** Section title above the horizontal columns. */
+      heading?: string;
+      items: ImageTextItem[];
+    }
+  | {
+      id: string;
+      type: "image-text";
+      sourceKey?: LandingBlockSourceKey;
       heading?: string;
       body: string;
       imageUrl?: string;
@@ -139,6 +218,28 @@ export type LandingBlock =
       imageObjectFit?: LandingImageObjectFit;
       imageObjectPosition?: LandingImageObjectPosition;
       side: "left" | "right";
+      /** Optional caption under the section image (editorial templates). */
+      imageCaption?: string;
+      /** Optional numbered flow steps below a problem→solution section. */
+      steps?: string[];
+      /** Floating trust tags beside the section image (organic templates). */
+      trustChips?: string[];
+      /** Optional timeline cards (title + body per step). */
+      timeline?: { title: string; body: string }[];
+    }
+  | {
+      id: string;
+      type: "video";
+      sourceKey?: LandingBlockSourceKey;
+      heading?: string;
+      body?: string;
+      /**
+       * Either a YouTube/Vimeo link (rendered as an embed) or a direct URL to
+       * an uploaded video file (rendered in a native `<video>` player).
+       */
+      videoUrl?: string;
+      /** Maslama-hosted asset id for Cloudinary cleanup when replacing/removing an uploaded file. */
+      videoTenantImageId?: string;
     }
   | {
       id: string;
@@ -161,6 +262,10 @@ export type LandingBlock =
       heading?: string;
       /** Small label beside section heading (e.g. Flash Deal social proof “Verified buyers”). */
       asideCaption?: string;
+      /** Prompt above the WhatsApp escalation row. */
+      subheading?: string;
+      /** WhatsApp row button label. */
+      ctaLabel?: string;
       items: {
         name: string;
         body: string;
@@ -184,6 +289,12 @@ export type LandingBlock =
       heading: string;
       body?: string;
       ctaLabel: string;
+      /** Optional secondary link label (e.g. “Back to order form”). */
+      secondaryCtaLabel?: string;
+      /** Footer assurance chips (e.g. COD · freshness · organic). */
+      trustChips?: string[];
+      /** When true, show linked catalog product price (and compare when set). */
+      showProductPrice?: boolean;
       ctaButtonColor?: string;
       ctaButtonTextColor?: string;
     }
@@ -195,6 +306,16 @@ export type LandingBlock =
       layout: "inline" | "drawer";
       /** Flash Deal checkout frame — ribbon above the form (default “Secure checkout”). */
       ribbonHeading?: string;
+      /** Trust / reassurance chips above the checkout form. */
+      trustChips?: string[];
+      /** Small badge copy above the checkout heading (e.g. “Limited stock”). */
+      subheading?: string;
+      /** Footer note below the checkout form. */
+      footerNote?: string;
+      /** Primary submit button label. */
+      ctaLabel?: string;
+      /** Post-order step labels below the checkout form. */
+      steps?: string[];
       /** Overrides catalog `product.images[0]` for checkout UI and cart line snapshot. */
       productImageUrl?: string;
       productImageTenantImageId?: string;
@@ -216,6 +337,12 @@ export type LandingBlock =
       type: "metrics";
       sourceKey?: LandingBlockSourceKey;
       heading?: string;
+      /** Badge or helper line under the section heading (e.g. “Live countdown”). */
+      subheading?: string;
+      /** Bottom CTA button label (video-commerce urgency sections). */
+      ctaLabel?: string;
+      /** Footer trust pills below the stat grid. */
+      trustChips?: string[];
       items: { value: string; label: string; suffix?: string }[];
     }
   | {
@@ -224,7 +351,7 @@ export type LandingBlock =
       sourceKey?: LandingBlockSourceKey;
       heading?: string;
       categories?: string[];
-      items: { name: string; imageUrl?: string; category?: string }[];
+      items: { name: string; imageUrl?: string; imageTenantImageId?: string; category?: string }[];
     }
   | {
       id: string;
@@ -237,7 +364,31 @@ export type LandingBlock =
       criteriaColumnLabel?: string;
       columns: { label: string; isUs?: boolean }[];
       rows: { feature: string; values: boolean[] }[];
+    }
+  | {
+      id: string;
+      type: "product-price";
+      sourceKey?: LandingBlockSourceKey;
+      heading?: string;
+      /** Optional line under the price (e.g. “Limited time offer”). */
+      caption?: string;
     };
+
+/**
+ * A block plus optional generic layout metadata. Kept as an intersection so
+ * `Extract<LandingBlock, { type: "hero" }>` still narrows to the hero variant
+ * (now carrying the optional `blockLayout`).
+ */
+export type LandingBlock = LandingBlockVariant & {
+  blockLayout?: LandingBlockLayout;
+  styles?: LandingBlockStyles;
+  /** Decorative step/chapter label above a section (e.g. “Step 01”, “Chapter · 01”). */
+  sectionLabel?: string;
+  /** Secondary decorative line under the section label (e.g. “Proof”, “Common experience”). */
+  sectionEyebrow?: string;
+  /** Dotted field paths hidden in the visual editor (restorable); public pages omit them. */
+  hiddenTextFields?: string[];
+};
 
 /**
  * Default typography/direction locale for theme-level concerns (font
@@ -309,6 +460,9 @@ export type LandingTracking = {
   metaConversionsAccessTokenSet?: boolean;
 };
 
+export const DEFAULT_WHATSAPP_LABEL = "Order on WhatsApp";
+export const DEFAULT_CALL_LABEL = "Call";
+
 export type AnnouncementBar = {
   text: string;
   enabled?: boolean;
@@ -318,7 +472,72 @@ export type AnnouncementBar = {
    * even when `text` is empty so the preference survives a round-trip.
    */
   hidden?: boolean;
+  /** Label before the WhatsApp number in the default strip. */
+  whatsappLabel?: string;
+  /** Label before the phone number in the default strip. */
+  callLabel?: string;
 };
+
+export type AnnouncementBarEditorState = {
+  text: string;
+  enabled: boolean;
+  hidden: boolean;
+  whatsappLabel: string;
+  callLabel: string;
+};
+
+export function announcementBarEditorStateFromParsed(
+  raw: AnnouncementBar | null,
+): AnnouncementBarEditorState {
+  return {
+    text: raw?.text ?? "",
+    enabled: raw?.enabled !== false,
+    hidden: raw?.hidden === true,
+    whatsappLabel: raw?.whatsappLabel?.trim() || DEFAULT_WHATSAPP_LABEL,
+    callLabel: raw?.callLabel?.trim() || DEFAULT_CALL_LABEL,
+  };
+}
+
+/** Persisted JSON for API saves — `null` when nothing custom is stored. */
+export function serializeAnnouncementBar(
+  ann: AnnouncementBarEditorState,
+): AnnouncementBar | null {
+  const whatsappLabel =
+    ann.whatsappLabel.trim() !== DEFAULT_WHATSAPP_LABEL ? ann.whatsappLabel.trim() : undefined;
+  const callLabel =
+    ann.callLabel.trim() !== DEFAULT_CALL_LABEL ? ann.callLabel.trim() : undefined;
+  const extras = { whatsappLabel, callLabel };
+  const hasLabelOverrides = Boolean(whatsappLabel || callLabel);
+
+  if (ann.hidden) {
+    return {
+      text: ann.text.trim(),
+      enabled: ann.enabled,
+      hidden: true,
+      ...extras,
+    };
+  }
+  if (ann.text.trim()) {
+    return { text: ann.text.trim(), enabled: ann.enabled, ...extras };
+  }
+  if (hasLabelOverrides) {
+    return { text: "", enabled: ann.enabled, ...extras };
+  }
+  return null;
+}
+
+/** Live preview always receives a full object so inline edits have a target. */
+export function announcementBarForPreview(
+  ann: AnnouncementBarEditorState,
+): AnnouncementBar {
+  return {
+    text: ann.text.trim(),
+    enabled: ann.enabled,
+    hidden: ann.hidden,
+    whatsappLabel: ann.whatsappLabel.trim() || DEFAULT_WHATSAPP_LABEL,
+    callLabel: ann.callLabel.trim() || DEFAULT_CALL_LABEL,
+  };
+}
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return v != null && typeof v === "object" && !Array.isArray(v);
@@ -495,11 +714,13 @@ export function parseAnnouncementBar(raw: unknown): AnnouncementBar | null {
   const text = typeof raw.text === "string" ? raw.text : "";
   const enabled = raw.enabled !== false;
   const hidden = raw.hidden === true;
+  const whatsappLabel = parseOptionalTrimmedString(raw.whatsappLabel);
+  const callLabel = parseOptionalTrimmedString(raw.callLabel);
   // Keep the record if the user explicitly chose to hide the top strip,
-  // even when no custom text has been entered; otherwise an empty-text
+  // customized labels, or entered custom text; otherwise an empty-text
   // record collapses to null so the default fallback continues to render.
-  if (!text.trim() && !hidden) return null;
-  return { text, enabled, hidden };
+  if (!text.trim() && !hidden && !whatsappLabel && !callLabel) return null;
+  return { text, enabled, hidden, whatsappLabel, callLabel };
 }
 
 /** Read an optional non-empty `sourceKey` string off a raw block JSON. */
@@ -520,6 +741,43 @@ function parseOptionalTrimmedString(raw: unknown): string | undefined {
   if (typeof raw !== "string") return undefined;
   const t = raw.trim();
   return t.length > 0 ? t : undefined;
+}
+
+function parseStringArray(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const t = item.trim();
+    if (t) out.push(t);
+  }
+  return out.length > 0 ? out : undefined;
+}
+
+function parseHighlightTiles(raw: unknown): { value: string; label: string }[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: { value: string; label: string }[] = [];
+  for (const item of raw) {
+    if (!isRecord(item)) continue;
+    const value = typeof item.value === "string" ? item.value.trim() : "";
+    const label = typeof item.label === "string" ? item.label.trim() : "";
+    if (!value && !label) continue;
+    out.push({ value, label });
+  }
+  return out.length > 0 ? out : undefined;
+}
+
+function parseTimelineSteps(raw: unknown): { title: string; body: string }[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: { title: string; body: string }[] = [];
+  for (const item of raw) {
+    if (!isRecord(item)) continue;
+    const title = typeof item.title === "string" ? item.title.trim() : "";
+    const body = typeof item.body === "string" ? item.body : "";
+    if (!title && !body.trim()) continue;
+    out.push({ title, body });
+  }
+  return out.length > 0 ? out : undefined;
 }
 
 /** Flash Deal hero deal-sidebar JSON from persisted blocks. */
@@ -577,7 +835,15 @@ function validateHero(b: Record<string, unknown>, id: string): LandingBlock | nu
   const imageSectionObjectFit = parseLandingImageObjectFit(b.imageSectionObjectFit);
   const imageSectionObjectPosition = parseLandingImageObjectPosition(b.imageSectionObjectPosition);
   const secondaryCtaLabel = parseOptionalTrimmedString(b.secondaryCtaLabel);
+  const bannerCaption = parseOptionalTrimmedString(b.bannerCaption);
+  const imageCaption = parseOptionalTrimmedString(b.imageCaption);
+  const showProductPrice = b.showProductPrice === true;
   const fdfDealPanel = parseFdfDealPanel(b.fdfDealPanel);
+  const dealPanelHidden = b.dealPanelHidden === true;
+  const bannerHidden = b.bannerHidden === true;
+  const trustChips = parseStringArray(b.trustChips);
+  const stickyCtaLabel = parseOptionalTrimmedString(b.stickyCtaLabel);
+  const stickySubline = parseOptionalTrimmedString(b.stickySubline);
   return {
     id,
     type: "hero",
@@ -603,7 +869,15 @@ function validateHero(b: Record<string, unknown>, id: string): LandingBlock | nu
     ...(imageSectionObjectFit ? { imageSectionObjectFit } : {}),
     ...(imageSectionObjectPosition ? { imageSectionObjectPosition } : {}),
     ...(secondaryCtaLabel ? { secondaryCtaLabel } : {}),
+    ...(bannerCaption ? { bannerCaption } : {}),
+    ...(imageCaption ? { imageCaption } : {}),
+    ...(showProductPrice ? { showProductPrice: true as const } : {}),
     ...(fdfDealPanel ? { fdfDealPanel } : {}),
+    ...(dealPanelHidden ? { dealPanelHidden: true as const } : {}),
+    ...(bannerHidden ? { bannerHidden: true as const } : {}),
+    ...(trustChips ? { trustChips } : {}),
+    ...(stickyCtaLabel ? { stickyCtaLabel } : {}),
+    ...(stickySubline ? { stickySubline } : {}),
   };
 }
 
@@ -623,11 +897,15 @@ function validateFeatureGrid(b: Record<string, unknown>, id: string): LandingBlo
     });
   }
   const sourceKey = parseSourceKey(b);
+  const badgeLabel = parseOptionalTrimmedString(b.badgeLabel);
+  const highlights = parseHighlightTiles(b.highlights);
   return {
     id,
     type: "feature-grid",
     ...(sourceKey ? { sourceKey } : {}),
     heading: typeof b.heading === "string" ? b.heading : undefined,
+    ...(badgeLabel ? { badgeLabel } : {}),
+    ...(highlights ? { highlights } : {}),
     items,
   };
 }
@@ -664,12 +942,16 @@ function validatePackageGrid(b: Record<string, unknown>, id: string): LandingBlo
   }
   const sourceKey = parseSourceKey(b);
   const subheading = parseOptionalTrimmedString(b.subheading);
+  const ctaLabel = parseOptionalTrimmedString(b.ctaLabel);
+  const badgeLabel = parseOptionalTrimmedString(b.badgeLabel);
   return {
     id,
     type: "package-grid",
     ...(sourceKey ? { sourceKey } : {}),
     heading: typeof b.heading === "string" ? b.heading : undefined,
     ...(subheading ? { subheading } : {}),
+    ...(ctaLabel ? { ctaLabel } : {}),
+    ...(badgeLabel ? { badgeLabel } : {}),
     items,
   };
 }
@@ -686,6 +968,12 @@ function validateSectionNav(b: Record<string, unknown>, id: string): LandingBloc
       items.push({ label, targetCheckout: true });
       continue;
     }
+    const targetBlockId =
+      typeof it.targetBlockId === "string" ? it.targetBlockId.trim() : "";
+    if (targetBlockId) {
+      items.push({ label, targetBlockId });
+      continue;
+    }
     const targetSourceKey =
       typeof it.targetSourceKey === "string" ? it.targetSourceKey.trim() : "";
     if (!targetSourceKey) continue;
@@ -700,24 +988,83 @@ function validateSectionNav(b: Record<string, unknown>, id: string): LandingBloc
   };
 }
 
+function parseImageTextItem(raw: unknown): ImageTextItem | null {
+  if (!isRecord(raw)) return null;
+  const body = typeof raw.body === "string" ? raw.body : "";
+  const heading = typeof raw.heading === "string" ? raw.heading : undefined;
+  const imageTenantImageId = parseOptionalAssetId(raw.imageTenantImageId);
+  const imageObjectFit = parseLandingImageObjectFit(raw.imageObjectFit);
+  const imageObjectPosition = parseLandingImageObjectPosition(raw.imageObjectPosition);
+  return {
+    ...(heading !== undefined ? { heading } : {}),
+    body,
+    imageUrl: typeof raw.imageUrl === "string" ? raw.imageUrl : undefined,
+    ...(imageTenantImageId ? { imageTenantImageId } : {}),
+    ...(imageObjectFit ? { imageObjectFit } : {}),
+    ...(imageObjectPosition ? { imageObjectPosition } : {}),
+  };
+}
+
 function validateImageText(b: Record<string, unknown>, id: string): LandingBlock | null {
+  const sourceKey = parseSourceKey(b);
+  const sectionHeading = typeof b.heading === "string" ? b.heading : undefined;
+  const itemsRaw = b.items;
+  if (Array.isArray(itemsRaw) && itemsRaw.length > 0) {
+    const items = itemsRaw
+      .map(parseImageTextItem)
+      .filter((item): item is ImageTextItem => item !== null);
+    if (items.length > 0) {
+      return {
+        id,
+        type: "image-text",
+        ...(sourceKey ? { sourceKey } : {}),
+        ...(sectionHeading !== undefined ? { heading: sectionHeading } : {}),
+        items,
+      };
+    }
+  }
+
   const body = typeof b.body === "string" ? b.body : "";
   const side = b.side === "right" ? "right" : "left";
-  const sourceKey = parseSourceKey(b);
   const imageTenantImageId = parseOptionalAssetId(b.imageTenantImageId);
   const imageObjectFit = parseLandingImageObjectFit(b.imageObjectFit);
   const imageObjectPosition = parseLandingImageObjectPosition(b.imageObjectPosition);
+  const imageCaption = parseOptionalTrimmedString(b.imageCaption);
+  const steps = parseStringArray(b.steps);
+  const trustChips = parseStringArray(b.trustChips);
+  const timeline = parseTimelineSteps(b.timeline);
   return {
     id,
     type: "image-text",
     ...(sourceKey ? { sourceKey } : {}),
-    heading: typeof b.heading === "string" ? b.heading : undefined,
+    ...(sectionHeading !== undefined ? { heading: sectionHeading } : {}),
     body,
     imageUrl: typeof b.imageUrl === "string" ? b.imageUrl : undefined,
     ...(imageTenantImageId ? { imageTenantImageId } : {}),
     ...(imageObjectFit ? { imageObjectFit } : {}),
     ...(imageObjectPosition ? { imageObjectPosition } : {}),
+    ...(imageCaption ? { imageCaption } : {}),
+    ...(steps ? { steps } : {}),
+    ...(trustChips ? { trustChips } : {}),
+    ...(timeline ? { timeline } : {}),
     side,
+  };
+}
+
+function validateVideo(b: Record<string, unknown>, id: string): LandingBlock | null {
+  const sourceKey = parseSourceKey(b);
+  const heading = typeof b.heading === "string" ? b.heading : undefined;
+  const body = typeof b.body === "string" ? b.body : undefined;
+  const videoUrl = parseOptionalTrimmedString(b.videoUrl);
+  const videoTenantImageId = parseOptionalAssetId(b.videoTenantImageId);
+  return {
+    id,
+    type: "video",
+    ...(sourceKey ? { sourceKey } : {}),
+    ...(heading !== undefined ? { heading } : {}),
+    ...(body !== undefined ? { body } : {}),
+    ...(videoUrl ? { videoUrl } : {}),
+    ...(videoTenantImageId ? { videoTenantImageId } : {}),
   };
 }
 
@@ -795,12 +1142,16 @@ function validateTestimonials(b: Record<string, unknown>, id: string): LandingBl
   }
   const sourceKey = parseSourceKey(b);
   const asideCaption = parseOptionalTrimmedString(b.asideCaption);
+  const subheading = parseOptionalTrimmedString(b.subheading);
+  const ctaLabel = parseOptionalTrimmedString(b.ctaLabel);
   return {
     id,
     type: "testimonials",
     ...(sourceKey ? { sourceKey } : {}),
     heading: typeof b.heading === "string" ? b.heading : undefined,
     ...(asideCaption ? { asideCaption } : {}),
+    ...(subheading ? { subheading } : {}),
+    ...(ctaLabel ? { ctaLabel } : {}),
     items,
   };
 }
@@ -832,6 +1183,9 @@ function validateCta(b: Record<string, unknown>, id: string): LandingBlock | nul
   const sourceKey = parseSourceKey(b);
   const ctaButtonColor = parseOptionalBlockHex(b.ctaButtonColor);
   const ctaButtonTextColor = parseOptionalBlockHex(b.ctaButtonTextColor);
+  const secondaryCtaLabel = parseOptionalTrimmedString(b.secondaryCtaLabel);
+  const trustChips = parseStringArray(b.trustChips);
+  const showProductPrice = b.showProductPrice === true;
   return {
     id,
     type: "cta",
@@ -839,6 +1193,9 @@ function validateCta(b: Record<string, unknown>, id: string): LandingBlock | nul
     heading,
     body: typeof b.body === "string" ? b.body : undefined,
     ctaLabel,
+    ...(secondaryCtaLabel ? { secondaryCtaLabel } : {}),
+    ...(trustChips ? { trustChips } : {}),
+    ...(showProductPrice ? { showProductPrice: true as const } : {}),
     ...(ctaButtonColor ? { ctaButtonColor } : {}),
     ...(ctaButtonTextColor ? { ctaButtonTextColor } : {}),
   };
@@ -851,6 +1208,11 @@ function validateCheckout(b: Record<string, unknown>, id: string): LandingBlock 
   const productImageTenantImageIdRaw =
     typeof b.productImageTenantImageId === "string" ? b.productImageTenantImageId.trim() : "";
   const ribbonHeading = parseOptionalTrimmedString(b.ribbonHeading);
+  const trustChips = parseStringArray(b.trustChips);
+  const subheading = parseOptionalTrimmedString(b.subheading);
+  const footerNote = parseOptionalTrimmedString(b.footerNote);
+  const ctaLabel = parseOptionalTrimmedString(b.ctaLabel);
+  const steps = parseStringArray(b.steps);
   return {
     id,
     type: "checkout",
@@ -858,6 +1220,11 @@ function validateCheckout(b: Record<string, unknown>, id: string): LandingBlock 
     heading: typeof b.heading === "string" ? b.heading : undefined,
     layout,
     ...(ribbonHeading ? { ribbonHeading } : {}),
+    ...(trustChips ? { trustChips } : {}),
+    ...(subheading ? { subheading } : {}),
+    ...(footerNote ? { footerNote } : {}),
+    ...(ctaLabel ? { ctaLabel } : {}),
+    ...(steps ? { steps } : {}),
     ...(productImageUrlRaw ? { productImageUrl: productImageUrlRaw } : {}),
     ...(productImageTenantImageIdRaw ? { productImageTenantImageId: productImageTenantImageIdRaw } : {}),
   };
@@ -916,11 +1283,17 @@ function validateMetrics(b: Record<string, unknown>, id: string): LandingBlock |
     });
   }
   const sourceKey = parseSourceKey(b);
+  const subheading = parseOptionalTrimmedString(b.subheading);
+  const ctaLabel = parseOptionalTrimmedString(b.ctaLabel);
+  const trustChips = parseStringArray(b.trustChips);
   return {
     id,
     type: "metrics",
     ...(sourceKey ? { sourceKey } : {}),
     heading: typeof b.heading === "string" ? b.heading : undefined,
+    ...(subheading ? { subheading } : {}),
+    ...(ctaLabel ? { ctaLabel } : {}),
+    ...(trustChips ? { trustChips } : {}),
     items,
   };
 }
@@ -928,16 +1301,19 @@ function validateMetrics(b: Record<string, unknown>, id: string): LandingBlock |
 function validateIntegrations(b: Record<string, unknown>, id: string): LandingBlock | null {
   const itemsRaw = b.items;
   if (!Array.isArray(itemsRaw)) return null;
-  const items: { name: string; imageUrl?: string; category?: string }[] = [];
+  const items: { name: string; imageUrl?: string; imageTenantImageId?: string; category?: string }[] = [];
   for (const it of itemsRaw) {
     if (!isRecord(it)) continue;
     const name = typeof it.name === "string" ? it.name.trim() : "";
     if (!name) continue;
     const imageUrlRaw = typeof it.imageUrl === "string" ? it.imageUrl.trim() : "";
+    const imageIdRaw =
+      typeof it.imageTenantImageId === "string" ? it.imageTenantImageId.trim() : "";
     const categoryRaw = typeof it.category === "string" ? it.category.trim() : "";
     items.push({
       name,
       ...(imageUrlRaw ? { imageUrl: imageUrlRaw } : {}),
+      ...(imageIdRaw ? { imageTenantImageId: imageIdRaw } : {}),
       ...(categoryRaw ? { category: categoryRaw } : {}),
     });
   }
@@ -1001,12 +1377,53 @@ function validateComparison(b: Record<string, unknown>, id: string): LandingBloc
   };
 }
 
+function validateProductPrice(b: Record<string, unknown>, id: string): LandingBlock | null {
+  const sourceKey = parseSourceKey(b);
+  const heading = parseOptionalTrimmedString(b.heading);
+  const caption = parseOptionalTrimmedString(b.caption);
+  return {
+    id,
+    type: "product-price",
+    ...(sourceKey ? { sourceKey } : {}),
+    ...(heading ? { heading } : {}),
+    ...(caption ? { caption } : {}),
+  };
+}
+
 /** Parse and validate one block from JSON; returns null if invalid. */
-export function parseBlock(raw: unknown): LandingBlock | null {
-  if (!isRecord(raw)) return null;
-  const id = typeof raw.id === "string" && raw.id.trim() ? raw.id : randomId();
-  const type = raw.type;
-  if (typeof type !== "string" || !ALLOWED_TYPES.includes(type as LandingBlockType)) return null;
+/** Parse the optional generic layout metadata shared by every block type. */
+export function parseBlockLayout(raw: unknown): LandingBlockLayout | undefined {
+  if (!isRecord(raw)) return undefined;
+  const mh = raw.minHeight;
+  const minHeight =
+    typeof mh === "number" && Number.isFinite(mh) && mh > 0
+      ? Math.round(Math.min(mh, 4000))
+      : undefined;
+  if (!minHeight) return undefined;
+  return { minHeight };
+}
+
+/** Parse per-field style overrides (font scale) shared by every block type. */
+export function parseBlockStyles(raw: unknown): LandingBlockStyles | undefined {
+  if (!isRecord(raw)) return undefined;
+  const out: LandingBlockStyles = {};
+  for (const [key, val] of Object.entries(raw)) {
+    if (!isRecord(val)) continue;
+    const fs = val.fontScale;
+    const fontScale =
+      typeof fs === "number" && Number.isFinite(fs)
+        ? Math.min(4, Math.max(0.5, Math.round(fs * 100) / 100))
+        : undefined;
+    if (fontScale && fontScale !== 1) out[key] = { fontScale };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+function parseBlockVariant(
+  raw: Record<string, unknown>,
+  type: LandingBlockType,
+  id: string,
+): LandingBlock | null {
   switch (type) {
     case "hero":
       return validateHero(raw, id);
@@ -1018,6 +1435,8 @@ export function parseBlock(raw: unknown): LandingBlock | null {
       return validateSectionNav(raw, id);
     case "image-text":
       return validateImageText(raw, id);
+    case "video":
+      return validateVideo(raw, id);
     case "bullet-list":
       return validateBulletList(raw, id);
     case "usecases":
@@ -1038,9 +1457,33 @@ export function parseBlock(raw: unknown): LandingBlock | null {
       return validateIntegrations(raw, id);
     case "comparison":
       return validateComparison(raw, id);
+    case "product-price":
+      return validateProductPrice(raw, id);
     default:
       return null;
   }
+}
+
+export function parseBlock(raw: unknown): LandingBlock | null {
+  if (!isRecord(raw)) return null;
+  const id = typeof raw.id === "string" && raw.id.trim() ? raw.id : randomId();
+  const type = raw.type;
+  if (typeof type !== "string" || !ALLOWED_TYPES.includes(type as LandingBlockType)) return null;
+  const block = parseBlockVariant(raw, type as LandingBlockType, id);
+  if (!block) return null;
+  const blockLayout = parseBlockLayout(raw.blockLayout);
+  const styles = parseBlockStyles(raw.styles);
+  const sectionLabel = parseOptionalTrimmedString(raw.sectionLabel);
+  const sectionEyebrow = parseOptionalTrimmedString(raw.sectionEyebrow);
+  const hiddenTextFields = parseStringArray(raw.hiddenTextFields);
+  return {
+    ...block,
+    ...(blockLayout ? { blockLayout } : {}),
+    ...(styles ? { styles } : {}),
+    ...(sectionLabel ? { sectionLabel } : {}),
+    ...(sectionEyebrow ? { sectionEyebrow } : {}),
+    ...(hiddenTextFields ? { hiddenTextFields } : {}),
+  };
 }
 
 /** Parse blocks array; drops invalid entries. */
@@ -1107,6 +1550,13 @@ export function createEmptyBlock(type: LandingBlockType): LandingBlock {
       };
     case "image-text":
       return { id, type: "image-text", heading: "", body: "", side: "left" };
+    case "video":
+      return {
+        id,
+        type: "video",
+        heading: "Watch the video",
+        body: "",
+      };
     case "bullet-list":
       return { id, type: "bullet-list", heading: "", items: ["Point one"] };
     case "usecases":
@@ -1184,6 +1634,13 @@ export function createEmptyBlock(type: LandingBlockType): LandingBlock {
           { feature: "Transparent pricing", values: [true, false] },
           { feature: "24/7 support", values: [true, true] },
         ],
+      };
+    case "product-price":
+      return {
+        id,
+        type: "product-price",
+        heading: "Special offer",
+        caption: "Limited time pricing",
       };
   }
 }

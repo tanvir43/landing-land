@@ -247,7 +247,7 @@ export const DEFAULT_TAAL_PATALI_FUNNEL_CONFIG: TaalPataliFunnelConfig = {
     liveChatLabel: "লাইভ চ্যাট",
   },
   footer: {
-    copyrightEntity: "Maslama",
+    copyrightEntity: "SnipOrder",
     creditLine: "Developed by 🧡 Team SnipOrder",
   },
   whatsapp: {

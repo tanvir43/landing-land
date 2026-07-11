@@ -3,6 +3,9 @@ import type { UploadContext } from "@/lib/storage/types";
 /** Allowed image MIME types (server-side). GIF intentionally excluded. */
 export const ALLOWED_IMAGE_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
+/** Allowed video MIME types (server-side). */
+export const ALLOWED_VIDEO_MIMES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
+
 export type ValidationFailureCode = "INVALID_TYPE" | "FILE_TOO_LARGE" | "INVALID_MAGIC_BYTES";
 
 export type ImageValidationResult =
@@ -10,12 +13,20 @@ export type ImageValidationResult =
   | { ok: false; code: ValidationFailureCode; message: string };
 
 const DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
+const DEFAULT_MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 
 export function getMaxUploadBytes(): number {
   const raw = process.env.IMAGE_UPLOAD_MAX_BYTES;
   if (!raw) return DEFAULT_MAX_BYTES;
   const n = Number.parseInt(raw, 10);
   return Number.isFinite(n) && n > 0 ? n : DEFAULT_MAX_BYTES;
+}
+
+export function getMaxVideoUploadBytes(): number {
+  const raw = process.env.VIDEO_UPLOAD_MAX_BYTES;
+  if (!raw) return DEFAULT_MAX_VIDEO_BYTES;
+  const n = Number.parseInt(raw, 10);
+  return Number.isFinite(n) && n > 0 ? n : DEFAULT_MAX_VIDEO_BYTES;
 }
 
 /** Infer MIME when browser sends empty type (matches legacy upload route behaviour). */
@@ -51,6 +62,89 @@ export function validateImageFile(file: Pick<File, "type" | "name" | "size">): I
     };
   }
   return { ok: true, mime };
+}
+
+/** Infer a video MIME when the browser sends an empty type, based on extension. */
+export function resolvedVideoMime(file: Pick<File, "type" | "name">): string {
+  const t = (file.type || "").trim().toLowerCase();
+  if (ALLOWED_VIDEO_MIMES.has(t)) return t;
+  const n = file.name.toLowerCase();
+  if (n.endsWith(".mp4") || n.endsWith(".m4v")) return "video/mp4";
+  if (n.endsWith(".webm")) return "video/webm";
+  if (n.endsWith(".mov")) return "video/quicktime";
+  return t;
+}
+
+export function validateVideoFile(file: Pick<File, "type" | "name" | "size">): ImageValidationResult {
+  const mime = resolvedVideoMime(file);
+  if (!ALLOWED_VIDEO_MIMES.has(mime)) {
+    return {
+      ok: false,
+      code: "INVALID_TYPE",
+      message:
+        mime || file.type
+          ? `Invalid video type (${mime || file.type}). Use MP4, WebM, or MOV.`
+          : "Invalid video type (empty). Use an MP4, WebM, or MOV file.",
+    };
+  }
+  const max = getMaxVideoUploadBytes();
+  if (file.size > max) {
+    const mb = (max / (1024 * 1024)).toFixed(0);
+    return {
+      ok: false,
+      code: "FILE_TOO_LARGE",
+      message: `Video too large (max ${mb}MB)`,
+    };
+  }
+  return { ok: true, mime };
+}
+
+/**
+ * Lightweight magic-byte sniff for the supported video containers. MP4/MOV
+ * carry an `ftyp` box at offset 4; WebM/Matroska start with the EBML header
+ * `1A 45 DF A3`.
+ */
+export function validateVideoMagicBytes(buffer: Buffer): ImageValidationResult {
+  if (buffer.length < 12) {
+    return {
+      ok: false,
+      code: "INVALID_MAGIC_BYTES",
+      message: "File too small to be a valid video",
+    };
+  }
+  // WebM / Matroska EBML header.
+  if (
+    buffer[0] === 0x1a &&
+    buffer[1] === 0x45 &&
+    buffer[2] === 0xdf &&
+    buffer[3] === 0xa3
+  ) {
+    return { ok: true, mime: "video/webm" };
+  }
+  // ISO Base Media (MP4 / MOV): 'ftyp' box type at bytes 4..7.
+  if (
+    buffer[4] === 0x66 &&
+    buffer[5] === 0x74 &&
+    buffer[6] === 0x79 &&
+    buffer[7] === 0x70
+  ) {
+    // Distinguish QuickTime brand from generic MP4 for a friendlier stored mime.
+    const brand = buffer.toString("ascii", 8, 12);
+    return { ok: true, mime: brand === "qt  " ? "video/quicktime" : "video/mp4" };
+  }
+  return {
+    ok: false,
+    code: "INVALID_MAGIC_BYTES",
+    message: "File content is not a valid MP4, WebM, or MOV video",
+  };
+}
+
+/** True when a stored asset format string denotes a video container. */
+export function isVideoFormat(format: string | null | undefined): boolean {
+  if (!format) return false;
+  return ["mp4", "m4v", "webm", "mov", "qt", "ogv", "avi", "mkv"].includes(
+    format.trim().toLowerCase(),
+  );
 }
 
 /** Lightweight magic-byte check for jpeg / png / webp. */

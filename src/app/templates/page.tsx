@@ -9,12 +9,17 @@ import { prisma } from "@/lib/prisma";
 import { readActiveTenantCookie } from "@/lib/active-tenant";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { getOrCreateSiteSettings } from "@/lib/settings";
-import { parseTemplatePricing } from "@/lib/template-pricing";
+import {
+  resolveTemplateCatalogPrice,
+  splitTemplatePricingStorage,
+} from "@/lib/template-pricing";
 import {
   parseTemplateProductPlanOverrides,
   resolveCatalogTemplatePlan,
 } from "@/lib/template-product-plan-overrides";
 import { TemplateCatalog, type CatalogItem } from "@/components/templates/TemplateCatalog";
+import { TemplatePreviewUserMenu } from "@/components/templates/TemplatePreviewUserMenu";
+import { templateHasFullInlineEditor } from "@/lib/template-inline-editor";
 
 export const dynamic = "force-dynamic";
 
@@ -37,20 +42,20 @@ export default async function TemplatesPage() {
     getServerSession(authOptions),
   ]);
   const isSuperAdmin = session?.user?.role === "super_admin";
-  const pricing = parseTemplatePricing(
-    (settings as { templatePricing?: unknown }).templatePricing,
-  );
+  const pricingRaw = (settings as { templatePricing?: unknown }).templatePricing;
+  const { overrides: pricingOverrides, planDefaults } = splitTemplatePricingStorage(pricingRaw);
   const planOverrides = parseTemplateProductPlanOverrides(
     (settings as { templateProductPlanOverrides?: unknown }).templateProductPlanOverrides,
   );
 
   const items: CatalogItem[] = ALL_TEMPLATES.map((t) => {
-    const priceEntry = pricing[t.id];
+    const plan = resolveCatalogTemplatePlan(t, planOverrides);
+    const priceEntry = resolveTemplateCatalogPrice(t.id, plan, pricingOverrides, planDefaults);
     return {
       id: t.id,
       name: t.name,
       description: t.description,
-      plan: resolveCatalogTemplatePlan(t, planOverrides),
+      plan,
       defaultPlan: getTemplateProductPlan(t),
       previewHref: `/templates/${encodeURIComponent(t.id)}/preview`,
       catalogHref: isSuperAdmin
@@ -58,6 +63,9 @@ export default async function TemplatesPage() {
         : undefined,
       price: priceEntry?.price ?? null,
       compareAtPrice: priceEntry?.compareAtPrice ?? null,
+      ...(isSuperAdmin
+        ? { hasFullInlineEditor: templateHasFullInlineEditor(t.id) }
+        : {}),
     };
   });
 
@@ -71,12 +79,7 @@ export default async function TemplatesPage() {
             </span>
             <span className="text-xl font-bold tracking-tight text-neutral-900">Sniporder</span>
           </Link>
-          <Link
-            href={isSuperAdmin ? "/admin" : "/admin/login"}
-            className="text-[15px] font-medium text-neutral-900 transition hover:text-[#059669]"
-          >
-            {isSuperAdmin ? "অ্যাডমিন" : "সাইন ইন"}
-          </Link>
+          <TemplatePreviewUserMenu callbackUrl="/templates" />
         </div>
       </header>
 
@@ -95,7 +98,7 @@ export default async function TemplatesPage() {
         </div>
 
         <div className="mt-12">
-          <TemplateCatalog items={items} />
+          <TemplateCatalog items={items} showInlineEditorFlags={isSuperAdmin} />
         </div>
       </section>
     </div>

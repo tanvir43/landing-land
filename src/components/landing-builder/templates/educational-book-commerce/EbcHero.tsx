@@ -2,9 +2,22 @@
 
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import type { LandingProduct } from "@/components/landing/types";
-import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableMediaSlot } from "@/components/landing-builder/edit/EditableMediaSlot";
+import { useEditController } from "@/components/landing-builder/edit/EditController";
+import {
+  AddItemButton,
+  RemoveItemButton,
+} from "@/components/landing-builder/edit/EditableItemControls";
+import { LandingProductPrice } from "@/components/landing-builder/LandingProductPrice";
 import { EbcSectionShell } from "./EbcSectionShell";
-import { ebcCheckoutHref, ebcLeadingVar, ebcPreferCompactLayout } from "./ebc-utils";
+import {
+  ebcCheckoutHref,
+  ebcDefaultHeroTrustChips,
+  ebcLeadingVar,
+  ebcPreferCompactLayout,
+  ebcResolveStringList,
+} from "./ebc-utils";
 
 type HeroBlock = Extract<LandingBlock, { type: "hero" }>;
 
@@ -13,16 +26,6 @@ function heroCoverSrc(block: HeroBlock, product: LandingProduct): string | null 
   if (banner) return banner;
   const fromProduct = product.images.map((u) => (typeof u === "string" ? u.trim() : "")).find(Boolean);
   return fromProduct ?? null;
-}
-
-function formatPrice(amount: number, locale: LandingThemeLocale): string {
-  const formatted = new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en-US").format(amount);
-  return locale === "bn" ? `৳${formatted}` : `৳${formatted}`;
-}
-
-function discountPercent(price: number, discountPrice: number): number | null {
-  if (price <= 0 || discountPrice >= price) return null;
-  return Math.round(((price - discountPrice) / price) * 100);
 }
 
 /**
@@ -46,21 +49,13 @@ export function EbcHero({
   const leading = ebcLeadingVar(locale);
   const compact = ebcPreferCompactLayout(previewViewport);
   const href = ebcCheckoutHref(checkoutAnchorId);
-  const ctaLabel = block.ctaLabel?.trim() || (locale === "bn" ? "অর্ডার করুন" : "Place order");
   const coverSrc = heroCoverSrc(block, product);
+  const editing = Boolean(useEditController());
+  const trustChipDefaults = ebcDefaultHeroTrustChips(locale);
+  const trustChips = ebcResolveStringList(block.trustChips, trustChipDefaults, editing);
+  const defaultCta = locale === "bn" ? "অর্ডার করুন" : "Place order";
+
   const productLabel = locale === "bn" ? product.name : product.nameEn || product.name;
-
-  const hasDiscount =
-    product.discountPrice != null &&
-    product.discountPrice > 0 &&
-    product.discountPrice < product.price;
-  const displayPrice = hasDiscount ? product.discountPrice! : product.price;
-  const pct = hasDiscount ? discountPercent(product.price, product.discountPrice!) : null;
-
-  const trustChips =
-    locale === "bn"
-      ? ["COD যেখানে ডেলিভারি", "দ্রুত ডিসপ্যাচ", "অরিজিনাল বই"]
-      : ["COD where we deliver", "Fast dispatch", "Authentic book"];
 
   return (
     <EbcSectionShell toneIndex={toneIndex}>
@@ -80,55 +75,65 @@ export function EbcHero({
               compact ? "mx-auto w-full max-w-[15rem]" : "md:col-span-5 md:col-start-8 md:order-2"
             }
           >
-            <LandingMediaSlot
+            <EditableMediaSlot
+              blockId={block.id}
               slot="ebc.hero.cover"
+              label="Book cover"
               src={coverSrc}
               alt={productLabel}
               priority
               className="w-full"
               objectFit={block.bannerObjectFit ?? "cover"}
               objectPosition={block.bannerObjectPosition}
+              urlPath="bannerUrl"
+              imageIdPath="bannerTenantImageId"
+              fitPath="bannerObjectFit"
+              positionPath="bannerObjectPosition"
+              currentImageId={block.bannerTenantImageId}
             />
           </div>
 
           <div className={compact ? "min-w-0" : "min-w-0 md:col-span-7 md:order-1"}>
-            {block.eyebrow ? (
-              <p
-                className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--lp-primary)]"
-                style={{ lineHeight: leading }}
-              >
-                {block.eyebrow}
-              </p>
-            ) : null}
-            <h1
-              className={`font-display text-2xl font-bold tracking-tight text-[var(--lp-text)] text-pretty sm:text-3xl md:text-4xl ${block.eyebrow ? "mt-3" : ""}`}
+            <EditableText
+              as="p"
+              blockId={block.id}
+              path="eyebrow"
+              value={block.eyebrow}
+              hideWhenEmpty
+              placeholder="Eyebrow label"
+              ariaLabel="Hero eyebrow"
+              className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--lp-primary)]"
+              style={{ lineHeight: leading }}
+            />
+            <EditableText
+              as="h1"
+              blockId={block.id}
+              path="heading"
+              value={block.heading}
+              placeholder="Hero heading"
+              ariaLabel="Hero heading"
+              className={`font-display text-2xl font-bold tracking-tight text-[var(--lp-text)] text-pretty sm:text-3xl md:text-4xl ${block.eyebrow?.trim() ? "mt-3" : ""}`}
               style={{ lineHeight: locale === "bn" ? 1.2 : 1.1 }}
-            >
-              {block.heading}
-            </h1>
-            {block.sub ? (
-              <p
-                className="mt-4 max-w-prose text-[var(--lp-muted)]"
-                style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
-              >
-                {block.sub}
-              </p>
-            ) : null}
+            />
+            <EditableText
+              as="p"
+              blockId={block.id}
+              path="sub"
+              value={block.sub}
+              hideWhenEmpty
+              multiline
+              placeholder="Supporting text"
+              ariaLabel="Hero supporting text"
+              className="mt-4 max-w-prose text-[var(--lp-muted)]"
+              style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
+            />
 
-            <div className="mt-6 flex flex-wrap items-end gap-x-3 gap-y-2">
-              <p className="font-display text-2xl font-bold tabular-nums text-[var(--lp-primary)] sm:text-3xl">
-                {formatPrice(displayPrice, locale)}
-              </p>
-              {hasDiscount ? (
-                <p className="text-lg text-[var(--lp-muted)] line-through tabular-nums">
-                  {formatPrice(product.price, locale)}
-                </p>
-              ) : null}
-              {pct != null ? (
-                <span className="rounded-full bg-[var(--lp-accent)] px-2.5 py-0.5 text-xs font-bold text-[var(--lp-accent-ink)]">
-                  {locale === "bn" ? `${pct}% ছাড়` : `${pct}% off`}
-                </span>
-              ) : null}
+            <div className="mt-6">
+              <LandingProductPrice
+                product={product}
+                className="font-display text-2xl font-bold text-[var(--lp-primary)] sm:text-3xl"
+                compareClassName="ml-2 text-lg text-[var(--lp-muted)] line-through"
+              />
             </div>
 
             <div className="mt-7">
@@ -136,20 +141,50 @@ export function EbcHero({
                 href={href}
                 className="inline-flex min-h-[48px] w-full items-center justify-center rounded-[var(--lp-radius-md)] bg-[var(--lp-conversion-cta-bg)] px-6 py-3 text-sm font-semibold text-[var(--lp-conversion-cta-text)] transition hover:opacity-95 sm:w-auto sm:min-w-[11rem]"
               >
-                {ctaLabel}
+                <EditableText
+                  as="span"
+                  blockId={block.id}
+                  path="ctaLabel"
+                  value={block.ctaLabel}
+                  placeholder={defaultCta}
+                  ariaLabel="Hero button label"
+                  removable={false}
+                />
               </a>
             </div>
 
             <ul className="mt-5 flex flex-wrap gap-2">
-              {trustChips.map((label) => (
+              {trustChips.map(({ value, pathIndex }) => (
                 <li
-                  key={label}
-                  className="rounded-full border border-[var(--lp-border)] bg-[var(--lp-surface)] px-3 py-1 text-[11px] font-semibold text-[var(--lp-muted)]"
+                  key={pathIndex}
+                  className="relative mr-1 rounded-full border border-[var(--lp-border)] bg-[var(--lp-surface)] px-3 py-1 text-[11px] font-semibold text-[var(--lp-muted)]"
                 >
-                  {label}
+                  <RemoveItemButton
+                    blockId={block.id}
+                    arrayPath="trustChips"
+                    index={pathIndex}
+                    variant="chip"
+                  />
+                  <EditableText
+                    as="span"
+                    blockId={block.id}
+                    path={`trustChips.${pathIndex}`}
+                    value={value}
+                    placeholder="Trust badge"
+                    ariaLabel={`Hero trust badge ${pathIndex + 1}`}
+                    removable={false}
+                  />
                 </li>
               ))}
             </ul>
+            {editing ? (
+              <AddItemButton
+                blockId={block.id}
+                arrayPath="trustChips"
+                item="Trust badge"
+                label="Add trust badge"
+              />
+            ) : null}
           </div>
         </div>
       </div>

@@ -18,8 +18,12 @@ import { MfcCheckoutSection } from "./MfcCheckoutSection";
 import { MfcCtaBand } from "./MfcCtaBand";
 import { StickyCommerceRail } from "./StickyCommerceRail";
 
-function wrapMfcSurface(toneIndex: number, node: ReactNode): ReactNode {
-  return <MfcSectionShell toneIndex={toneIndex}>{node}</MfcSectionShell>;
+function wrapMfcSurface(toneIndex: number, node: ReactNode, fill = false): ReactNode {
+  return (
+    <MfcSectionShell toneIndex={toneIndex} fill={fill}>
+      {node}
+    </MfcSectionShell>
+  );
 }
 
 /**
@@ -128,6 +132,9 @@ export function MinimalFastCommerceRenderer({
         blockId={block.id}
         blockType={block.type}
         highlight={highlight}
+        blockLayout={block.blockLayout}
+        styles={block.styles}
+          hiddenTextFields={block.hiddenTextFields}
       >
         {anchored}
       </BlockHighlightWrap>

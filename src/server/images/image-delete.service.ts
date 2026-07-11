@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { assertCloudinaryConfigured } from "@/lib/cloudinary/config";
 import { getImageStorageProvider } from "@/lib/storage";
 import { ImageHttpError } from "@/server/images/image-http-error";
+import { isVideoFormat } from "@/server/images/image-validation";
 
 export type DeleteAuthContext = {
   tenantId: string | null;
@@ -34,7 +35,9 @@ export async function deleteTenantImageById(
   const storage = getImageStorageProvider();
 
   try {
-    await storage.delete(row.publicId);
+    await storage.delete(row.publicId, {
+      resourceType: isVideoFormat(row.format) ? "video" : "image",
+    });
   } catch (e) {
     console.error("[deleteTenantImageById] Cloudinary delete failed", e);
     throw new ImageHttpError("Failed to delete image from storage", 502);

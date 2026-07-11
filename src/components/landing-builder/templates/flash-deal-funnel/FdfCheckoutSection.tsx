@@ -5,11 +5,11 @@ import type { LandingProduct, LandingSettings } from "@/components/landing/types
 import type { CartLine } from "@/components/landing/types";
 import type { Dispatch, SetStateAction } from "react";
 import { CheckoutBlock } from "@/components/landing-builder/blocks/CheckoutBlock";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
 import { fdfCheckoutBottomMobile, fdfPadX } from "./fdf-layout";
 
 type CheckoutBlockT = Extract<LandingBlock, { type: "checkout" }>;
 
-/** Checkout focal — reserved bottom space for sticky bar on small screens. */
 export function FdfCheckoutSection({
   block,
   product,
@@ -33,16 +33,23 @@ export function FdfCheckoutSection({
   setCart: Dispatch<SetStateAction<CartLine[]>>;
   locale?: LandingThemeLocale;
 }) {
+  const defaultRibbon = locale === "bn" ? "নিরাপদ চেকআউট" : "Secure checkout";
+
   return (
     <div
       className={`mx-auto w-full min-w-0 max-w-xl ${fdfPadX} ${fdfCheckoutBottomMobile} md:pb-12 md:pt-2`}
     >
       <div className="rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)] bg-[var(--lp-surface)] shadow-md ring-1 ring-black/[0.04] md:shadow-sm">
         <div className="border-b border-[var(--lp-border)] bg-[var(--lp-surface-alt)] px-4 py-2.5 sm:px-5">
-          <p className="text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--lp-muted)]">
-            {block.ribbonHeading?.trim() ||
-              (locale === "bn" ? "নিরাপদ চেকআউট" : "Secure checkout")}
-          </p>
+          <EditableText
+            as="p"
+            blockId={block.id}
+            path="ribbonHeading"
+            value={block.ribbonHeading?.trim() || defaultRibbon}
+            placeholder={defaultRibbon}
+            ariaLabel="Checkout ribbon heading"
+            className="text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--lp-muted)]"
+          />
         </div>
         <CheckoutBlock
           block={block}

@@ -5,7 +5,18 @@ import { requireSuperAdmin } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
 import { serializeSettings } from "@/lib/serialize";
 import { getOrCreateSiteSettings } from "@/lib/settings";
-import { normalizeTemplatePricing } from "@/lib/template-pricing";
+import {
+  normalizeTemplatePricing,
+  purgeStaleTemplatePricingOverrides,
+  serializeTemplatePricingStorage,
+  splitTemplatePricingStorage,
+} from "@/lib/template-pricing";
+import { ALL_TEMPLATES } from "@/lib/landing-templates";
+import type { LandingTemplateProductPlan } from "@/lib/landing-templates/types";
+import {
+  parseTemplateProductPlanOverrides,
+  resolveCatalogTemplatePlan,
+} from "@/lib/template-product-plan-overrides";
 import type { Prisma } from "@/generated/prisma/client";
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -141,7 +152,26 @@ export async function PUT(request: Request) {
       if ("error" in result) {
         return NextResponse.json({ error: result.error }, { status: 400 });
       }
-      normalizedPricing = result.value;
+
+      const site = await prisma.siteSettings.findUnique({
+        where: { id: "site" },
+        select: { templateProductPlanOverrides: true },
+      });
+      const planOverrides = parseTemplateProductPlanOverrides(
+        site?.templateProductPlanOverrides,
+      );
+      const templatePlans: Record<string, LandingTemplateProductPlan | null> = {};
+      for (const t of ALL_TEMPLATES) {
+        templatePlans[t.id] = resolveCatalogTemplatePlan(t, planOverrides);
+      }
+
+      const { overrides, planDefaults } = splitTemplatePricingStorage(result.value);
+      const cleaned = purgeStaleTemplatePricingOverrides(
+        overrides,
+        planDefaults,
+        templatePlans,
+      );
+      normalizedPricing = serializeTemplatePricingStorage(cleaned, planDefaults);
     }
 
     const settings = await prisma.siteSettings.upsert({
@@ -171,19 +201,16 @@ export async function PUT(request: Request) {
         trustBadge2: String(body.trustBadge2 ?? ""),
         trustBadge3: String(body.trustBadge3 ?? ""),
         footerNote: body.footerNote != null ? String(body.footerNote) : null,
-        footerCompanyName: String(body.footerCompanyName ?? "Maslama"),
-        footerAddress: String(
-          body.footerAddress ??
-            "House-4, Kawlar, New Airport, Uttara, 1229 Dhaka, Bangladesh",
-        ),
+        footerCompanyName: String(body.footerCompanyName ?? "SnipOrder"),
+        footerAddress: String(body.footerAddress ?? "Dhaka, Bangladesh"),
         footerContactHeading: String(body.footerContactHeading ?? "Contact"),
         footerStoreLabel: String(body.footerStoreLabel ?? "Main store:"),
-        footerStoreUrl: String(body.footerStoreUrl ?? "https://maslama.shop"),
-        footerStoreLinkText: String(body.footerStoreLinkText ?? "maslama.shop"),
+        footerStoreUrl: String(body.footerStoreUrl ?? "https://www.sniporder.com"),
+        footerStoreLinkText: String(body.footerStoreLinkText ?? "www.sniporder.com"),
         footerCopyrightLine:
           body.footerCopyrightLine != null && String(body.footerCopyrightLine).trim() !== ""
             ? String(body.footerCopyrightLine)
-            : null,
+            : "© 2026 SnipOrder. All rights reserved",
       },
       update: {
         ...(body.heroTitle != null && { heroTitle: String(body.heroTitle) }),

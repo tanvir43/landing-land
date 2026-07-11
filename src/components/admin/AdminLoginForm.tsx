@@ -1,12 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import toast from "react-hot-toast";
+import { AdminAuthSocialButtons } from "@/components/admin/AdminAuthSocialButtons";
 
-export function AdminLoginForm() {
+function AdminLoginFormInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get("callbackUrl") || "/admin";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -21,13 +25,18 @@ export function AdminLoginForm() {
     });
     setLoading(false);
     if (res?.error) {
-      toast.error("Invalid email or password");
+      toast.error("Invalid email or password — verify your email if you just signed up");
       return;
     }
     toast.success("Welcome back");
-    router.push("/admin");
+    router.push(callbackUrl);
     router.refresh();
   }
+
+  const signupHref =
+    callbackUrl !== "/admin"
+      ? `/admin/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`
+      : "/admin/signup";
 
   return (
     <div className="w-full max-w-md rounded-2xl bg-white/95 p-8 shadow-2xl backdrop-blur">
@@ -72,7 +81,28 @@ export function AdminLoginForm() {
         >
           {loading ? "Signing in…" : "Sign in"}
         </button>
+        <AdminAuthSocialButtons callbackUrl={callbackUrl} disabled={loading} />
       </form>
+      <p className="mt-6 text-center text-sm text-neutral-600">
+        New here?{" "}
+        <Link href={signupHref} className="font-semibold text-emerald-700 hover:underline">
+          Create an account
+        </Link>
+      </p>
     </div>
+  );
+}
+
+export function AdminLoginForm() {
+  return (
+    <Suspense
+      fallback={
+        <div className="w-full max-w-md rounded-2xl bg-white/95 p-8 text-center text-sm text-neutral-500 shadow-2xl">
+          Loading…
+        </div>
+      }
+    >
+      <AdminLoginFormInner />
+    </Suspense>
   );
 }

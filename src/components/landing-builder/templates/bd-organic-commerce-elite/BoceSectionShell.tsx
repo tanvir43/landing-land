@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { useSectionStretchHeight } from "@/components/landing-builder/edit/SectionStretchContext";
 import {
   boceGutter,
   boceMax,
@@ -76,19 +77,29 @@ export function BoceSectionShell({
   children,
 }: BoceSectionShellProps) {
   const y = compact ? boceSectionYCompact : breath ? boceSectionYBreath : boceSectionY;
-  const base = `boce-section w-full min-w-0 ${y} ${TONE_BG[tone]} ${className}`.trim();
+  const stretchH = useSectionStretchHeight();
+  const stretchStyle: CSSProperties | undefined = stretchH
+    ? { minHeight: `${stretchH}px`, height: `${stretchH}px` }
+    : undefined;
+  const base =
+    `boce-section lp-stretch-section relative flex h-full min-h-full w-full flex-1 flex-col overflow-hidden ${y} ${TONE_BG[tone]} ${className}`.trim();
+  const inner = (
+    <div className={`${boceMax} ${boceGutter} ${innerClassName}`.trim()}>{children}</div>
+  );
 
   if (bleed) {
     return (
-      <section id={id} className={base}>
-        {children}
+      <section id={id} className={base} style={stretchStyle}>
+        {inner}
+        {stretchH ? <div className="min-h-0 flex-1" aria-hidden /> : null}
       </section>
     );
   }
 
   return (
-    <section id={id} className={base}>
-      <div className={`${boceMax} ${boceGutter} ${innerClassName}`.trim()}>{children}</div>
+    <section id={id} className={base} style={stretchStyle}>
+      {inner}
+      {stretchH ? <div className="min-h-0 flex-1" aria-hidden /> : null}
     </section>
   );
 }

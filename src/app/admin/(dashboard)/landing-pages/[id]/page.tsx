@@ -13,16 +13,18 @@ import { parseShowcaseGallery } from "@/lib/showcase-gallery";
 import { LandingPageEditor } from "@/components/admin/LandingPageEditor";
 import { ShowcaseToggleButton } from "@/components/admin/ShowcaseToggleButton";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export const metadata = {
   title: "Edit landing page | Sniporder Admin",
 };
 
-export default async function EditLandingPagePage({ params }: Props) {
+export default async function EditLandingPagePage({ params, searchParams }: Props) {
   const { tenantId, role } = await getTenantScopeOrRedirect();
   const canPurgeTenantImages = tenantMayDelete(role);
   const { id } = await params;
+  const sp = await searchParams;
+  const fromTemplate = sp.from === "template";
 
   const page = await prisma.landingPage.findFirst({
     where: { id, tenantId },
@@ -124,6 +126,8 @@ export default async function EditLandingPagePage({ params }: Props) {
         canPurgeTenantImages={canPurgeTenantImages}
         tenantTracking={tenantTracking}
         tenantBranding={tenantBranding}
+        initialDrawerOpen={fromTemplate}
+        initialTab={fromTemplate ? "blocks" : "settings"}
       />
     </div>
   );

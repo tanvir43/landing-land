@@ -68,7 +68,7 @@ export async function findTenantIdBySlug(slug: string): Promise<string | null> {
   const normalized = slug.trim().toLowerCase();
   if (!normalized) return null;
   const tenant = await prisma.tenant.findFirst({
-    where: { slug: normalized, isActive: true },
+    where: { slug: normalized, isActive: true, deletedAt: null },
     select: { id: true },
   });
   return tenant?.id ?? null;

@@ -1,4 +1,22 @@
 import type { LandingThemeLocale } from "@/lib/landing-blocks";
+import type { LandingProduct } from "@/components/landing/types";
+import {
+  isProductPriced,
+  packPriceFromProductLocalized,
+  shouldSyncPackPriceFromProduct,
+} from "@/lib/landing-product-deal-copy";
+import {
+  packBlockItemAt,
+  packDisplayTitle,
+  productDrivesPackVariants,
+  reorderVariantsForSelection,
+  variantPackDealNumbers,
+  variantPackDisplayPricing,
+} from "@/lib/pack-variant-sync";
+import {
+  productEffectivePrice,
+  productHasComparePrice,
+} from "@/components/landing-builder/LandingProductPrice";
 import { startsWithLeadingEmoji, stripLeadingEmoji } from "@/lib/strip-leading-emoji";
 
 /**
@@ -33,6 +51,11 @@ export function fspAnimateEntrance(
 /** Anchor href for in-page jump to the inline checkout block. */
 export function fspCheckoutHref(checkoutAnchorId: string | null): string {
   return checkoutAnchorId ? `#checkout-${checkoutAnchorId}` : "#lp-checkout";
+}
+
+export function fspScrollToCheckout(checkoutAnchorId: string | null): void {
+  const id = checkoutAnchorId ? `checkout-${checkoutAnchorId}` : "lp-checkout";
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 /** Default hero CTA copy — used when the page block leaves them empty. */
@@ -161,6 +184,47 @@ export function fspCleanPackTitle(title: string): string {
 
 export function fspMostPopularLabel(locale: LandingThemeLocale): string {
   return locale === "bn" ? "হট ডিল" : "Hot deal";
+}
+
+export function fspDefaultHeroTrustChips(locale: LandingThemeLocale): string[] {
+  return locale === "bn"
+    ? ["ক্যাশ অন ডেলিভারি", "দ্রুত ডেলিভারি", "১০০% অরিজিনাল", "৭ দিন রিটার্ন"]
+    : ["Cash on delivery", "Express delivery", "100% authentic", "7-day returns"];
+}
+
+export function fspDefaultCheckoutTrustChips(locale: LandingThemeLocale): string[] {
+  return locale === "bn"
+    ? ["ক্যাশ অন ডেলিভারি", "এক্সপ্রেস ডেলিভারি", "১০০% অরিজিনাল", "৭ দিন রিটার্ন"]
+    : ["Cash on delivery", "Express delivery", "100% authentic", "7-day returns"];
+}
+
+export function fspDefaultCheckoutNextSteps(locale: LandingThemeLocale): string[] {
+  return locale === "bn"
+    ? ["১৫ মিনিটে কনফার্মেশন কল", "প্যাক ও ডিসপ্যাচ", "হাতে পেয়ে পেমেন্ট"]
+    : ["15-min confirmation call", "Packed & dispatched", "Pay on delivery"];
+}
+
+export function fspDefaultLastPushAssurances(locale: LandingThemeLocale): string[] {
+  return locale === "bn"
+    ? ["ক্যাশ অন ডেলিভারি", "৭ দিন রিটার্ন", "১ মিনিটে চেকআউট"]
+    : ["Cash on delivery", "7-day returns", "1-minute checkout"];
+}
+
+export function fspDefaultCountdownUnitLabels(locale: LandingThemeLocale): string[] {
+  return locale === "bn" ? ["ঘণ্টা", "মিনিট", "সেকেন্ড"] : ["Hours", "Minutes", "Seconds"];
+}
+
+/** Resolve a string array field with locale defaults and stable edit paths. */
+export function fspResolveStringList(
+  stored: string[] | undefined,
+  defaults: string[],
+  editing: boolean,
+): { value: string; pathIndex: number }[] {
+  const count = Math.max(defaults.length, stored?.length ?? 0, editing ? defaults.length : 0);
+  return Array.from({ length: count }, (_, i) => ({
+    value: stored?.[i]?.trim() || defaults[i] || "",
+    pathIndex: i,
+  })).filter((row) => row.value || editing);
 }
 
 /**
@@ -295,4 +359,140 @@ export function fspPadCountdownDigits(
   const en = String(Math.max(0, Math.floor(n))).padStart(2, "0");
   if (locale !== "bn") return en;
   return en.replace(/[0-9]/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]!);
+}
+
+function fspFirstPriceInLine(line: string | null | undefined): number | null {
+  if (!line) return null;
+  const mrpMatch = line.match(/MRP\s*[৳]?\s*([0-9০-৯,.\s/\-]+)/i);
+  if (mrpMatch) {
+    const n = fspParsePriceNumber(mrpMatch[1]);
+    if (n) return n;
+  }
+  const takaMatch = line.match(/৳\s*([0-9০-৯,.\s/\-]+)/);
+  if (takaMatch) {
+    const n = fspParsePriceNumber(takaMatch[1]);
+    if (n) return n;
+  }
+  return fspParsePriceNumber(line);
+}
+
+type FspPackItem = { title: string; body: string };
+
+/** True when the pack body contains a parseable deal price line. */
+export function fspPackBodyHasDealPrice(body: string): boolean {
+  const { price } = fspParsePackBody(body);
+  const line = price?.trim();
+  if (!line) return false;
+  return /[৳$]/.test(line) || /\d/.test(line);
+}
+
+/**
+ * Featured packs default to catalog price — unless the author typed an
+ * explicit price in the pack body (inline edit), which always wins.
+ */
+export function fspShouldSyncPackPriceFromProduct(
+  item: FspPackItem,
+  index: number,
+  items: FspPackItem[],
+  product: LandingProduct,
+): boolean {
+  if (productDrivesPackVariants(product)) return false;
+  if (fspPackBodyHasDealPrice(item.body)) return false;
+  return (
+    isProductPriced(product) &&
+    shouldSyncPackPriceFromProduct(items, index, fspIsFeaturedPack)
+  );
+}
+
+export function fspPackDisplayPricing(
+  item: FspPackItem,
+  index: number,
+  items: FspPackItem[],
+  product: LandingProduct,
+  locale: LandingThemeLocale,
+): { detail: string | null; price: string | null; compare: string | null } {
+  const blockItem = packBlockItemAt(items, index, product, locale);
+  const variantPricing = variantPackDisplayPricing(
+    blockItem,
+    index,
+    product,
+    locale,
+    fspParsePackBody,
+  );
+  if (variantPricing) return variantPricing;
+
+  const parsed = fspParsePackBody(item.body);
+  if (!fspShouldSyncPackPriceFromProduct(item, index, items, product)) {
+    return parsed;
+  }
+  const productPack = packPriceFromProductLocalized(product, locale);
+  return { detail: parsed.detail, price: productPack.price, compare: productPack.compare };
+}
+
+export function fspPackDealNumbers(
+  item: FspPackItem,
+  index: number,
+  items: FspPackItem[],
+  product: LandingProduct,
+  locale: LandingThemeLocale,
+): { deal: number; mrp: number } {
+  const blockItem = packBlockItemAt(items, index, product, locale);
+  const variantDeals = variantPackDealNumbers(
+    blockItem,
+    index,
+    product,
+    locale,
+    fspParsePackBody,
+    fspFirstPriceInLine,
+  );
+  if (variantDeals) return variantDeals;
+
+  const parsed = fspParsePackBody(item.body);
+  const syncProduct = fspShouldSyncPackPriceFromProduct(item, index, items, product);
+  const productPack = syncProduct
+    ? packPriceFromProductLocalized(product, locale)
+    : null;
+  const priceLine = syncProduct ? productPack!.price : parsed.price;
+  const compareLine = syncProduct ? productPack!.compare : parsed.compare;
+  const dealFromBody = fspFirstPriceInLine(priceLine);
+  const mrpFromBody = fspFirstPriceInLine(compareLine);
+  const deal = dealFromBody ?? productEffectivePrice(product);
+  let mrp = mrpFromBody ?? deal;
+  if (mrp <= deal) {
+    mrp =
+      syncProduct && productHasComparePrice(product) ? product.price : deal;
+  }
+  return { deal, mrp };
+}
+
+export function fspProductForPackSelection(
+  product: LandingProduct,
+  item: FspPackItem,
+  index: number,
+  items: FspPackItem[],
+  locale: LandingThemeLocale,
+): LandingProduct {
+  const blockItem = packBlockItemAt(items, index, product, locale);
+  const packTitle = fspCleanPackTitle(packDisplayTitle(product, index, blockItem.title));
+  const { deal, mrp } = fspPackDealNumbers(blockItem, index, items, product, locale);
+  const hasCompare = mrp > deal;
+  const variants = productDrivesPackVariants(product)
+    ? reorderVariantsForSelection(product.variants, index)
+    : packTitle
+      ? [{ label: packTitle, price: deal }]
+      : product.variants;
+  return {
+    ...product,
+    name:
+      locale === "bn"
+        ? packTitle
+          ? `${product.name} — ${packTitle}`
+          : product.name
+        : packTitle
+          ? `${product.nameEn || product.name} — ${packTitle}`
+          : product.nameEn || product.name,
+    price: hasCompare ? mrp : deal,
+    discountPrice: hasCompare ? deal : null,
+    variants,
+  };
 }

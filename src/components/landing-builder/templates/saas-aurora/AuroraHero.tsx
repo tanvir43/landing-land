@@ -1,19 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
-import { landingImageObjectClassName } from "@/lib/landing-image-display";
-import { LANDING_MEDIA_PLACEHOLDER_PATH } from "@/lib/landing-media-placeholder";
 import { blockCtaButtonStyle } from "@/lib/cta-button-style";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableMediaSlot } from "@/components/landing-builder/edit/EditableMediaSlot";
+import { useEditController } from "@/components/landing-builder/edit/EditController";
 import { useHeavyMotionEnabled } from "./_motion";
-
-function splitHeading(heading: string): [string, string | null] {
-  const parts = heading.split(/\n+/).map((s) => s.trim()).filter(Boolean);
-  if (parts.length >= 2) return [parts[0]!, parts.slice(1).join(" ") || null];
-  return [heading, null];
-}
 
 export function AuroraHero({
   block,
@@ -25,13 +19,13 @@ export function AuroraHero({
   locale: LandingThemeLocale;
 }) {
   const reduced = useReducedMotion();
+  const editing = Boolean(useEditController());
   const meshDrift = useHeavyMotionEnabled(960);
   const primaryHref = checkoutAnchorId ? `#checkout-${checkoutAnchorId}` : "#";
   const secondaryHref = "#lp-features";
   const secondaryLabel = locale === "bn" ? "ফিচার দেখুন" : "Explore features";
   const ctaLabel = block.ctaLabel?.trim() || (locale === "bn" ? "শুরু করুন" : "Get started");
   const heroCtaStyle = blockCtaButtonStyle(block);
-  const [line1, line2] = splitHeading(block.heading);
   const leading = locale === "bn" ? "var(--lp-leading-bn)" : "var(--lp-leading-en)";
   const h1Weight = locale === "bn" ? 600 : 700;
 
@@ -72,37 +66,48 @@ export function AuroraHero({
         style={{ paddingTop: "max(3.5rem, var(--lp-section-y))" }}
       >
         <div className="min-w-0">
-          {block.eyebrow ? (
-            <p
+          {block.eyebrow || editing ? (
+            <EditableText
+              as="p"
+              blockId={block.id}
+              path="eyebrow"
+              value={block.eyebrow}
+              hideWhenEmpty={!editing}
+              placeholder="Eyebrow"
+              ariaLabel="Hero eyebrow"
               className="mb-4 inline-flex rounded-full border border-[var(--lp-primary-200)] bg-[var(--lp-primary-50)] px-3 py-1 font-semibold text-[var(--lp-primary-700)]"
               style={{ fontSize: "var(--lp-text-sm)" }}
-            >
-              {block.eyebrow}
-            </p>
+            />
           ) : null}
-          <h1
-            className="max-w-full text-balance break-words text-[var(--lp-text)] md:max-w-[20ch]"
+          <EditableText
+            as="h1"
+            blockId={block.id}
+            path="heading"
+            value={block.heading}
+            multiline
+            placeholder="Hero heading"
+            ariaLabel="Hero heading"
+            className="max-w-full text-balance break-words whitespace-pre-line text-[var(--lp-text)] md:max-w-[20ch]"
             style={{
               fontSize: "var(--lp-text-5xl)",
               lineHeight: leading,
               fontWeight: h1Weight,
               minHeight: locale === "bn" ? "clamp(3.2rem, 11vw, 6.5rem)" : undefined,
             }}
-          >
-            <span className="block">{line1}</span>
-            {line2 ? (
-              <span className="mt-1 block text-[var(--lp-primary-700)]" style={{ fontWeight: h1Weight }}>
-                {line2}
-              </span>
-            ) : null}
-          </h1>
-          {block.sub ? (
-            <p
+          />
+          {block.sub || editing ? (
+            <EditableText
+              as="p"
+              blockId={block.id}
+              path="sub"
+              value={block.sub}
+              hideWhenEmpty={!editing}
+              multiline
+              placeholder="Supporting text"
+              ariaLabel="Hero supporting text"
               className="mt-5 max-w-full break-words text-[var(--lp-muted)] md:max-w-xl"
               style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
-            >
-              {block.sub}
-            </p>
+            />
           ) : null}
           <div className="mt-8 flex min-w-0 flex-wrap items-center gap-3">
             <a
@@ -115,7 +120,14 @@ export function AuroraHero({
                 ...heroCtaStyle,
               }}
             >
-              {ctaLabel}
+              <EditableText
+                as="span"
+                blockId={block.id}
+                path="ctaLabel"
+                value={ctaLabel}
+                placeholder="Primary CTA"
+                ariaLabel="Hero primary button label"
+              />
               <ArrowRight className="h-4 w-4" aria-hidden />
             </a>
             <a
@@ -126,14 +138,25 @@ export function AuroraHero({
               {secondaryLabel}
             </a>
           </div>
-          <p
+          <EditableText
+            as="p"
+            blockId={block.id}
+            path="sectionEyebrow"
+            value={
+              block.sectionEyebrow?.trim() ||
+              (locale === "bn"
+                ? "নিরাপদ চেকআউট · দ্রুত অনবোর্ডিং · ডেডিকেটেড সাপোর্ট"
+                : "Secure checkout · Fast onboarding · Human support")
+            }
+            placeholder={
+              locale === "bn"
+                ? "নিরাপদ চেকআউট · দ্রুত অনবোর্ডিং · ডেডিকেটেড সাপোর্ট"
+                : "Secure checkout · Fast onboarding · Human support"
+            }
+            ariaLabel="Hero trust line"
             className="mt-6 text-[var(--lp-muted)]"
             style={{ fontSize: "var(--lp-text-sm)", lineHeight: leading }}
-          >
-            {locale === "bn"
-              ? "নিরাপদ চেকআউট · দ্রুত অনবোর্ডিং · ডেডিকেটেড সাপোর্ট"
-              : "Secure checkout · Fast onboarding · Human support"}
-          </p>
+          />
         </div>
 
         <div className="relative mx-auto min-w-0 w-full max-w-lg md:justify-self-end" id="lp-product">
@@ -157,25 +180,22 @@ export function AuroraHero({
                 </span>
               </div>
               <div className="relative aspect-[16/10] bg-gradient-to-br from-[var(--lp-primary-50)] via-[var(--lp-bg)] to-[var(--lp-surface-alt)]">
-                {block.bannerUrl ? (
-                  <Image
-                    src={block.bannerUrl}
-                    alt=""
-                    fill
-                    className={landingImageObjectClassName(block.bannerObjectFit, block.bannerObjectPosition)}
-                    sizes="(max-width: 768px) 100vw, 480px"
-                    priority
-                  />
-                ) : (
-                  <Image
-                    src={LANDING_MEDIA_PLACEHOLDER_PATH}
-                    alt=""
-                    fill
-                    className="object-cover object-center opacity-[0.72]"
-                    sizes="(max-width: 768px) 100vw, 480px"
-                    priority
-                  />
-                )}
+                <EditableMediaSlot
+                  blockId={block.id}
+                  slot="commerce.hero.banner"
+                  label="Hero product screenshot"
+                  src={block.bannerUrl?.trim() || null}
+                  alt=""
+                  priority
+                  className="h-full w-full"
+                  objectFit={block.bannerObjectFit}
+                  objectPosition={block.bannerObjectPosition}
+                  urlPath="bannerUrl"
+                  imageIdPath="bannerTenantImageId"
+                  fitPath="bannerObjectFit"
+                  positionPath="bannerObjectPosition"
+                  currentImageId={block.bannerTenantImageId}
+                />
               </div>
             </div>
           </motion.div>

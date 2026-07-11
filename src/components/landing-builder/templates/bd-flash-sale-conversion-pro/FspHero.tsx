@@ -12,7 +12,19 @@ import {
 } from "lucide-react";
 import type { LandingProduct } from "@/components/landing/types";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
-import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableMediaSlot } from "@/components/landing-builder/edit/EditableMediaSlot";
+import { useEditController } from "@/components/landing-builder/edit/EditController";
+import {
+  CommerceDealDiscountBadge,
+  CommerceDealPriceFields,
+} from "@/components/landing-builder/CommerceDealPriceFields";
+import {
+  AddItemButton,
+  RemoveItemButton,
+  RemoveSectionButton,
+  RestoreSectionButton,
+} from "@/components/landing-builder/edit/EditableItemControls";
 import {
   fspBadgeDelivery,
   fspBadgeDiscount,
@@ -29,8 +41,10 @@ import {
 import {
   fspCheckoutHref,
   fspDefaultHeroCta,
+  fspDefaultHeroTrustChips,
   fspLeadingVar,
   fspPreferCompactLayout,
+  fspResolveStringList,
   fspSectionAnchor,
   fspAnimateEntrance,
 } from "./fsp-utils";
@@ -93,59 +107,73 @@ export function FspHero({
   const compact = fspPreferCompactLayout(previewViewport);
   const leading = fspLeadingVar(locale);
   const defaults = fspDefaultHeroCta(locale);
+  const editing = Boolean(useEditController());
   const href = fspCheckoutHref(checkoutAnchorId);
   const ctaLabel = block.ctaLabel?.trim() || defaults.primary;
   const secondaryLabel = block.secondaryCtaLabel?.trim() || defaults.secondary;
   const banner = resolveHeroBanner(block, product);
+  const spotlightSrc = block.imageSectionUrl?.trim() || null;
+  const showSpotlight =
+    block.imageSectionEnabled !== false &&
+    ((block.imageSectionEnabled === true && Boolean(spotlightSrc)) ||
+      (editing &&
+        (block.imageSectionEnabled === true || block.imageSectionEnabled === undefined)));
 
   const dp = block.fdfDealPanel;
-  const discountLabel =
-    dp?.eyebrow?.trim() || (locale === "bn" ? "৬০% ছাড়" : "60% OFF");
-  const dealTitle =
-    dp?.title?.trim() ||
-    (locale === "bn" ? "শুরু মাত্র ৳ ১,২৯০" : "Starting at ৳ 1,290");
-  const dealCompare =
-    dp?.compareLine?.trim() || (locale === "bn" ? "MRP ৳ ২,৫০০" : "MRP ৳ 2,500");
-  const dealFooter =
-    dp?.footer?.trim() ||
-    (locale === "bn"
-      ? "ক্যাশ অন ডেলিভারি · ২৪ ঘণ্টায় কনফার্ম · ৭ দিন রিটার্ন"
-      : "Cash on delivery · confirm in 24h · 7-day returns");
-
-  const trustChips =
+  const showDealPanel = block.dealPanelHidden !== true;
+  const showBanner = block.bannerHidden !== true;
+  const dealEyebrowDefault = locale === "bn" ? "৬০% ছাড়" : "60% OFF";
+  const dealTitleDefault = locale === "bn" ? "শুরু মাত্র ৳ ১,২৯০" : "Starting at ৳ 1,290";
+  const dealCompareDefault = locale === "bn" ? "MRP ৳ ২,৫০০" : "MRP ৳ 2,500";
+  const dealFooterDefault =
     locale === "bn"
-      ? [
-          { icon: Wallet, label: "ক্যাশ অন ডেলিভারি" },
-          { icon: Truck, label: "দ্রুত ডেলিভারি" },
-          { icon: ShieldCheck, label: "১০০% অরিজিনাল" },
-          { icon: PackageCheck, label: "৭ দিন রিটার্ন" },
-        ]
-      : [
-          { icon: Wallet, label: "Cash on delivery" },
-          { icon: Truck, label: "Express delivery" },
-          { icon: ShieldCheck, label: "100% authentic" },
-          { icon: PackageCheck, label: "7-day returns" },
-        ];
+      ? "ক্যাশ অন ডেলিভারি · ২৪ ঘণ্টায় কনফার্ম · ৭ দিন রিটার্ন"
+      : "Cash on delivery · confirm in 24h · 7-day returns";
+  const discountLabel =
+    dp?.eyebrow?.trim() || dealEyebrowDefault;
+  const dealTitle = dp?.title?.trim() || dealTitleDefault;
+  const dealCompare = dp?.compareLine?.trim() || dealCompareDefault;
+  const dealFooter = dp?.footer?.trim() || dealFooterDefault;
 
-  const pulseLabel =
+  const stretchH = block.blockLayout?.minHeight;
+  const bannerStyle = stretchH ? { height: `${stretchH}px` } : undefined;
+  const bannerSlotClass = stretchH
+    ? "w-full h-full !aspect-auto !max-h-none"
+    : "w-full";
+
+  const trustChipDefaults = fspDefaultHeroTrustChips(locale);
+  const trustChips = fspResolveStringList(block.trustChips, trustChipDefaults, editing);
+  const trustIcons = [Wallet, Truck, ShieldCheck, PackageCheck] as const;
+
+  const megaOfferDefault = locale === "bn" ? "মেগা অফার" : "Mega offer";
+  const freeDeliveryDefault = locale === "bn" ? "ফ্রি ডেলিভারি" : "Free delivery";
+  const pulseDefault =
     locale === "bn" ? "১২৪ জন এখন অর্ডার করছেন" : "124 people ordering now";
+  const ordersStampDefault =
+    locale === "bn" ? "১২,৪৮০+ অর্ডার" : "12,480+ orders";
 
   const copyColumn = (
     <div className="min-w-0 w-full">
-      {block.eyebrow ? (
-        <motion.p
-          className={fspEyebrow}
-          style={{ lineHeight: leading }}
-          initial={animate ? { opacity: 0, y: -8 } : false}
-          animate={animate ? { opacity: 1, y: 0 } : undefined}
-          transition={{ duration: 0.4, ease: "easeOut" }}
-        >
-          <Zap className="h-3 w-3" aria-hidden />
-          {block.eyebrow}
-        </motion.p>
-      ) : null}
+      <motion.p
+        className={fspEyebrow}
+        style={{ lineHeight: leading }}
+        initial={animate ? { opacity: 0, y: -8 } : false}
+        animate={animate ? { opacity: 1, y: 0 } : undefined}
+        transition={{ duration: 0.4, ease: "easeOut" }}
+      >
+        <Zap className="h-3 w-3" aria-hidden />
+        <EditableText
+          as="span"
+          blockId={block.id}
+          path="eyebrow"
+          value={block.eyebrow}
+          hideWhenEmpty
+          placeholder="Eyebrow"
+          ariaLabel="Hero eyebrow"
+        />
+      </motion.p>
 
-      <motion.h1
+      <motion.div
         className={`${fspH1} mt-5 text-white`}
         style={{
           fontSize: compact
@@ -158,32 +186,79 @@ export function FspHero({
         animate={animate ? { opacity: 1, y: 0 } : undefined}
         transition={{ duration: 0.5, ease: "easeOut", delay: 0.05 }}
       >
-        {block.heading}
-      </motion.h1>
+        <EditableText
+          as="h1"
+          blockId={block.id}
+          path="heading"
+          value={block.heading}
+          placeholder="Hero heading"
+          ariaLabel="Hero heading"
+        />
+      </motion.div>
 
-      {block.sub ? (
-        <motion.p
-          className="mt-4 max-w-prose text-white/82"
-          style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
-          initial={animate ? { opacity: 0, y: 10 } : false}
-          animate={animate ? { opacity: 1, y: 0 } : undefined}
-          transition={{ duration: 0.5, ease: "easeOut", delay: 0.12 }}
-        >
-          {block.sub}
-        </motion.p>
-      ) : null}
-
-      {/* Price block — dominant numeric hierarchy */}
       <motion.div
-        className="mt-7 flex flex-wrap items-end gap-x-4 gap-y-1"
+        className="mt-4 max-w-prose text-white/82"
+        style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
         initial={animate ? { opacity: 0, y: 10 } : false}
         animate={animate ? { opacity: 1, y: 0 } : undefined}
-        transition={{ duration: 0.5, ease: "easeOut", delay: 0.18 }}
+        transition={{ duration: 0.5, ease: "easeOut", delay: 0.12 }}
       >
-        <p className={`${fspPriceHuge} text-[#FACC15]`}>{dealTitle}</p>
-        <p className={`${fspPriceStrike} mb-1 text-white/65`}>{dealCompare}</p>
-        <span className={fspBadgeOffer}>{discountLabel}</span>
+        <EditableText
+          as="p"
+          blockId={block.id}
+          path="sub"
+          value={block.sub}
+          hideWhenEmpty
+          multiline
+          placeholder="Supporting text"
+          ariaLabel="Hero supporting text"
+        />
       </motion.div>
+
+      {/* Price block — dominant numeric hierarchy (hide via dealPanelHidden) */}
+      {showDealPanel ? (
+        <motion.div
+          className="relative mt-7 flex flex-wrap items-end gap-x-4 gap-y-1"
+          initial={animate ? { opacity: 0, y: 10 } : false}
+          animate={animate ? { opacity: 1, y: 0 } : undefined}
+          transition={{ duration: 0.5, ease: "easeOut", delay: 0.18 }}
+        >
+          <RemoveSectionButton
+            blockId={block.id}
+            hiddenPath="dealPanelHidden"
+            title="Remove price block"
+            className="absolute -left-1 top-0 z-[10] inline-flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-white shadow-md transition hover:bg-red-700"
+          />
+          <CommerceDealPriceFields
+            product={product}
+            locale={locale}
+            blockId={block.id}
+            titleStyle="starting"
+            dealTitle={dealTitle}
+            dealCompare={dealCompare}
+            titleClassName={`${fspPriceHuge} text-[#FACC15]`}
+            compareClassName={`${fspPriceStrike} mb-1 text-white/65`}
+            titlePlaceholder={dealTitleDefault}
+            comparePlaceholder={dealCompareDefault}
+          />
+          <span className={fspBadgeOffer}>
+            <CommerceDealDiscountBadge
+              product={product}
+              locale={locale}
+              blockId={block.id}
+              fallback={discountLabel}
+            />
+          </span>
+        </motion.div>
+      ) : editing ? (
+        <div className="mt-7 flex justify-start">
+          <RestoreSectionButton
+            blockId={block.id}
+            hiddenPath="dealPanelHidden"
+            label={locale === "bn" ? "মূল্য ব্লক যোগ করুন" : "Add price block"}
+          />
+        </div>
+      ) : null}
 
       <motion.div
         className="mt-7 flex w-full flex-col gap-3 sm:max-w-xl sm:flex-row sm:items-center"
@@ -193,7 +268,14 @@ export function FspHero({
       >
         <a href={href} className={fspCtaPrimary}>
           <ShoppingBag className="h-4 w-4" aria-hidden />
-          {ctaLabel}
+          <EditableText
+            as="span"
+            blockId={block.id}
+            path="ctaLabel"
+            value={ctaLabel}
+            placeholder={defaults.primary}
+            ariaLabel="Hero primary button label"
+          />
           <span
             aria-hidden
             className="ml-1 inline-block transition-transform group-hover:translate-x-0.5"
@@ -202,22 +284,38 @@ export function FspHero({
           </span>
         </a>
         <a href={fspSectionAnchor.rail} className={fspCtaOutlineOnDark}>
-          {secondaryLabel}
+          <EditableText
+            as="span"
+            blockId={block.id}
+            path="secondaryCtaLabel"
+            value={secondaryLabel}
+            placeholder={defaults.secondary}
+            ariaLabel="Hero secondary link label"
+          />
         </a>
       </motion.div>
 
-      <motion.p
-        className="mt-5 text-[12px] font-semibold leading-snug text-white/72"
-        initial={animate ? { opacity: 0 } : false}
-        animate={animate ? { opacity: 1 } : undefined}
-        transition={{ duration: 0.5, ease: "easeOut", delay: 0.32 }}
-      >
-        <ShieldCheck
-          className="-mt-0.5 mr-1.5 inline-block h-4 w-4 text-[#FACC15]"
-          aria-hidden
-        />
-        {dealFooter}
-      </motion.p>
+      {showDealPanel ? (
+        <motion.p
+          className="mt-5 text-[12px] font-semibold leading-snug text-white/72"
+          initial={animate ? { opacity: 0 } : false}
+          animate={animate ? { opacity: 1 } : undefined}
+          transition={{ duration: 0.5, ease: "easeOut", delay: 0.32 }}
+        >
+          <ShieldCheck
+            className="-mt-0.5 mr-1.5 inline-block h-4 w-4 text-[#FACC15]"
+            aria-hidden
+          />
+          <EditableText
+            as="span"
+            blockId={block.id}
+            path="fdfDealPanel.footer"
+            value={dealFooter}
+            placeholder={dealFooterDefault}
+            ariaLabel="Deal panel footer"
+          />
+        </motion.p>
+      ) : null}
 
       <motion.ul
         className="mt-5 flex flex-wrap gap-2"
@@ -226,13 +324,38 @@ export function FspHero({
         animate={animate ? { opacity: 1, y: 0 } : undefined}
         transition={{ duration: 0.5, ease: "easeOut", delay: 0.36 }}
       >
-        {trustChips.map(({ icon: Icon, label }) => (
-          <li key={label} className={fspTrustChipDark}>
-            <Icon className="h-3.5 w-3.5 text-[#FACC15]" aria-hidden />
-            <span>{label}</span>
-          </li>
-        ))}
+        {trustChips.map(({ value, pathIndex }) => {
+          const Icon = trustIcons[pathIndex % trustIcons.length] ?? Wallet;
+          return (
+            <li key={pathIndex} className={`${fspTrustChipDark} relative`}>
+              <RemoveItemButton
+                blockId={block.id}
+                arrayPath="trustChips"
+                index={pathIndex}
+                variant="chip"
+              />
+              <Icon className="h-3.5 w-3.5 text-[#FACC15]" aria-hidden />
+              <EditableText
+                as="span"
+                blockId={block.id}
+                path={`trustChips.${pathIndex}`}
+                value={value}
+                placeholder="Trust badge"
+                ariaLabel={`Hero trust badge ${pathIndex + 1}`}
+                removable={false}
+              />
+            </li>
+          );
+        })}
       </motion.ul>
+      {editing ? (
+        <AddItemButton
+          blockId={block.id}
+          arrayPath="trustChips"
+          item="Trust badge"
+          label="Add trust badge"
+        />
+      ) : null}
     </div>
   );
 
@@ -243,39 +366,113 @@ export function FspHero({
       animate={animate ? { opacity: 1, scale: 1 } : undefined}
       transition={animate ? { duration: 0.7, ease: "easeOut" } : undefined}
     >
+      {showBanner ? (
+        <>
       {/* Floating tilted discount badge — top-right */}
-      <motion.div
-        className={`${fspBadgeDiscount} absolute -right-2 top-3 z-30 rotate-[-6deg] sm:-right-4 sm:top-5`}
-        initial={animate ? { opacity: 0, scale: 0.6, rotate: 12 } : false}
-        animate={animate ? { opacity: 1, scale: 1, rotate: -6 } : undefined}
-        transition={{ duration: 0.55, ease: "easeOut", delay: 0.4 }}
-      >
-        <span className="text-[10px] tracking-[0.18em]">
-          {locale === "bn" ? "মেগা অফার" : "Mega offer"}
-        </span>
-        <span className="font-display text-[clamp(1.6rem,5vw,2.4rem)] leading-none">
-          {discountLabel}
-        </span>
-      </motion.div>
+      {showDealPanel ? (
+        <motion.div
+          className={`${fspBadgeDiscount} absolute -right-2 top-3 z-30 rotate-[-6deg] sm:-right-4 sm:top-5`}
+          initial={animate ? { opacity: 0, scale: 0.6, rotate: 12 } : false}
+          animate={animate ? { opacity: 1, scale: 1, rotate: -6 } : undefined}
+          transition={{ duration: 0.55, ease: "easeOut", delay: 0.4 }}
+        >
+          <span className="text-[10px] tracking-[0.18em]">
+            <EditableText
+              as="span"
+              blockId={block.id}
+              path="sectionLabel"
+              value={block.sectionLabel?.trim() || megaOfferDefault}
+              placeholder={megaOfferDefault}
+              ariaLabel="Mega offer badge"
+            />
+          </span>
+          <span className="font-display text-[clamp(1.6rem,5vw,2.4rem)] leading-none">
+            <CommerceDealDiscountBadge
+              product={product}
+              locale={locale}
+              blockId={block.id}
+              fallback={discountLabel}
+            />
+          </span>
+        </motion.div>
+      ) : null}
 
       {/* "Free delivery" pill — top-left */}
       <span
         className={`${fspBadgeDelivery} absolute -left-1.5 top-3 z-20 sm:-left-3 sm:top-5`}
       >
         <Truck className="h-3 w-3" aria-hidden />
-        {locale === "bn" ? "ফ্রি ডেলিভারি" : "Free delivery"}
+        <EditableText
+          as="span"
+          blockId={block.id}
+          path="sectionEyebrow"
+          value={block.sectionEyebrow?.trim() || freeDeliveryDefault}
+          placeholder={freeDeliveryDefault}
+          ariaLabel="Free delivery badge"
+        />
       </span>
 
-      <div className="relative">
-        <LandingMediaSlot
+      <div className="relative" style={bannerStyle} data-lp-hero-banner>
+        <RemoveSectionButton
+          blockId={block.id}
+          hiddenPath="bannerHidden"
+          title="Remove hero image"
+          className="absolute right-2 top-2 z-40"
+        />
+        <EditableMediaSlot
+          blockId={block.id}
           slot="fsp.hero.product"
+          label="Hero product image"
           src={banner}
           alt=""
           priority
-          className="w-full"
+          className={bannerSlotClass}
+          wrapperClassName={stretchH ? "h-full" : undefined}
           objectFit={block.bannerObjectFit ?? "cover"}
           objectPosition={block.bannerObjectPosition}
+          urlPath="bannerUrl"
+          imageIdPath="bannerTenantImageId"
+          fitPath="bannerObjectFit"
+          positionPath="bannerObjectPosition"
+          currentImageId={block.bannerTenantImageId}
         />
+
+        {showSpotlight ? (
+          <div className="absolute -left-2 top-1/2 z-20 w-[28%] -translate-y-1/2 sm:-left-4 sm:w-[32%]">
+            <RemoveSectionButton
+              blockId={block.id}
+              hiddenPath="imageSectionEnabled"
+              hideValue={false}
+              title="Remove spotlight image"
+              className="absolute -left-1 -top-1 z-30"
+            />
+            <EditableMediaSlot
+              blockId={block.id}
+              slot="fsp.hero.spotlight"
+              label="Spotlight tile"
+              src={spotlightSrc}
+              alt=""
+              className="w-full"
+              objectFit={block.imageSectionObjectFit}
+              objectPosition={block.imageSectionObjectPosition}
+              urlPath="imageSectionUrl"
+              imageIdPath="imageSectionTenantImageId"
+              fitPath="imageSectionObjectFit"
+              positionPath="imageSectionObjectPosition"
+              currentImageId={block.imageSectionTenantImageId}
+            />
+          </div>
+        ) : editing ? (
+          <div className="absolute -left-2 top-1/2 z-20 w-[28%] -translate-y-1/2 sm:-left-4 sm:w-[32%]">
+            <RestoreSectionButton
+              blockId={block.id}
+              hiddenPath="imageSectionEnabled"
+              restoreValue={true}
+              label={locale === "bn" ? "স্পটলাইট ইমেজ যোগ করুন" : "Add spotlight image"}
+              className="w-full rounded-lg border border-dashed border-emerald-400 bg-white/90 px-2 py-3 text-center text-[10px] font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50"
+            />
+          </div>
+        ) : null}
 
         {/* Saturated red glow under the product photo — energy ground */}
         <div
@@ -302,15 +499,37 @@ export function FspHero({
           />
         </span>
         <span className="font-display text-[11.5px] font-extrabold uppercase tracking-[0.1em] text-[#0F172A]">
-          {pulseLabel}
+          <EditableText
+            as="span"
+            blockId={block.id}
+            path="imageCaption"
+            value={block.imageCaption?.trim() || pulseDefault}
+            placeholder={pulseDefault}
+            ariaLabel="Order pulse label"
+          />
         </span>
       </motion.div>
 
       {/* "Verified buyers" stamp — bottom-right */}
       <span className="absolute -bottom-4 right-3 z-30 inline-flex items-center gap-1.5 rounded-md bg-[#0F172A] px-2.5 py-1.5 font-display text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#FACC15] shadow-[0_14px_28px_-12px_rgba(15,23,42,0.55)] sm:-bottom-5 sm:right-6">
         <CircleDot className="h-3 w-3 text-[#FACC15]" aria-hidden />
-        {locale === "bn" ? "১২,৪৮০+ অর্ডার" : "12,480+ orders"}
+        <EditableText
+          as="span"
+          blockId={block.id}
+          path="stickySubline"
+          value={block.stickySubline?.trim() || ordersStampDefault}
+          placeholder={ordersStampDefault}
+          ariaLabel="Orders stamp"
+        />
       </span>
+        </>
+      ) : editing ? (
+        <RestoreSectionButton
+          blockId={block.id}
+          hiddenPath="bannerHidden"
+          label={locale === "bn" ? "হিরো ইমেজ ফিরিয়ে আনুন" : "Restore hero image"}
+        />
+      ) : null}
     </motion.div>
   );
 
@@ -344,20 +563,24 @@ export function FspHero({
             className={
               compact
                 ? "min-w-0 order-2"
-                : "min-w-0 order-1 lg:col-span-7 lg:order-1"
+                : `min-w-0 order-1 lg:order-1 ${
+                    showBanner || editing ? "lg:col-span-7" : "lg:col-span-12"
+                  }`
             }
           >
             {copyColumn}
           </div>
-          <div
-            className={
-              compact
-                ? "min-w-0 order-1"
-                : "min-w-0 order-2 lg:col-span-5 lg:order-2"
-            }
-          >
-            {productColumn}
-          </div>
+          {showBanner || editing ? (
+            <div
+              className={
+                compact
+                  ? "min-w-0 order-1"
+                  : "min-w-0 order-2 lg:col-span-5 lg:order-2"
+              }
+            >
+              {productColumn}
+            </div>
+          ) : null}
         </div>
       </div>
 

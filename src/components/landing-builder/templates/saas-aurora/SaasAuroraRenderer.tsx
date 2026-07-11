@@ -17,6 +17,7 @@ import { AuroraComparison } from "./AuroraComparison";
 import { AuroraFaq } from "./AuroraFaq";
 import { AuroraCta } from "./AuroraCta";
 import { auroraAnimateEntrance } from "./_motion";
+import { CommerceStickyRail } from "../../CommerceStickyRail";
 
 /**
  * Bespoke "SaaS Aurora" product-led layout. Dispatches template-seeded
@@ -153,11 +154,25 @@ export function SaasAuroraRenderer({
         blockId={block.id}
         blockType={block.type}
         highlight={highlight}
+        blockLayout={block.blockLayout}
+        styles={block.styles}
+          hiddenTextFields={block.hiddenTextFields}
       >
         {el}
       </BlockHighlightWrap>,
     );
   });
 
-  return <>{rendered}</>;
+  return (
+    <>
+      {rendered}
+      <CommerceStickyRail
+        product={product}
+        checkoutAnchorId={checkoutAnchorId}
+        locale={locale}
+        previewViewport={previewViewport}
+        ctaLabel={locale === "bn" ? "শুরু করুন" : "Get started"}
+      />
+    </>
+  );
 }

@@ -9,11 +9,11 @@ const IMG = {
   solution:
     "https://images.unsplash.com/photo-1606787366850-de6330128bfc?auto=format&fit=crop&w=1500&q=80",
   packStarter:
-    "https://images.unsplash.com/photo-1513885535751-8b9238bd345a?auto=format&fit=crop&w=1080&q=80",
+    "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1080&q=80",
   packFamily:
-    "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=1080&q=80",
+    "https://images.unsplash.com/photo-1586201375761-838a006a7118?auto=format&fit=crop&w=1080&q=80",
   packTrial:
-    "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1080&q=80",
+    "https://images.unsplash.com/photo-1606787366850-de6330128bfc?auto=format&fit=crop&w=1080&q=80",
 } as const;
 
 const template: LandingTemplate = {

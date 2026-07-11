@@ -3,7 +3,13 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, MessageCircle, Star, BadgeCheck } from "lucide-react";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
-import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableMediaSlot } from "@/components/landing-builder/edit/EditableMediaSlot";
+import { useEditController } from "@/components/landing-builder/edit/EditController";
+import {
+  AddItemButton,
+  RemoveItemButton,
+} from "@/components/landing-builder/edit/EditableItemControls";
 import { FspSectionShell } from "./FspSectionShell";
 import { fspCardChat, fspChapter, fspH2 } from "./fsp-layout";
 import { fspLeadingVar, fspAnimateEntrance, fspSectionEyebrow } from "./fsp-utils";
@@ -43,8 +49,13 @@ export function FspReviewsWall({
   const reduced = useReducedMotion();
   const animate = fspAnimateEntrance(preview, reduced, previewViewport);
   const leading = fspLeadingVar(locale);
+  const editing = Boolean(useEditController());
   const items = block.items;
-  if (items.length === 0) return null;
+  if (items.length === 0 && !editing) return null;
+
+  const asideDefault = locale === "bn" ? "১,২০০+ ভেরিফায়েড রিভিউ" : "1,200+ verified reviews";
+  const verifiedReviewDefault = locale === "bn" ? "ভেরিফায়েড রিভিউ" : "Verified review";
+  const verifiedOrderDefault = locale === "bn" ? "ভেরিফায়েড অর্ডার" : "Verified order";
 
   return (
     <FspSectionShell tone="paper" breath id="lp-customer-reviews-anchor">
@@ -52,20 +63,39 @@ export function FspReviewsWall({
         <div className="mx-auto max-w-2xl text-center">
           <p className={`${fspChapter} justify-center`}>
             <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
-            {fspSectionEyebrow(locale, "customer-reviews")}
+            <EditableText
+              as="span"
+              blockId={block.id}
+              path="sectionEyebrow"
+              value={block.sectionEyebrow?.trim() || fspSectionEyebrow(locale, "customer-reviews")}
+              placeholder={fspSectionEyebrow(locale, "customer-reviews")}
+              ariaLabel="Reviews section eyebrow"
+            />
           </p>
-          {block.heading ? (
-            <h2
+          {block.heading || editing ? (
+            <EditableText
+              as="h2"
+              blockId={block.id}
+              path="heading"
+              value={block.heading}
+              hideWhenEmpty={!editing}
+              placeholder="Section heading"
+              ariaLabel="Reviews heading"
               className={`${fspH2} mt-3 text-[#0F172A]`}
               style={{ lineHeight: locale === "bn" ? 1.22 : 1.08 }}
-            >
-              {block.heading}
-            </h2>
+            />
           ) : null}
-          {block.asideCaption ? (
+          {block.asideCaption || editing ? (
             <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#FACC15] px-3 py-1 font-display text-[12px] font-extrabold uppercase tracking-[0.12em] text-[#0F172A]">
               <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
-              {block.asideCaption}
+              <EditableText
+                as="span"
+                blockId={block.id}
+                path="asideCaption"
+                value={block.asideCaption?.trim() || asideDefault}
+                placeholder={asideDefault}
+                ariaLabel="Reviews aside caption"
+              />
             </p>
           ) : null}
         </div>
@@ -75,31 +105,56 @@ export function FspReviewsWall({
           {items.map((it, i) => (
             <ReviewBubble
               key={i}
+              block={block}
               item={it}
               index={i}
-              locale={locale}
               leading={leading}
               animate={animate}
+              editing={editing}
+              verifiedReviewDefault={verifiedReviewDefault}
+              verifiedOrderDefault={verifiedOrderDefault}
+              verifiedReviewLabel={block.sectionLabel?.trim() || verifiedReviewDefault}
+              verifiedOrderLabel={block.subheading?.trim() || verifiedOrderDefault}
             />
           ))}
         </div>
+        {editing ? (
+          <div className="mt-6 flex justify-center">
+            <AddItemButton
+              blockId={block.id}
+              arrayPath="items"
+              item={{ name: "Customer", body: "Review text", rating: 5 }}
+              label="Add review"
+            />
+          </div>
+        ) : null}
       </div>
     </FspSectionShell>
   );
 }
 
 function ReviewBubble({
+  block,
   item,
   index,
-  locale,
   leading,
   animate,
+  editing,
+  verifiedReviewDefault,
+  verifiedOrderDefault,
+  verifiedReviewLabel,
+  verifiedOrderLabel,
 }: {
+  block: Block;
   item: Block["items"][number];
   index: number;
-  locale: LandingThemeLocale;
   leading: string;
   animate: boolean;
+  editing: boolean;
+  verifiedReviewDefault: string;
+  verifiedOrderDefault: string;
+  verifiedReviewLabel: string;
+  verifiedOrderLabel: string;
 }) {
   const rating = Math.max(0, Math.min(5, item.rating ?? 5));
   const hasPhoto = Boolean(item.imageUrl?.trim());
@@ -107,16 +162,24 @@ function ReviewBubble({
 
   return (
     <motion.figure
-      className={`${fspCardChat} mb-4 inline-block w-full break-inside-avoid overflow-hidden ${accentRot}`}
+      className={`${fspCardChat} relative mb-4 inline-block w-full break-inside-avoid overflow-hidden ${accentRot}`}
       initial={animate ? { opacity: 0, y: 18 } : false}
       whileInView={animate ? { opacity: 1, y: 0 } : undefined}
       viewport={{ once: true, margin: "-60px" }}
       transition={{ duration: 0.5, ease: "easeOut", delay: index * 0.05 }}
     >
+      <RemoveItemButton blockId={block.id} arrayPath="items" index={index} />
       <div className="flex items-center gap-2 border-b border-[color-mix(in_srgb,#0F172A_8%,#E5E7EB)] bg-[#FACC15]/12 px-4 py-2.5">
         <MessageCircle className="h-3.5 w-3.5 text-[#F97316]" aria-hidden />
         <span className="font-display text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0F172A]/70">
-          {locale === "bn" ? "ভেরিফায়েড রিভিউ" : "Verified review"}
+          <EditableText
+            as="span"
+            blockId={block.id}
+            path="sectionLabel"
+            value={verifiedReviewLabel}
+            placeholder={verifiedReviewDefault}
+            ariaLabel="Verified review badge"
+          />
         </span>
         <span className="ml-auto flex items-center gap-0.5" aria-label={`${rating} of 5`}>
           {Array.from({ length: 5 }).map((_, si) => (
@@ -133,19 +196,34 @@ function ReviewBubble({
       </div>
 
       <div className="px-4 py-4 sm:px-5 sm:py-5">
-        {hasPhoto ? (
-          <LandingMediaSlot
+        {hasPhoto || editing ? (
+          <EditableMediaSlot
+            blockId={block.id}
             slot="fsp.proof.review"
-            src={item.imageUrl ?? null}
+            label={`Review ${index + 1} image`}
+            src={item.imageUrl?.trim() || null}
             alt=""
             className="w-full"
+            urlPath={`items.${index}.imageUrl`}
+            imageIdPath={`items.${index}.imageTenantImageId`}
+            currentImageId={item.imageTenantImageId}
           />
         ) : (
           <blockquote
             className="font-display text-[14px] font-semibold text-[#0F172A] sm:text-[14.5px]"
             style={{ lineHeight: leading }}
           >
-            &ldquo;{item.body}&rdquo;
+            &ldquo;
+            <EditableText
+              as="span"
+              blockId={block.id}
+              path={`items.${index}.body`}
+              value={item.body}
+              multiline
+              placeholder="Review text"
+              ariaLabel={`Review ${index + 1} body`}
+            />
+            &rdquo;
           </blockquote>
         )}
 
@@ -154,12 +232,25 @@ function ReviewBubble({
             {(item.name?.trim()?.[0] || "?").toUpperCase()}
           </span>
           <span className="min-w-0">
-            <span className="block truncate font-display text-[13px] font-extrabold text-[#0F172A]">
-              {item.name}
-            </span>
+            <EditableText
+              as="span"
+              blockId={block.id}
+              path={`items.${index}.name`}
+              value={item.name}
+              placeholder="Name"
+              ariaLabel={`Review ${index + 1} name`}
+              className="block truncate font-display text-[13px] font-extrabold text-[#0F172A]"
+            />
             <span className="block text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#64748B]">
               <Check className="-mt-0.5 mr-1 inline-block h-3 w-3 text-[#16A34A]" aria-hidden />
-              {locale === "bn" ? "ভেরিফায়েড অর্ডার" : "Verified order"}
+              <EditableText
+                as="span"
+                blockId={block.id}
+                path="subheading"
+                value={verifiedOrderLabel}
+                placeholder={verifiedOrderDefault}
+                ariaLabel="Verified order label"
+              />
             </span>
           </span>
         </figcaption>

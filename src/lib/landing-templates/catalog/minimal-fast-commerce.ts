@@ -6,7 +6,7 @@ const IMG = {
   hero: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1600&q=80",
   watch: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80",
   earbuds: "https://images.unsplash.com/photo-1590658268037-6bf7b8c1566e?auto=format&fit=crop&w=800&q=80",
-  chopper: "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80",
+  chopper: "https://images.unsplash.com/photo-1586201375761-838a006a7118?auto=format&fit=crop&w=800&q=80",
   lamp: "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=800&q=80",
 } as const;
 

@@ -4,19 +4,20 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ShoppingBag, HandHeart, ShieldCheck } from "lucide-react";
 import type { LandingProduct } from "@/components/landing/types";
-import type { LandingThemeLocale } from "@/lib/landing-blocks";
+import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableProductText } from "@/components/landing-builder/edit/EditableProductText";
+import { LandingProductPrice } from "@/components/landing-builder/LandingProductPrice";
 import { tbsCheckoutHref } from "./tbs-utils";
 
-function formatPrice(n: number): string {
-  return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(n);
-}
-
 export function TbsStickyTrustRail({
+  heroBlock,
   product,
   checkoutAnchorId,
   locale,
   previewViewport,
 }: {
+  heroBlock?: Extract<LandingBlock, { type: "hero" }> | null;
   product: LandingProduct;
   checkoutAnchorId: string | null;
   locale: LandingThemeLocale;
@@ -43,16 +44,15 @@ export function TbsStickyTrustRail({
 
   const visible = previewViewport === "mobile" || scrolled;
   const href = tbsCheckoutHref(checkoutAnchorId);
-  const price = product.discountPrice ?? product.price;
-  const hasDiscount =
-    product.discountPrice != null &&
-    product.discountPrice > 0 &&
-    product.discountPrice < product.price;
-  const ctaLabel = locale === "bn" ? "নিরাপদে অর্ডার" : "Order safely";
-  const subline =
+  const stickyCtaDefault = locale === "bn" ? "নিরাপদে অর্ডার" : "Order safely";
+  const sublineDefault =
     locale === "bn" ? "বিশ্বস্ত ব্র্যান্ড · COD" : "Trusted brand · COD";
+  const secureBarDefault = locale === "bn" ? "নিরাপদ চেকআউট" : "Secure checkout";
+  const ctaLabel = heroBlock?.stickyCtaLabel?.trim() || stickyCtaDefault;
+  const subline = heroBlock?.stickySubline?.trim() || sublineDefault;
   const productName =
     locale === "bn" ? product.name || product.nameEn : product.nameEn || product.name;
+  const productNamePath = locale === "bn" ? "name" : "nameEn";
 
   return (
     <AnimatePresence>
@@ -69,7 +69,18 @@ export function TbsStickyTrustRail({
             <div className="flex items-center gap-1.5 border-b border-[color-mix(in_srgb,#166534_10%,#E7E5E4)] bg-[#FFF7ED] px-3 py-1">
               <ShieldCheck className="h-3 w-3 text-[#166534]" aria-hidden />
               <span className="font-display text-[10px] font-bold uppercase tracking-[0.14em] text-[#166534]">
-                {locale === "bn" ? "নিরাপদ চেকআউট" : "Secure checkout"}
+                {heroBlock ? (
+                  <EditableText
+                    as="span"
+                    blockId={heroBlock.id}
+                    path="sectionLabel"
+                    value={heroBlock.sectionLabel?.trim() || secureBarDefault}
+                    placeholder={secureBarDefault}
+                    ariaLabel="Sticky bar secure checkout label"
+                  />
+                ) : (
+                  secureBarDefault
+                )}
               </span>
             </div>
             <div className="flex items-center gap-3 px-2.5 py-2.5">
@@ -82,20 +93,33 @@ export function TbsStickyTrustRail({
                 </span>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-display text-[13px] font-bold text-[#1C1917]">
-                  {productName}
-                </p>
+                <EditableProductText
+                  as="p"
+                  path={productNamePath}
+                  value={productName}
+                  placeholder="Product name"
+                  ariaLabel="Sticky bar product name"
+                  className="truncate font-display text-[13px] font-bold text-[#1C1917]"
+                />
                 <p className="mt-0.5 text-[11px] text-[#78716C]">
-                  <span className="font-bold tabular-nums text-[#166534]">
-                    ৳{formatPrice(price)}
-                  </span>
-                  {hasDiscount ? (
-                    <span className="ml-1.5 line-through tabular-nums opacity-60">
-                      ৳{formatPrice(product.price)}
-                    </span>
-                  ) : null}
+                  <LandingProductPrice
+                    product={product}
+                    className="inline font-bold tabular-nums text-[#166534]"
+                    compareClassName="ml-1.5 line-through tabular-nums opacity-60"
+                  />
                   <span className="mx-1">·</span>
-                  {subline}
+                  {heroBlock ? (
+                    <EditableText
+                      as="span"
+                      blockId={heroBlock.id}
+                      path="stickySubline"
+                      value={subline}
+                      placeholder={sublineDefault}
+                      ariaLabel="Sticky bar subline"
+                    />
+                  ) : (
+                    subline
+                  )}
                 </p>
               </div>
               <a
@@ -103,7 +127,18 @@ export function TbsStickyTrustRail({
                 className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#166534] px-4 font-display text-[12.5px] font-semibold text-white shadow-[0_12px_24px_-8px_rgba(22,101,52,0.5)] ring-1 ring-inset ring-white/20"
               >
                 <ShoppingBag className="h-3.5 w-3.5" aria-hidden />
-                {ctaLabel}
+                {heroBlock ? (
+                  <EditableText
+                    as="span"
+                    blockId={heroBlock.id}
+                    path="stickyCtaLabel"
+                    value={ctaLabel}
+                    placeholder={stickyCtaDefault}
+                    ariaLabel="Sticky bar CTA"
+                  />
+                ) : (
+                  ctaLabel
+                )}
               </a>
             </div>
           </div>

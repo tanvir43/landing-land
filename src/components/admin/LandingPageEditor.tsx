@@ -13,11 +13,16 @@ import {
   type LandingImageObjectPosition,
   type LandingBlock,
   type LandingBlockType,
+  type ImageTextItem,
   type SectionNavItem,
   type LandingSeo,
   type LandingTheme,
   type LandingTracking,
   type AnnouncementBar,
+  type AnnouncementBarEditorState,
+  announcementBarEditorStateFromParsed,
+  announcementBarForPreview,
+  serializeAnnouncementBar,
   createEmptyBlock,
   parseBlocks,
   parseSeo,
@@ -27,6 +32,7 @@ import {
   serializeLandingTrackingForPersist,
 } from "@/lib/landing-blocks";
 import { LandingPageView } from "@/components/landing-builder/LandingPageView";
+import { imageTextUsesMultiColumn } from "@/components/landing-builder/blocks/ImageTextBlock";
 import type { LandingSettings } from "@/components/landing/types";
 import {
   parseTenantBranding,
@@ -66,6 +72,7 @@ import { resolveLandingMetaPixel } from "@/lib/meta-pixel/resolve-meta-pixel";
 import { resolveLandingGA4 } from "@/lib/ga4/resolve-landing-ga4";
 import { FULL_BLEED_BESPOKE_TEMPLATE_IDS } from "@/components/landing-builder/templates/registry";
 import { ImageUploadZone } from "@/components/admin/ImageUploadZone";
+import { VideoUploadZone } from "@/components/admin/VideoUploadZone";
 import { deleteTenantImageClient } from "@/lib/images/client-delete";
 import {
   getCheckoutProductImageUploadHint,
@@ -77,6 +84,22 @@ import {
   getPackageGridCardUploadHint,
   getTestimonialReviewImageUploadHint,
 } from "@/lib/landing-image-upload-guidance";
+import {
+  setByPath,
+  appendArrayItem,
+  removeArrayItemAt,
+} from "@/lib/landing-block-field-path";
+import { syncDefaultVariantPrice } from "@/lib/landing-product-deal-copy";
+import { useBlockHistory } from "@/components/admin/landing-editor/useBlockHistory";
+import {
+  EditControllerProvider,
+  type EditControllerValue,
+  type ImageEditRequest,
+  type VideoEditRequest,
+} from "@/components/landing-builder/edit/EditController";
+import { ImageEditorModal } from "@/components/landing-builder/edit/ImageEditorModal";
+import { VideoEditorModal } from "@/components/landing-builder/edit/VideoEditorModal";
+import { Redo2, Settings2, Undo2, X } from "lucide-react";
 
 export type LandingPageEditorInitial = {
   id: string;
@@ -123,6 +146,8 @@ export function LandingPageEditor({
   canPurgeTenantImages = true,
   tenantTracking = {} as TenantTrackingSettings,
   tenantBranding,
+  initialDrawerOpen,
+  initialTab,
 }: {
   initial: LandingPageEditorInitial;
   products: LandingProduct[];
@@ -150,10 +175,19 @@ export function LandingPageEditor({
   canPurgeTenantImages?: boolean;
   /** Workspace branding — drives store logo in preview (Settings → Tenant branding). */
   tenantBranding?: TenantBranding;
+  /** Open the settings/blocks drawer on first paint (e.g. after template preview save). */
+  initialDrawerOpen?: boolean;
+  /** Initial drawer tab when `initialDrawerOpen` is used. */
+  initialTab?: "settings" | "blocks";
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"settings" | "blocks">("settings");
+  const [tab, setTab] = useState<"settings" | "blocks">(initialTab ?? "settings");
   const [saving, setSaving] = useState(false);
+  /** Visual editor: settings/blocks drawer overlays the canvas on mobile; side panel on desktop. */
+  const [drawerOpen, setDrawerOpen] = useState(initialDrawerOpen ?? false);
+  /** Active inline image-edit request (from clicking an image on the canvas). */
+  const [imageEdit, setImageEdit] = useState<ImageEditRequest | null>(null);
+  const [videoEdit, setVideoEdit] = useState<VideoEditRequest | null>(null);
   const [themeModalOpen, setThemeModalOpen] = useState(false);
   const [title, setTitle] = useState(initial.title);
   const [slug, setSlug] = useState(initial.slug);
@@ -174,13 +208,18 @@ export function LandingPageEditor({
   const [tracking, setTracking] = useState<LandingTracking>(parseTracking(initial.tracking));
   const [landingMetaCapiToken, setLandingMetaCapiToken] = useState("");
   const [clearLandingMetaCapiToken, setClearLandingMetaCapiToken] = useState(false);
-  const [ann, setAnn] = useState<{ text: string; enabled: boolean; hidden: boolean }>(() => {
-    const a = parseAnnouncementBar(initial.announcementBar);
-    return a
-      ? { text: a.text, enabled: a.enabled !== false, hidden: a.hidden === true }
-      : { text: "", enabled: true, hidden: false };
-  });
-  const [blocks, setBlocks] = useState<LandingBlock[]>(() => parseBlocks(initial.blocks));
+  const [ann, setAnn] = useState<AnnouncementBarEditorState>(() =>
+    announcementBarEditorStateFromParsed(parseAnnouncementBar(initial.announcementBar)),
+  );
+  const {
+    blocks,
+    setBlocks,
+    undo,
+    redo,
+    resetHistory,
+    canUndo,
+    canRedo,
+  } = useBlockHistory(parseBlocks(initial.blocks));
   const [previewViewport, setPreviewViewport] = useState<"mobile" | "desktop">("mobile");
   const [locale, setLocale] = useState<LandingLocale>(() => normalizeLocale(initial.locale));
   const [translating, setTranslating] = useState(false);
@@ -339,6 +378,10 @@ export function LandingPageEditor({
           ? { id: null, source: null }
           : { id: nextId, source },
       );
+      if (nextId && source === "right") {
+        setDrawerOpen(true);
+        if (!fullBleedPreview) setTab("blocks");
+      }
       // Left-originated selects can align immediately — the card already
       // exists and we don't need to flip tabs. Right-originated selects
       // may require flipping to the Blocks tab first, which the effect
@@ -347,7 +390,7 @@ export function LandingPageEditor({
         requestAnimationFrame(() => alignCounterpart(nextId, "left"));
       }
     },
-    [alignCounterpart, selection.id],
+    [alignCounterpart, selection.id, fullBleedPreview],
   );
 
   const highlight = useMemo<BlockHighlight>(
@@ -409,13 +452,27 @@ export function LandingPageEditor({
     [products, productId],
   );
 
-  const announcementBar: AnnouncementBar | null = useMemo(() => {
-    if (ann.hidden) {
-      return { text: ann.text.trim(), enabled: ann.enabled, hidden: true };
-    }
-    if (!ann.text.trim()) return null;
-    return { text: ann.text.trim(), enabled: ann.enabled };
-  }, [ann]);
+  const [liveProduct, setLiveProduct] = useState<LandingProduct | undefined>(previewProduct);
+
+  useEffect(() => {
+    if (previewProduct) setLiveProduct(previewProduct);
+  }, [previewProduct]);
+
+  const patchProduct = useCallback((path: string, value: unknown) => {
+    setLiveProduct((prev) => {
+      if (!prev) return prev;
+      let next = setByPath(prev, path, value);
+      if (path === "price" || path === "discountPrice") {
+        next = syncDefaultVariantPrice(next);
+      }
+      return next;
+    });
+  }, []);
+
+  const announcementBar: AnnouncementBar | null = useMemo(
+    () => announcementBarForPreview(ann),
+    [ann],
+  );
 
   const editorPreviewTheme = useMemo(
     () => ({
@@ -449,11 +506,7 @@ export function LandingPageEditor({
             ? { metaConversionsAccessToken: landingMetaCapiToken.trim() }
             : {}),
           ...(clearLandingMetaCapiToken ? { clearMetaConversionsAccessToken: true } : {}),
-          announcementBar: ann.hidden
-            ? { text: ann.text.trim(), enabled: ann.enabled, hidden: true }
-            : ann.text.trim()
-              ? { text: ann.text.trim(), enabled: ann.enabled }
-              : null,
+          announcementBar: serializeAnnouncementBar(ann),
           blocks,
           ...(initial.templateId === "bd-taal-patali-funnel" ? { funnelConfig: taalFunnelCfg } : {}),
           ...(initial.templateId === "bd-maslamas-loitta-shop-funnel"
@@ -517,7 +570,7 @@ export function LandingPageEditor({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Translate failed");
-      setBlocks(parseBlocks(data.blocks));
+      resetHistory(parseBlocks(data.blocks));
       setLocale(normalizeLocale(data.locale));
       toast.success(`Switched to ${LANDING_LOCALE_LABELS[targetLocale]}`);
       setTranslateModalOpen(false);
@@ -526,7 +579,7 @@ export function LandingPageEditor({
     } finally {
       setTranslating(false);
     }
-  }, [canTranslate, translating, initial.id, targetLocale]);
+  }, [canTranslate, translating, initial.id, targetLocale, resetHistory]);
 
   function addBlock(type: LandingBlockType) {
     setBlocks((b) => [...b, createEmptyBlock(type)]);
@@ -542,9 +595,9 @@ export function LandingPageEditor({
     });
   }
 
-  function removeBlock(id: string) {
+  const removeBlock = useCallback((id: string) => {
     setBlocks((prev) => prev.filter((b) => b.id !== id));
-  }
+  }, [setBlocks]);
 
   function patchBlock(id: string, patch: Partial<LandingBlock>) {
     setBlocks((prev) =>
@@ -552,7 +605,214 @@ export function LandingPageEditor({
     );
   }
 
-  if (!previewProduct) {
+  // --- Inline editing: field patch + block ops ---------------------------
+  const patchField = useCallback((blockId: string, path: string, value: unknown) => {
+    setBlocks((prev) =>
+      prev.map((b) => (b.id === blockId ? setByPath(b, path, value) : b)),
+    );
+  }, [setBlocks]);
+
+  const getBlock = useCallback(
+    (blockId: string) => blocks.find((b) => b.id === blockId),
+    [blocks],
+  );
+
+  const listBlocks = useCallback(() => blocks, [blocks]);
+
+  const setFontScale = useCallback(
+    (blockId: string, fieldPath: string, scale: number) => {
+      setBlocks((prev) =>
+        prev.map((b) => {
+          if (b.id !== blockId) return b;
+          const styles = { ...(b.styles ?? {}) };
+          if (!scale || scale === 1) delete styles[fieldPath];
+          else styles[fieldPath] = { ...styles[fieldPath], fontScale: scale };
+          const next = { ...b } as typeof b;
+          if (Object.keys(styles).length) next.styles = styles;
+          else delete next.styles;
+          return next;
+        }),
+      );
+    },
+    [setBlocks],
+  );
+
+  const addArrayItem = useCallback(
+    (blockId: string, arrayPath: string, item: unknown) => {
+      setBlocks((prev) =>
+        prev.map((b) => (b.id === blockId ? appendArrayItem(b, arrayPath, item) : b)),
+      );
+    },
+    [setBlocks],
+  );
+
+  const removeArrayItem = useCallback(
+    (blockId: string, arrayPath: string, index: number) => {
+      setBlocks((prev) =>
+        prev.map((b) => (b.id === blockId ? removeArrayItemAt(b, arrayPath, index) : b)),
+      );
+    },
+    [setBlocks],
+  );
+
+  const patchSettings = useCallback((path: string, value: unknown) => {
+    // Footer fields live in `footerForm`; only string leaves are inline-edited.
+    setFooterForm((prev) =>
+      path in prev ? { ...prev, [path]: value as string } : prev,
+    );
+  }, []);
+
+  const setSelectedBlock = useCallback((id: string | null) => {
+    setSelection(id === null ? { id: null, source: null } : { id, source: "right" });
+  }, []);
+
+  const openBlockSettings = useCallback((id: string) => {
+    setDrawerOpen(true);
+    if (!fullBleedPreview) setTab("blocks");
+    setSelection({ id, source: "right" });
+  }, [fullBleedPreview]);
+
+  const moveBlockById = useCallback((id: string, dir: -1 | 1) => {
+    setBlocks((prev) => {
+      const i = prev.findIndex((b) => b.id === id);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= prev.length) return prev;
+      const next = [...prev];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+  }, [setBlocks]);
+
+  const duplicateBlock = useCallback((id: string) => {
+    setBlocks((prev) => {
+      const i = prev.findIndex((b) => b.id === id);
+      if (i < 0) return prev;
+      const clone = {
+        ...structuredClone(prev[i]),
+        id:
+          typeof crypto !== "undefined" && "randomUUID" in crypto
+            ? crypto.randomUUID()
+            : `blk-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      } as LandingBlock;
+      const next = [...prev];
+      next.splice(i + 1, 0, clone);
+      return next;
+    });
+  }, [setBlocks]);
+
+  const insertBlockAfter = useCallback((id: string, type: LandingBlockType) => {
+    setBlocks((prev) => {
+      const i = prev.findIndex((b) => b.id === id);
+      const created = createEmptyBlock(type);
+      const next = [...prev];
+      next.splice(i < 0 ? prev.length : i + 1, 0, created);
+      return next;
+    });
+  }, [setBlocks]);
+
+  const setTopBarHidden = useCallback((hidden: boolean) => {
+    setAnn((a) => ({ ...a, hidden }));
+  }, []);
+
+  const patchAnnouncement = useCallback((path: string, value: unknown) => {
+    setAnn((a) => ({ ...a, [path]: typeof value === "string" ? value : String(value ?? "") }));
+  }, []);
+
+  // --- Undo / redo handled by useBlockHistory --------------------------
+
+  const editController = useMemo<EditControllerValue>(
+    () => ({
+      patchField,
+      getBlock,
+      listBlocks,
+      setFontScale,
+      addArrayItem,
+      removeArrayItem,
+      selectedBlockId: selection.id,
+      selectBlock: setSelectedBlock,
+      openBlockSettings,
+      moveBlock: moveBlockById,
+      removeBlock,
+      duplicateBlock,
+      insertBlockAfter,
+      openImageEditor: setImageEdit,
+      openVideoEditor: setVideoEdit,
+      settings: previewSettings,
+      patchSettings,
+      topBarHidden: ann.hidden,
+      setTopBarHidden,
+      patchAnnouncement,
+      product: liveProduct,
+      patchProduct,
+    }),
+    [
+      patchField,
+      getBlock,
+      listBlocks,
+      setFontScale,
+      addArrayItem,
+      removeArrayItem,
+      selection.id,
+      setSelectedBlock,
+      openBlockSettings,
+      moveBlockById,
+      removeBlock,
+      duplicateBlock,
+      insertBlockAfter,
+      previewSettings,
+      patchSettings,
+      ann.hidden,
+      setTopBarHidden,
+      patchAnnouncement,
+      liveProduct,
+      patchProduct,
+    ],
+  );
+
+  // Global editor keyboard shortcuts. Ignored while typing in a
+  // contentEditable region (the browser handles native text editing there).
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const active = document.activeElement as HTMLElement | null;
+      const typing = Boolean(active?.isContentEditable) ||
+        active?.tagName === "INPUT" ||
+        active?.tagName === "TEXTAREA" ||
+        active?.tagName === "SELECT";
+      const mod = e.metaKey || e.ctrlKey;
+
+      if (mod && (e.key === "s" || e.key === "S")) {
+        e.preventDefault();
+        void save();
+        return;
+      }
+      if (mod && (e.key === "b" || e.key === "B") && !typing) {
+        e.preventDefault();
+        setDrawerOpen((v) => !v);
+        return;
+      }
+      if (e.key === "Escape") {
+        if (videoEdit) setVideoEdit(null);
+        else if (imageEdit) setImageEdit(null);
+        else if (drawerOpen) setDrawerOpen(false);
+        return;
+      }
+      if (typing) return;
+      if (mod && (e.key === "z" || e.key === "Z")) {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      }
+      if (mod && (e.key === "y" || e.key === "Y")) {
+        e.preventDefault();
+        redo();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // `save` is stable via useCallback; imageEdit/videoEdit/drawerOpen read fresh.
+  }, [save, undo, redo, imageEdit, videoEdit, drawerOpen]);
+
+  if (!liveProduct) {
     return (
       <p className="text-neutral-600">
         No products in catalog.{" "}
@@ -565,8 +825,23 @@ export function LandingPageEditor({
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-8rem)] flex-col gap-6 lg:h-[calc(100vh-7rem)] lg:min-h-0 lg:flex-row lg:gap-4">
-      <div className="flex min-w-0 flex-1 flex-col lg:min-h-0">
+    <div className="relative flex min-h-[calc(100vh-8rem)] flex-col lg:h-[calc(100vh-7rem)] lg:min-h-0 lg:flex-row-reverse">
+      {drawerOpen ? (
+        <div
+          className="fixed inset-0 z-30 bg-neutral-900/30 lg:hidden"
+          aria-hidden
+          onClick={() => setDrawerOpen(false)}
+        />
+      ) : null}
+      <div
+        className={`fixed inset-y-0 right-0 z-40 flex w-full max-w-[440px] flex-col border-l border-neutral-200 bg-white shadow-2xl transition-transform duration-300 ease-out lg:relative lg:z-auto lg:h-full lg:max-w-none lg:shadow-none ${
+          drawerOpen
+            ? "translate-x-0 lg:flex lg:w-[440px] lg:shrink-0"
+            : "pointer-events-none translate-x-full lg:hidden"
+        }`}
+        aria-hidden={!drawerOpen}
+      >
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-4">
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <Link
             href="/admin/landing-pages"
@@ -574,6 +849,14 @@ export function LandingPageEditor({
           >
             ← Landing pages
           </Link>
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(false)}
+            aria-label="Close editor panel"
+            className="ml-auto rounded-md p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800"
+          >
+            <X className="h-4 w-4" />
+          </button>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {canTranslate ? (
               <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs">
@@ -1350,14 +1633,11 @@ export function LandingPageEditor({
             </div>
           )}
         </div>
+        </div>
       </div>
 
       <div
-        className={
-          fullBleedPreview
-            ? "w-full shrink-0 border-t border-neutral-200 bg-neutral-100 lg:flex lg:min-h-0 lg:min-w-0 lg:flex-1 lg:max-w-none lg:flex-col lg:border-l lg:border-t-0"
-            : "w-full shrink-0 border-t border-neutral-200 bg-neutral-100 lg:flex lg:min-h-0 lg:w-[min(55%,780px)] lg:max-w-[780px] lg:flex-col lg:border-l lg:border-t-0 xl:w-[min(58%,860px)] xl:max-w-[860px]"
-        }
+        className="flex w-full min-w-0 flex-1 flex-col border-t border-neutral-200 bg-neutral-100 lg:min-h-0 lg:border-t-0"
         onClick={(e) => {
           // Any click in the preview pane that didn't land on a wrapped
           // block clears the selection so the editor can highlight
@@ -1369,7 +1649,50 @@ export function LandingPageEditor({
         }}
       >
         <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-neutral-200 bg-neutral-100 px-3 py-1.5">
-          <span className="text-sm font-semibold text-neutral-700">Live preview</span>
+          <span className="text-sm font-semibold text-neutral-700">Editing canvas</span>
+          <div className="flex items-center gap-1 rounded-lg border border-neutral-200 bg-white p-0.5">
+            <button
+              type="button"
+              onClick={undo}
+              disabled={!canUndo}
+              aria-label="Undo"
+              title="Undo (Ctrl/Cmd+Z)"
+              className="rounded-md p-1.5 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-40"
+            >
+              <Undo2 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={redo}
+              disabled={!canRedo}
+              aria-label="Redo"
+              title="Redo (Ctrl/Cmd+Shift+Z)"
+              className="rounded-md p-1.5 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-40"
+            >
+              <Redo2 className="h-4 w-4" />
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDrawerOpen((v) => !v)}
+            title="Settings & blocks (Ctrl/Cmd+B)"
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
+              drawerOpen
+                ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300"
+            }`}
+          >
+            <Settings2 className="h-3.5 w-3.5" />
+            Settings &amp; blocks
+          </button>
+          <button
+            type="button"
+            onClick={() => void save()}
+            disabled={saving}
+            className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+          >
+            {saving ? "Saving…" : "Save"}
+          </button>
           <div className="ml-auto flex rounded-lg border border-neutral-200 bg-white p-0.5 text-xs font-medium">
             <button
               type="button"
@@ -1408,39 +1731,63 @@ export function LandingPageEditor({
                   : "mx-auto w-[768px]"
             }`}
           >
-            <LandingPageView
-              blocks={blocks}
-              product={previewProduct}
-              settings={previewSettings}
-              landingPageId={initial.id}
-              theme={editorPreviewTheme}
-              announcementBar={announcementBar}
-              preview
-              previewViewport={previewViewport}
-              templateId={initial.templateId}
-              locale={locale}
-              highlight={highlight}
-              metaPixel={previewMetaPixel}
-              ga4={previewGa4}
-              tenantLandingLogo={previewTenantLandingLogo}
-              funnelConfig={
-                initial.templateId === "bd-taal-patali-funnel"
-                  ? taalFunnelCfg
-                  : initial.templateId === "bd-maslamas-loitta-shop-funnel"
-                    ? maslamasFunnelCfg
-                    : undefined
-              }
-              funnelEditorSection={
-                (initial.templateId === "bd-taal-patali-funnel" ||
-                  initial.templateId === "bd-maslamas-loitta-shop-funnel") &&
-                (fullBleedPreview || tab === "settings")
-                  ? funnelSectionFocus
-                  : null
-              }
-            />
+            <EditControllerProvider value={editController}>
+              <LandingPageView
+                blocks={blocks}
+                product={liveProduct}
+                settings={previewSettings}
+                landingPageId={initial.id}
+                theme={editorPreviewTheme}
+                announcementBar={announcementBar}
+                preview
+                previewViewport={previewViewport}
+                templateId={initial.templateId}
+                locale={locale}
+                highlight={highlight}
+                metaPixel={previewMetaPixel}
+                ga4={previewGa4}
+                tenantLandingLogo={previewTenantLandingLogo}
+                funnelConfig={
+                  initial.templateId === "bd-taal-patali-funnel"
+                    ? taalFunnelCfg
+                    : initial.templateId === "bd-maslamas-loitta-shop-funnel"
+                      ? maslamasFunnelCfg
+                      : undefined
+                }
+                funnelEditorSection={
+                  (initial.templateId === "bd-taal-patali-funnel" ||
+                    initial.templateId === "bd-maslamas-loitta-shop-funnel") &&
+                  (fullBleedPreview || tab === "settings")
+                    ? funnelSectionFocus
+                    : null
+                }
+              />
+            </EditControllerProvider>
           </div>
         </div>
       </div>
+
+      {imageEdit ? (
+        <ImageEditorModal
+          request={imageEdit}
+          landingPageId={initial.id}
+          uploadScopedTenantId={uploadScopedTenantId}
+          canPurgeTenantImages={canPurgeTenantImages}
+          patchField={patchField}
+          onClose={() => setImageEdit(null)}
+        />
+      ) : null}
+
+      {videoEdit ? (
+        <VideoEditorModal
+          request={videoEdit}
+          landingPageId={initial.id}
+          uploadScopedTenantId={uploadScopedTenantId}
+          canPurgeTenantImages={canPurgeTenantImages}
+          patchField={patchField}
+          onClose={() => setVideoEdit(null)}
+        />
+      ) : null}
 
       {allowSwap ? (
         <ChangeThemeModal
@@ -1463,7 +1810,7 @@ export function LandingPageEditor({
                   ? mergeTemplateThemeWithVariant(nextTheme, nextTemplateId, undefined)
                   : nextTheme;
             setTheme(mergedTheme);
-            setBlocks(nextBlocks);
+            resetHistory(nextBlocks);
             setLocale(nextLocale);
           }}
         />
@@ -1599,6 +1946,32 @@ function LandingImageDisplayPickers({
         </select>
       </div>
     </div>
+  );
+}
+
+function ShowProductPriceToggle({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-neutral-200 bg-neutral-50/80 p-3 text-sm">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5"
+      />
+      <span>
+        <span className="font-medium text-neutral-800">Show product price</span>
+        <span className="mt-0.5 block text-xs font-normal text-neutral-600">
+          Shows the linked catalog product&apos;s sale price. When a compare (original) price is set on the product,
+          it appears struck-through beside the sale price.
+        </span>
+      </span>
+    </label>
   );
 }
 
@@ -1885,6 +2258,13 @@ function HeroEditorFields({
         ) : null}
       </div>
 
+      <ShowProductPriceToggle
+        checked={block.showProductPrice === true}
+        onChange={(showProductPrice) =>
+          onChange({ showProductPrice: showProductPrice ? true : undefined })
+        }
+      />
+
       <input
         className="w-full rounded border px-2 py-1"
         placeholder="CTA label"
@@ -1892,49 +2272,157 @@ function HeroEditorFields({
         onChange={(e) => onChange({ ctaLabel: e.target.value })}
       />
 
-      {templateId === "flash-deal-funnel" ? (
+      {templateId === "flash-deal-funnel" ||
+      templateId === "bd-flash-sale-conversion-pro" ||
+      templateId === "bd-video-sales-funnel-elite" ? (
         <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/90 p-3">
-          <p className="text-xs font-semibold text-amber-950">Flash Deal template — promo hero extras</p>
-          <input
-            className="w-full rounded border border-neutral-300 px-2 py-1.5 text-sm"
-            placeholder="Secondary CTA label (link to bundles)"
-            value={block.secondaryCtaLabel ?? ""}
-            onChange={(e) => onChange({ secondaryCtaLabel: e.target.value.trim() || undefined })}
-          />
-          <p className="text-[11px] leading-snug text-neutral-700">
-            Offer summary card — right column beside the headline (defaults exist per page language if left empty).
+          <p className="text-xs font-semibold text-amber-950">
+            {templateId === "flash-deal-funnel"
+              ? "Flash Deal template — promo hero extras"
+              : "Offer / price card (static copy)"}
           </p>
-          <input
-            className="w-full rounded border px-2 py-1 text-xs"
-            placeholder="Card eyebrow (e.g. Offer summary)"
-            value={block.fdfDealPanel?.eyebrow ?? ""}
-            onChange={(e) => patchFdfDealPanel("eyebrow", e.target.value)}
-          />
-          <input
-            className="w-full rounded border px-2 py-1 text-xs"
-            placeholder="Card title (e.g. Bundle price)"
-            value={block.fdfDealPanel?.title ?? ""}
-            onChange={(e) => patchFdfDealPanel("title", e.target.value)}
-          />
-          <input
-            className="w-full rounded border px-2 py-1 text-xs"
-            placeholder="Strikethrough line (e.g. Retail compare)"
-            value={block.fdfDealPanel?.compareLine ?? ""}
-            onChange={(e) => patchFdfDealPanel("compareLine", e.target.value)}
-          />
-          <input
-            className="w-full rounded border px-2 py-1 text-xs"
-            placeholder="Card footer (e.g. COD · confirmation)"
-            value={block.fdfDealPanel?.footer ?? ""}
-            onChange={(e) => patchFdfDealPanel("footer", e.target.value)}
-          />
+          <label className="flex cursor-pointer items-start gap-2 text-xs text-neutral-800">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={block.dealPanelHidden !== true}
+              onChange={(e) =>
+                onChange({ dealPanelHidden: e.target.checked ? undefined : true })
+              }
+            />
+            <span>
+              Show offer / price card{" "}
+              <span className="text-neutral-600">
+                (decorative — not linked to product price in the database)
+              </span>
+            </span>
+          </label>
+          {templateId === "flash-deal-funnel" ? (
+            <input
+              className="w-full rounded border border-neutral-300 px-2 py-1.5 text-sm"
+              placeholder="Secondary CTA label (link to bundles)"
+              value={block.secondaryCtaLabel ?? ""}
+              onChange={(e) => onChange({ secondaryCtaLabel: e.target.value.trim() || undefined })}
+            />
+          ) : null}
+          {block.dealPanelHidden !== true ? (
+            <>
+              <p className="text-[11px] leading-snug text-neutral-700">
+                {templateId === "flash-deal-funnel"
+                  ? "Offer summary card — right column beside the headline (defaults exist per page language if left empty)."
+                  : "Hero price lines and discount badge (defaults exist per page language if left empty)."}
+              </p>
+              <input
+                className="w-full rounded border px-2 py-1 text-xs"
+                placeholder="Eyebrow / discount (e.g. 60% OFF)"
+                value={block.fdfDealPanel?.eyebrow ?? ""}
+                onChange={(e) => patchFdfDealPanel("eyebrow", e.target.value)}
+              />
+              <input
+                className="w-full rounded border px-2 py-1 text-xs"
+                placeholder="Price headline (e.g. Starting at ৳1,290)"
+                value={block.fdfDealPanel?.title ?? ""}
+                onChange={(e) => patchFdfDealPanel("title", e.target.value)}
+              />
+              <input
+                className="w-full rounded border px-2 py-1 text-xs"
+                placeholder="Strikethrough line (e.g. MRP ৳2,500)"
+                value={block.fdfDealPanel?.compareLine ?? ""}
+                onChange={(e) => patchFdfDealPanel("compareLine", e.target.value)}
+              />
+              <input
+                className="w-full rounded border px-2 py-1 text-xs"
+                placeholder="Footer micro-line (e.g. COD · confirmation)"
+                value={block.fdfDealPanel?.footer ?? ""}
+                onChange={(e) => patchFdfDealPanel("footer", e.target.value)}
+              />
+            </>
+          ) : null}
         </div>
       ) : null}
     </div>
   );
 }
 
-function BlockFields({
+function VideoEditorFields({
+  block,
+  onChange,
+  landingPageId,
+  canPurgeTenantImages,
+}: {
+  block: Extract<LandingBlock, { type: "video" }>;
+  onChange: (next: Partial<LandingBlock>) => void;
+  landingPageId: string;
+  canPurgeTenantImages: boolean;
+}) {
+  const isFile = Boolean(block.videoTenantImageId);
+
+  async function removeVideo() {
+    if (block.videoTenantImageId && canPurgeTenantImages) {
+      await deleteTenantImageClient(block.videoTenantImageId);
+    }
+    onChange({ videoUrl: undefined, videoTenantImageId: undefined });
+  }
+
+  return (
+    <div className="space-y-3 text-sm">
+      <input
+        className="w-full rounded border px-2 py-1"
+        placeholder="Heading (optional)"
+        value={block.heading ?? ""}
+        onChange={(e) => onChange({ heading: e.target.value })}
+      />
+      <textarea
+        className="w-full rounded border px-2 py-1"
+        rows={2}
+        placeholder="Supporting text (optional)"
+        value={block.body ?? ""}
+        onChange={(e) => onChange({ body: e.target.value })}
+      />
+      <div>
+        <span className="mb-1 block text-xs font-medium text-neutral-600">Upload a video file</span>
+        <VideoUploadZone
+          landingPageId={landingPageId}
+          previousImageId={block.videoTenantImageId}
+          previewUrl={isFile ? block.videoUrl : null}
+          deletePreviousAfterReplace={canPurgeTenantImages}
+          chooseLabel={isFile ? "Replace video" : "Upload video"}
+          onRemoveVideo={block.videoUrl ? () => void removeVideo() : undefined}
+          onUploaded={(r) =>
+            onChange({ videoUrl: r.url, videoTenantImageId: r.imageId })
+          }
+        />
+      </div>
+      <div>
+        <span className="mb-1 block text-xs font-medium text-neutral-600">
+          Or paste a YouTube / Vimeo link
+        </span>
+        <input
+          className="w-full rounded border px-2 py-1 font-mono text-xs"
+          placeholder="https://www.youtube.com/watch?v=… or Vimeo URL"
+          value={isFile ? "" : block.videoUrl ?? ""}
+          onChange={(e) =>
+            onChange({
+              videoUrl: e.target.value || undefined,
+              videoTenantImageId: undefined,
+            })
+          }
+        />
+      </div>
+      {block.videoUrl ? (
+        <button
+          type="button"
+          className="text-xs font-medium text-red-600 hover:underline"
+          onClick={() => void removeVideo()}
+        >
+          Remove video
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export function BlockFields({
   block,
   onChange,
   landingPageId,
@@ -1986,7 +2474,18 @@ function BlockFields({
         <SectionNavItemsEditor items={block.items} onItems={(items) => onChange({ items })} />
       );
     case "image-text":
-      return (
+      return imageTextUsesMultiColumn(block) ? (
+        <ImageTextItemsEditor
+          heading={block.heading ?? ""}
+          items={block.items}
+          onHeading={(heading) => onChange({ heading })}
+          onItems={(items) => onChange({ items })}
+          landingPageId={landingPageId}
+          canPurgeTenantImages={canPurgeTenantImages}
+          templateId={templateId}
+          blockSourceKey={block.sourceKey}
+        />
+      ) : (
         <div className="space-y-2 text-sm">
           <input
             className="w-full rounded border px-2 py-1"
@@ -1997,7 +2496,7 @@ function BlockFields({
           <textarea
             className="w-full rounded border px-2 py-1"
             rows={3}
-            value={block.body}
+            value={block.body ?? ""}
             onChange={(e) => onChange({ body: e.target.value })}
           />
           <ImageUploadZone
@@ -2026,7 +2525,7 @@ function BlockFields({
             }
           />
           <select
-            value={block.side}
+            value={block.side ?? "left"}
             onChange={(e) => onChange({ side: e.target.value as "left" | "right" })}
             className="w-full rounded border px-2 py-1"
           >
@@ -2043,7 +2542,37 @@ function BlockFields({
               />
             </div>
           ) : null}
+          <button
+            type="button"
+            className="w-full rounded border border-dashed border-emerald-400 bg-emerald-50/60 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+            onClick={() =>
+              onChange({
+                items: [
+                  {
+                    heading: block.heading ?? "",
+                    body: block.body ?? "",
+                    imageUrl: block.imageUrl,
+                    imageTenantImageId: block.imageTenantImageId,
+                    imageObjectFit: block.imageObjectFit,
+                    imageObjectPosition: block.imageObjectPosition,
+                  },
+                  { heading: "", body: "" },
+                ],
+              })
+            }
+          >
+            Add another column (multi layout)
+          </button>
         </div>
+      );
+    case "video":
+      return (
+        <VideoEditorFields
+          block={block}
+          onChange={onChange}
+          landingPageId={landingPageId}
+          canPurgeTenantImages={canPurgeTenantImages}
+        />
       );
     case "bullet-list":
       return (
@@ -2130,6 +2659,12 @@ function BlockFields({
             rows={2}
             value={block.body ?? ""}
             onChange={(e) => onChange({ body: e.target.value })}
+          />
+          <ShowProductPriceToggle
+            checked={block.showProductPrice === true}
+            onChange={(showProductPrice) =>
+              onChange({ showProductPrice: showProductPrice ? true : undefined })
+            }
           />
           <input
             className="w-full rounded border px-2 py-1"
@@ -2277,6 +2812,26 @@ function BlockFields({
           onRows={(rows) => onChange({ rows })}
         />
       );
+    case "product-price":
+      return (
+        <div className="space-y-2 text-sm">
+          <input
+            className="w-full rounded border px-2 py-1"
+            placeholder="Heading (optional)"
+            value={block.heading ?? ""}
+            onChange={(e) => onChange({ heading: e.target.value.trim() || undefined })}
+          />
+          <input
+            className="w-full rounded border px-2 py-1"
+            placeholder="Caption under price (optional)"
+            value={block.caption ?? ""}
+            onChange={(e) => onChange({ caption: e.target.value.trim() || undefined })}
+          />
+          <p className="text-xs leading-snug text-neutral-500">
+            Sale price and compare (original) price come from the linked product in the product editor.
+          </p>
+        </div>
+      );
     default:
       return null;
   }
@@ -2362,6 +2917,138 @@ function SectionNavItemsEditor({
         onClick={() => onItems([...items, { label: "", targetSourceKey: "highlights" }])}
       >
         + Add link
+      </button>
+    </div>
+  );
+}
+
+function ImageTextItemsEditor({
+  heading,
+  items,
+  onHeading,
+  onItems,
+  landingPageId,
+  canPurgeTenantImages,
+  templateId,
+  blockSourceKey,
+}: {
+  heading: string;
+  items: ImageTextItem[];
+  onHeading: (h: string) => void;
+  onItems: (items: ImageTextItem[]) => void;
+  landingPageId: string;
+  canPurgeTenantImages: boolean;
+  templateId?: string | null;
+  blockSourceKey?: string;
+}) {
+  async function removeItemImage(i: number) {
+    const it = items[i];
+    if (it?.imageTenantImageId && canPurgeTenantImages) {
+      await deleteTenantImageClient(it.imageTenantImageId);
+    }
+    const next = [...items];
+    next[i] = {
+      ...next[i],
+      imageUrl: undefined,
+      imageTenantImageId: undefined,
+      imageObjectFit: undefined,
+      imageObjectPosition: undefined,
+    };
+    onItems(next);
+  }
+
+  return (
+    <div className="space-y-2 text-sm">
+      <input
+        className="w-full rounded border px-2 py-1"
+        placeholder="Section heading"
+        value={heading}
+        onChange={(e) => onHeading(e.target.value)}
+      />
+      <p className="rounded border border-neutral-200 bg-neutral-50 px-2 py-1.5 text-[11px] leading-snug text-neutral-600">
+        Multiple image + text columns shown side by side. Each column has its own image, heading, and body.
+      </p>
+      {items.map((it, i) => (
+        <div key={i} className="rounded border border-neutral-100 p-2">
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-neutral-600">Column {i + 1}</span>
+            {items.length > 1 ? (
+              <button
+                type="button"
+                className="text-xs font-medium text-red-600 hover:underline"
+                onClick={() => onItems(items.filter((_, j) => j !== i))}
+              >
+                Remove column
+              </button>
+            ) : null}
+          </div>
+          <input
+            className="mb-1 w-full rounded border px-2 py-1"
+            placeholder="Heading"
+            value={it.heading ?? ""}
+            onChange={(e) => {
+              const next = [...items];
+              next[i] = { ...next[i], heading: e.target.value };
+              onItems(next);
+            }}
+          />
+          <textarea
+            className="mb-2 w-full rounded border px-2 py-1"
+            rows={3}
+            placeholder="Body text"
+            value={it.body}
+            onChange={(e) => {
+              const next = [...items];
+              next[i] = { ...next[i], body: e.target.value };
+              onItems(next);
+            }}
+          />
+          <ImageUploadZone
+            context="page"
+            landingPageId={landingPageId}
+            previousImageId={it.imageTenantImageId}
+            previewUrl={it.imageUrl}
+            deletePreviousAfterReplace={canPurgeTenantImages}
+            onUploaded={(r) => {
+              const next = [...items];
+              next[i] = { ...next[i], imageUrl: r.url, imageTenantImageId: r.imageId };
+              onItems(next);
+            }}
+            hint={getImageTextUploadHint(templateId, blockSourceKey)}
+          />
+          {it.imageUrl ? (
+            <div className="mt-2 rounded border border-neutral-200 bg-neutral-50 p-3">
+              <LandingImageDisplayPickers
+                fit={it.imageObjectFit}
+                position={it.imageObjectPosition}
+                onFit={(imageObjectFit) => {
+                  const next = [...items];
+                  next[i] = { ...next[i], imageObjectFit };
+                  onItems(next);
+                }}
+                onPosition={(imageObjectPosition) => {
+                  const next = [...items];
+                  next[i] = { ...next[i], imageObjectPosition };
+                  onItems(next);
+                }}
+              />
+              <button
+                type="button"
+                className="mt-2 text-xs font-medium text-red-600 hover:underline"
+                onClick={() => void removeItemImage(i)}
+              >
+                Remove image
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ))}
+      <button
+        type="button"
+        className="w-full rounded border border-dashed border-emerald-400 bg-emerald-50/60 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+        onClick={() => onItems([...items, { heading: "", body: "" }])}
+      >
+        Add image + text column
       </button>
     </div>
   );

@@ -25,6 +25,9 @@ export async function POST(request: Request) {
   if (!tenant) {
     return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
   }
+  if (tenant.deletedAt) {
+    return NextResponse.json({ error: "Tenant has been removed" }, { status: 410 });
+  }
 
   const res = NextResponse.json({ ok: true, tenantId: tenant.id, slug: tenant.slug });
   res.cookies.set(ACTIVE_TENANT_COOKIE, tenant.id, {

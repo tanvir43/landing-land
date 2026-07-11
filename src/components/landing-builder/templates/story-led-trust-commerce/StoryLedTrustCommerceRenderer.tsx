@@ -17,6 +17,7 @@ import { SltrProofJournal } from "./SltrProofJournal";
 import { SltrReactionsEditorial } from "./SltrReactionsEditorial";
 import { SltrCalmCheckout } from "./SltrCalmCheckout";
 import { SltrQuietClosing } from "./SltrQuietClosing";
+import { CommerceStickyRail } from "../../CommerceStickyRail";
 
 /**
  * Story-Led Trust Commerce (R3) — editorial / documentary commerce for
@@ -68,12 +69,13 @@ export function StoryLedTrustCommerceRenderer({
       inner = (
         <SltrEditorialHero
           block={block}
+          product={product}
           checkoutAnchorId={checkoutAnchorId}
           locale={locale}
           previewViewport={previewViewport}
         />
       );
-    } else if (block.type === "image-text" && sk === "origin") {
+    } else if (block.type === "image-text" && "body" in block && sk === "origin") {
       useAnchor = true;
       inner = (
         <SltrStoryChapter block={block} locale={locale} chapterIndex={originChapterIndex++} />
@@ -127,11 +129,25 @@ export function StoryLedTrustCommerceRenderer({
         blockId={block.id}
         blockType={block.type}
         highlight={highlight}
+        blockLayout={block.blockLayout}
+        styles={block.styles}
+          hiddenTextFields={block.hiddenTextFields}
       >
         {anchored}
       </BlockHighlightWrap>
     );
   });
 
-  return <>{rendered}</>;
+  return (
+    <>
+      {rendered}
+      <CommerceStickyRail
+        product={product}
+        checkoutAnchorId={checkoutAnchorId}
+        locale={locale}
+        previewViewport={previewViewport}
+        ctaLabel={locale === "bn" ? "নিরাপদ অর্ডার" : "Secure order"}
+      />
+    </>
+  );
 }

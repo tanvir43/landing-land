@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { BespokeRendererProps } from "../registry";
 import type { LandingBlock } from "@/lib/landing-blocks";
 import {
@@ -19,6 +19,9 @@ import { VsfOfferUrgency } from "./VsfOfferUrgency";
 import { VsfOrderTerminal } from "./VsfOrderTerminal";
 import { VsfLastPush } from "./VsfLastPush";
 import { VsfStickyRail } from "./VsfStickyRail";
+import { syncDefaultVariantPrice } from "@/lib/landing-product-deal-copy";
+import { packBlockItemAt } from "@/lib/pack-variant-sync";
+import { vsfProductForPackSelection } from "./vsf-utils";
 
 /**
  * BD Video Sales Funnel Elite (VSF) — premium video-commerce bespoke renderer.
@@ -67,8 +70,37 @@ export function BdVideoSalesFunnelEliteRenderer({
   );
 
   const solutionBlock = blocks.find(
-    (b): b is Extract<LandingBlock, { type: "image-text" }> =>
-      b.type === "image-text" && b.sourceKey === "solution-win",
+    (b): b is Extract<LandingBlock, { type: "image-text"; body: string }> =>
+      b.type === "image-text" && "body" in b && b.sourceKey === "solution-win",
+  );
+
+  const heroBlock = blocks.find(
+    (b): b is Extract<LandingBlock, { type: "hero" }> =>
+      b.type === "hero" && b.sourceKey === "hero",
+  );
+
+  const demoShowcaseBlock = blocks.find(
+    (b): b is Extract<LandingBlock, { type: "package-grid" }> =>
+      b.type === "package-grid" && b.sourceKey === "demo-showcase",
+  );
+
+  const [checkoutProduct, setCheckoutProduct] = useState(product);
+
+  useEffect(() => {
+    setCheckoutProduct(syncDefaultVariantPrice(product));
+  }, [product]);
+
+  const handlePackOrder = useCallback(
+    (index: number, itemOverride?: { title: string; body: string }) => {
+      if (!demoShowcaseBlock) return;
+      const base = packBlockItemAt(demoShowcaseBlock.items, index, product, locale);
+      if (!base.title && !base.body && !product.variants[index]) return;
+      const item = itemOverride ? { ...base, ...itemOverride } : base;
+      setCheckoutProduct(
+        vsfProductForPackSelection(product, item, index, demoShowcaseBlock.items, locale),
+      );
+    },
+    [demoShowcaseBlock, product, locale],
   );
 
   const rendered = blocks.map((block) => {
@@ -88,12 +120,13 @@ export function BdVideoSalesFunnelEliteRenderer({
       inner = (
         <VsfVideoHero
           block={block}
+          product={product}
           checkoutAnchorId={checkoutAnchorId}
           locale={locale}
           previewViewport={previewViewport}
         />
       );
-    } else if (block.type === "image-text" && sk === "problem-pain") {
+    } else if (block.type === "image-text" && "body" in block && sk === "problem-pain") {
       useAnchor = true;
       inner = (
         <VsfProblemSolution
@@ -110,8 +143,10 @@ export function BdVideoSalesFunnelEliteRenderer({
       inner = (
         <VsfDemoShowcase
           block={block}
+          product={product}
           locale={locale}
           checkoutAnchorId={checkoutAnchorId}
+          onPackOrder={handlePackOrder}
           preview={preview}
           previewViewport={previewViewport}
         />
@@ -152,7 +187,7 @@ export function BdVideoSalesFunnelEliteRenderer({
       inner = (
         <VsfOrderTerminal
           block={block}
-          product={product}
+          product={checkoutProduct}
           settings={settings}
           landingPageId={landingPageId}
           preview={preview}
@@ -187,6 +222,9 @@ export function BdVideoSalesFunnelEliteRenderer({
         blockId={block.id}
         blockType={block.type}
         highlight={highlight}
+        blockLayout={block.blockLayout}
+        styles={block.styles}
+          hiddenTextFields={block.hiddenTextFields}
       >
         {anchored}
       </BlockHighlightWrap>
@@ -198,6 +236,7 @@ export function BdVideoSalesFunnelEliteRenderer({
       {rendered.filter((node) => node != null)}
       {hasCheckout ? (
         <VsfStickyRail
+          heroBlock={heroBlock ?? null}
           product={product}
           checkoutAnchorId={checkoutAnchorId}
           locale={locale}

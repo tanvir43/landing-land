@@ -3,7 +3,9 @@
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
-import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableMediaSlot } from "@/components/landing-builder/edit/EditableMediaSlot";
+import { useEditController } from "@/components/landing-builder/edit/EditController";
 import {
   lbcCtaPrimary,
   lbcCtaSecondary,
@@ -42,8 +44,6 @@ export function LbcCinematicHero({
   const leading = lbcLeadingVar(locale);
   const defaults = lbcDefaultHeroCta(locale);
   const primaryHref = lbcCheckoutHref(checkoutAnchorId);
-  const ctaLabel = block.ctaLabel?.trim() || defaults.primary;
-  const secondary = block.secondaryCtaLabel?.trim() || defaults.secondary;
   const banner = block.bannerUrl?.trim() || null;
   const hasBanner = Boolean(banner);
   const textureUrl = block.imageSectionUrl?.trim() || null;
@@ -55,29 +55,43 @@ export function LbcCinematicHero({
         compact ? "max-w-none" : "max-w-lg xl:max-w-xl"
       }`}
     >
-      {block.eyebrow ? (
-        <p className={lbcEyebrow} style={{ lineHeight: leading }}>
-          {block.eyebrow}
-        </p>
-      ) : null}
-      <h1
+      <EditableText
+        as="p"
+        blockId={block.id}
+        path="eyebrow"
+        value={block.eyebrow}
+        hideWhenEmpty
+        placeholder="Eyebrow label"
+        ariaLabel="Hero eyebrow"
+        className={lbcEyebrow}
+        style={{ lineHeight: leading }}
+      />
+      <EditableText
+        as="h1"
+        blockId={block.id}
+        path="heading"
+        value={block.heading}
+        placeholder="Hero heading"
+        ariaLabel="Hero heading"
         className="mt-4 font-display font-semibold tracking-tight text-[var(--lp-text)] text-pretty"
         style={{
           fontSize: compact ? "var(--lp-text-3xl)" : "clamp(2rem, 5.8vw, 3.5rem)",
           lineHeight: locale === "bn" ? 1.1 : 1.04,
           maxWidth: compact ? "18ch" : "14ch",
         }}
-      >
-        {block.heading}
-      </h1>
-      {block.sub ? (
-        <p
-          className="mt-6 max-w-prose font-light text-[var(--lp-muted)]"
-          style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
-        >
-          {block.sub}
-        </p>
-      ) : null}
+      />
+      <EditableText
+        as="p"
+        blockId={block.id}
+        path="sub"
+        value={block.sub}
+        hideWhenEmpty
+        multiline
+        placeholder="Supporting text"
+        ariaLabel="Hero supporting text"
+        className="mt-6 max-w-prose font-light text-[var(--lp-muted)]"
+        style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
+      />
       <motion.div
         className="mt-10 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center"
         initial={reduced ? false : { opacity: 0, y: 14 }}
@@ -85,10 +99,24 @@ export function LbcCinematicHero({
         transition={{ delay: 0.15, duration: 0.5, ease: "easeOut" }}
       >
         <a href={primaryHref} className={lbcCtaPrimary}>
-          {ctaLabel}
+          <EditableText
+            as="span"
+            blockId={block.id}
+            path="ctaLabel"
+            value={block.ctaLabel}
+            placeholder={defaults.primary}
+            ariaLabel="Hero button label"
+          />
         </a>
         <a href="#lp-brand-philosophy" className={lbcCtaSecondary}>
-          {secondary}
+          <EditableText
+            as="span"
+            blockId={block.id}
+            path="secondaryCtaLabel"
+            value={block.secondaryCtaLabel}
+            placeholder={defaults.secondary}
+            ariaLabel="Hero secondary link label"
+          />
         </a>
       </motion.div>
     </div>
@@ -109,14 +137,21 @@ export function LbcCinematicHero({
         >
           <div className={compact ? "w-full" : "w-full max-w-xl lg:max-w-2xl"}>{copyPanel}</div>
           <div className="mt-10 overflow-hidden border border-[var(--lp-border)]/40">
-            <LandingMediaSlot
+            <EditableMediaSlot
+              blockId={block.id}
               slot="lbc.hero.masthead"
+              label="Hero masthead"
               src={null}
               alt=""
               priority
               className="w-full !aspect-[4/5] sm:!aspect-[16/10] !max-h-[min(48svh,380px)]"
               objectFit={block.bannerObjectFit}
               objectPosition={block.bannerObjectPosition}
+              urlPath="bannerUrl"
+              imageIdPath="bannerTenantImageId"
+              fitPath="bannerObjectFit"
+              positionPath="bannerObjectPosition"
+              currentImageId={block.bannerTenantImageId}
             />
           </div>
         </div>
@@ -154,6 +189,8 @@ function CinematicMasthead({
   showTexture: boolean;
   textureUrl: string | null;
 }) {
+  const editing = Boolean(useEditController());
+
   return (
     <header
       className="relative min-h-[min(100svh,900px)] overflow-hidden bg-[var(--lp-bg)]"
@@ -168,14 +205,21 @@ function CinematicMasthead({
           animate={reduced ? undefined : { scale: 1 }}
           transition={reduced ? undefined : { duration: 22, ease: "linear" }}
         >
-          <LandingMediaSlot
+          <EditableMediaSlot
+            blockId={block.id}
             slot="lbc.hero.masthead"
+            label="Hero masthead"
             src={banner}
             alt=""
             priority
             className="h-full min-h-[52svh] w-full object-cover lg:min-h-full"
             objectFit={block.bannerObjectFit ?? "cover"}
             objectPosition={block.bannerObjectPosition}
+            urlPath="bannerUrl"
+            imageIdPath="bannerTenantImageId"
+            fitPath="bannerObjectFit"
+            positionPath="bannerObjectPosition"
+            currentImageId={block.bannerTenantImageId}
           />
           <div
             className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--lp-bg)] via-[var(--lp-bg)]/55 to-transparent lg:via-[var(--lp-bg)]/25"
@@ -188,15 +232,22 @@ function CinematicMasthead({
         </motion.div>
       </div>
 
-      {showTexture && textureUrl ? (
+      {(showTexture && textureUrl) || editing ? (
         <div className={`${lbcMax} ${lbcGutter} absolute bottom-8 right-0 z-20 hidden w-32 opacity-40 lg:block xl:w-40`}>
-          <LandingMediaSlot
+          <EditableMediaSlot
+            blockId={block.id}
             slot="lbc.hero.texture"
+            label="Hero texture"
             src={textureUrl}
             alt=""
             className="w-full"
             objectFit={block.imageSectionObjectFit}
             objectPosition={block.imageSectionObjectPosition}
+            urlPath="imageSectionUrl"
+            imageIdPath="imageSectionTenantImageId"
+            fitPath="imageSectionObjectFit"
+            positionPath="imageSectionObjectPosition"
+            currentImageId={block.imageSectionTenantImageId}
           />
         </div>
       ) : null}

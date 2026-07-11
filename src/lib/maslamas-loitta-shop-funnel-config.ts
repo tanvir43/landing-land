@@ -585,7 +585,7 @@ export const DEFAULT_MASLAMAS_LOITTA_SHOP_FUNNEL_CONFIG: MaslamasLoittaShopFunne
     liveChatLabel: "লাইভ চ্যাট",
   },
   footer: {
-    copyrightEntity: "Maslama",
+    copyrightEntity: "SnipOrder",
     creditLine: "Developed by 🧡 Team SnipOrder",
   },
   whatsapp: {

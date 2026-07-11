@@ -3,7 +3,9 @@
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
-import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableMediaSlot } from "@/components/landing-builder/edit/EditableMediaSlot";
+import { useEditController } from "@/components/landing-builder/edit/EditController";
 import {
   sceBody,
   sceCtaPrimary,
@@ -42,13 +44,13 @@ export function SceImmersiveHero({
   locale: LandingThemeLocale;
   previewViewport?: "mobile" | "desktop";
 }) {
+  const ctrl = useEditController();
+  const editing = Boolean(ctrl);
   const reduced = useReducedMotion();
   const compact = scePreferCompactLayout(previewViewport);
   const leading = sceLeadingVar(locale);
   const defaults = sceDefaultHeroCta(locale);
   const primaryHref = sceCheckoutHref(checkoutAnchorId);
-  const ctaLabel = block.ctaLabel?.trim() || defaults.primary;
-  const secondary = block.secondaryCtaLabel?.trim() || defaults.secondary;
   const banner = block.bannerUrl?.trim() || null;
   const hasBanner = Boolean(banner);
   const showTexture =
@@ -59,34 +61,66 @@ export function SceImmersiveHero({
     <div
       className={`${sceInset} ${sceDepthSoft} ${compact ? "max-w-none" : "max-w-xl sm:max-w-2xl"}`}
     >
-      {block.eyebrow ? (
-        <p className={sceEyebrow} style={{ lineHeight: leading }}>
-          {block.eyebrow}
-        </p>
+      {block.eyebrow || editing ? (
+        <EditableText
+          as="p"
+          blockId={block.id}
+          path="eyebrow"
+          value={block.eyebrow}
+          hideWhenEmpty={!editing}
+          placeholder="Eyebrow label"
+          ariaLabel="Hero eyebrow"
+          className={sceEyebrow}
+          style={{ lineHeight: leading }}
+        />
       ) : null}
-      <h1
+      <EditableText
+        as="h1"
+        blockId={block.id}
+        path="heading"
+        value={block.heading}
+        placeholder="Hero heading"
+        ariaLabel="Hero heading"
         className="mt-3 max-w-[16ch] font-display font-semibold tracking-tight text-[var(--lp-text)] text-pretty sm:max-w-none"
         style={{
           fontSize: compact ? "var(--lp-text-3xl)" : "clamp(1.875rem, 5.5vw, 3.125rem)",
           lineHeight: locale === "bn" ? 1.1 : 1.06,
         }}
-      >
-        {block.heading}
-      </h1>
-      {block.sub ? (
-        <p
+      />
+      {block.sub || editing ? (
+        <EditableText
+          as="p"
+          blockId={block.id}
+          path="sub"
+          value={block.sub}
+          hideWhenEmpty={!editing}
+          multiline
+          placeholder="Supporting text"
+          ariaLabel="Hero supporting text"
           className={`${sceBody} mt-5 text-[var(--lp-text)]`}
           style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
-        >
-          {block.sub}
-        </p>
+        />
       ) : null}
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
         <a href={primaryHref} className={sceCtaPrimary}>
-          {ctaLabel}
+          <EditableText
+            as="span"
+            blockId={block.id}
+            path="ctaLabel"
+            value={block.ctaLabel}
+            placeholder={defaults.primary}
+            ariaLabel="Hero button label"
+          />
         </a>
         <a href="#lp-product-experience" className={sceCtaSecondary}>
-          {secondary}
+          <EditableText
+            as="span"
+            blockId={block.id}
+            path="secondaryCtaLabel"
+            value={block.secondaryCtaLabel}
+            placeholder={defaults.secondary}
+            ariaLabel="Hero secondary link label"
+          />
         </a>
       </div>
     </div>
@@ -94,13 +128,20 @@ export function SceImmersiveHero({
 
   const textureBand = showTexture ? (
     <div className={`${sceMax} ${sceGutter} pt-4 sm:pt-6`}>
-      <LandingMediaSlot
+      <EditableMediaSlot
+        blockId={block.id}
         slot="sce.hero.texture"
+        label="Hero texture band"
         src={textureUrl}
         alt=""
         className="w-full opacity-90"
         objectFit={block.imageSectionObjectFit}
         objectPosition={block.imageSectionObjectPosition}
+        urlPath="imageSectionUrl"
+        imageIdPath="imageSectionTenantImageId"
+        fitPath="imageSectionObjectFit"
+        positionPath="imageSectionObjectPosition"
+        currentImageId={block.imageSectionTenantImageId}
       />
     </div>
   ) : null;
@@ -115,14 +156,21 @@ export function SceImmersiveHero({
         <div className={`${sceMax} ${sceGutter}`}>
           {copyPanel}
           <div className="mt-8 overflow-hidden rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)]/80">
-            <LandingMediaSlot
+            <EditableMediaSlot
+              blockId={block.id}
               slot="sce.hero.masthead"
+              label="Hero masthead"
               src={null}
               alt=""
               priority
               className={mastheadCompactClass}
               objectFit={block.bannerObjectFit}
               objectPosition={block.bannerObjectPosition}
+              urlPath="bannerUrl"
+              imageIdPath="bannerTenantImageId"
+              fitPath="bannerObjectFit"
+              positionPath="bannerObjectPosition"
+              currentImageId={block.bannerTenantImageId}
             />
           </div>
           <p
@@ -175,14 +223,21 @@ function CinematicHero({
         animate={reduced ? undefined : { scale: 1 }}
         transition={reduced ? undefined : { duration: 20, ease: "linear" }}
       >
-        <LandingMediaSlot
+        <EditableMediaSlot
+          blockId={block.id}
           slot="sce.hero.masthead"
+          label="Hero masthead"
           src={banner}
           alt=""
           priority
           className="w-full"
           objectFit={block.bannerObjectFit}
           objectPosition={block.bannerObjectPosition}
+          urlPath="bannerUrl"
+          imageIdPath="bannerTenantImageId"
+          fitPath="bannerObjectFit"
+          positionPath="bannerObjectPosition"
+          currentImageId={block.bannerTenantImageId}
         />
         <div
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--lp-bg)] via-[var(--lp-bg)]/35 to-black/10"

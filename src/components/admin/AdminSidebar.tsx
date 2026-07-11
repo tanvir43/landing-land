@@ -26,10 +26,14 @@ import { TenantPicker } from "@/components/admin/TenantPicker";
 
 const COLLAPSED_STORAGE_KEY = "sniporder.adminSidebarCollapsed";
 
-const corePart1 = [
+const tenantCorePart1 = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/landing-pages", label: "Landing pages", icon: Megaphone },
+  { href: "/admin/your-themes", label: "Your Themes", icon: LayoutTemplate },
+];
+
+const superAdminCorePart1Extras = [
   {
     href: "/admin/landing-templates/by-plan",
     label: "Templates by plan",
@@ -44,19 +48,26 @@ const templateOverridesLink = {
   icon: Layers,
 };
 
-const corePart2 = [
+const tenantCorePart2 = [
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
   { href: "/admin/leads", label: "Leads", icon: Users },
   { href: "/admin/settings", label: "Settings", icon: Settings },
+];
+
+const superAdminCorePart2Extras = [
   { href: "/admin/billing/themes", label: "Premium Themes", icon: Sparkles },
 ];
 
-const tenantNavLinks = [...corePart1, templateOverridesLink, ...corePart2];
+const corePart1 = [...tenantCorePart1, ...superAdminCorePart1Extras];
+const corePart2 = [...tenantCorePart2, ...superAdminCorePart2Extras];
+
+const tenantNavLinks = [...tenantCorePart1, ...tenantCorePart2];
 
 /** Super-admin must impersonate a tenant before opening these routes. */
 const TENANT_SCOPED_HREFS = new Set([
   "/admin/products",
   "/admin/landing-pages",
+  "/admin/your-themes",
   "/admin/landing-templates/by-plan",
   "/admin/template-access",
   "/admin/orders",

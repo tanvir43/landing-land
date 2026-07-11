@@ -3,7 +3,12 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
-import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableMediaSlot } from "@/components/landing-builder/edit/EditableMediaSlot";
+import {
+  AddItemButton,
+  RemoveItemButton,
+} from "@/components/landing-builder/edit/EditableItemControls";
 import { useViewFadeMotion } from "./_motion";
 
 function CategoryChip({
@@ -78,14 +83,17 @@ export function AuroraIntegrations({
       style={{ paddingTop: "var(--lp-section-y)", paddingBottom: "var(--lp-section-y)" }}
       {...fade}
     >
-      {block.heading ? (
-        <h2
-          className="mb-6 break-words px-1 text-center font-bold text-[var(--lp-text)] text-balance sm:mb-8"
-          style={{ fontSize: "var(--lp-text-3xl)", lineHeight: leading }}
-        >
-          {block.heading}
-        </h2>
-      ) : null}
+      <EditableText
+        as="h2"
+        blockId={block.id}
+        path="heading"
+        value={block.heading}
+        hideWhenEmpty
+        placeholder="Section heading"
+        ariaLabel="Integrations heading"
+        className="mb-6 break-words px-1 text-center font-bold text-[var(--lp-text)] text-balance sm:mb-8"
+        style={{ fontSize: "var(--lp-text-3xl)", lineHeight: leading }}
+      />
 
       {categories.length > 0 ? (
         <div
@@ -101,23 +109,47 @@ export function AuroraIntegrations({
       ) : null}
 
       <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-6">
-        {visible.map((item, i) => (
-          <div
-            key={`${item.name}-${i}`}
-            className="flex min-w-0 aspect-square flex-col items-center justify-center gap-1.5 rounded-[var(--lp-radius-md)] border border-[var(--lp-border)] bg-[var(--lp-surface)] p-2 text-center transition-[transform,box-shadow,border-color] duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:-translate-y-1 hover:border-[var(--lp-primary-300)] sm:gap-2 sm:p-4"
-            style={{ boxShadow: "var(--lp-shadow-sm)" }}
-          >
-            <LandingMediaSlot
-              slot="commerce.integrationTile"
-              src={item.imageUrl?.trim() || null}
-              alt={item.name}
-              loading="lazy"
-            />
-            <div className="line-clamp-2 w-full min-w-0 break-words px-0.5 text-xs font-medium text-[var(--lp-text)] sm:text-sm">
-              {item.name}
+        {visible.map((item, i) => {
+          const sourceIndex = block.items.indexOf(item);
+          const idx = sourceIndex >= 0 ? sourceIndex : i;
+          return (
+            <div
+              key={`${item.name}-${idx}`}
+              className="group relative flex min-w-0 aspect-square flex-col items-center justify-center gap-1.5 rounded-[var(--lp-radius-md)] border border-[var(--lp-border)] bg-[var(--lp-surface)] p-2 text-center transition-[transform,box-shadow,border-color] duration-[var(--lp-duration-base)] ease-[var(--lp-ease)] hover:-translate-y-1 hover:border-[var(--lp-primary-300)] sm:gap-2 sm:p-4"
+              style={{ boxShadow: "var(--lp-shadow-sm)" }}
+            >
+              <RemoveItemButton blockId={block.id} arrayPath="items" index={idx} />
+              <EditableMediaSlot
+                blockId={block.id}
+                slot="commerce.integrationTile"
+                label={`Integration ${idx + 1}`}
+                src={item.imageUrl?.trim() || null}
+                alt={item.name}
+                loading="lazy"
+                urlPath={`items.${idx}.imageUrl`}
+                imageIdPath={`items.${idx}.imageTenantImageId`}
+                currentImageId={item.imageTenantImageId}
+              />
+              <EditableText
+                as="div"
+                blockId={block.id}
+                path={`items.${idx}.name`}
+                value={item.name}
+                placeholder="Name"
+                ariaLabel={`Integration ${idx + 1} name`}
+                className="line-clamp-2 w-full min-w-0 break-words px-0.5 text-xs font-medium text-[var(--lp-text)] sm:text-sm"
+              />
             </div>
-          </div>
-        ))}
+          );
+        })}
+      </div>
+      <div className="mt-8 flex justify-center">
+        <AddItemButton
+          blockId={block.id}
+          arrayPath="items"
+          item={{ name: "New" }}
+          label="Add integration"
+        />
       </div>
     </motion.section>
   );

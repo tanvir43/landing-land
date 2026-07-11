@@ -1,7 +1,13 @@
 "use client";
 
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
-import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableMediaSlot } from "@/components/landing-builder/edit/EditableMediaSlot";
+import { useEditController } from "@/components/landing-builder/edit/EditController";
+import {
+  AddItemButton,
+  RemoveItemButton,
+} from "@/components/landing-builder/edit/EditableItemControls";
 import { stcGutter, stcMax } from "./stc-layout";
 import { StcSectionShell } from "./StcSectionShell";
 import { stcCommercialIndex, stcPreferCompactLayout } from "./stc-utils";
@@ -28,7 +34,10 @@ export function StcTestimonialGrid({
   const leading = locale === "bn" ? "var(--lp-leading-bn)" : "var(--lp-leading-en)";
   const items = block.items;
   const compact = stcPreferCompactLayout(previewViewport);
-  if (!items.length) return null;
+  const ctrl = useEditController();
+  const editing = Boolean(ctrl);
+
+  if (!items.length && !editing) return null;
 
   const voicesLabel = locale === "bn" ? "কণ্ঠ" : "Voices";
 
@@ -43,33 +52,57 @@ export function StcTestimonialGrid({
         <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-4">
           <div className="min-w-0">
             <p className="font-display text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--lp-accent)]">
-              <span className="text-[var(--lp-muted)]">{stcCommercialIndex(locale, 1)}</span>
+              <EditableText
+                as="span"
+                blockId={block.id}
+                path="sectionLabel"
+                value={block.sectionLabel?.trim() || stcCommercialIndex(locale, 1)}
+                placeholder={stcCommercialIndex(locale, 1)}
+                ariaLabel="Section index"
+                className="text-[var(--lp-muted)]"
+              />
               <span className="mx-2 text-[var(--lp-border)]" aria-hidden>
                 /
               </span>
-              {voicesLabel}
+              <EditableText
+                as="span"
+                blockId={block.id}
+                path="sectionEyebrow"
+                value={block.sectionEyebrow?.trim() || voicesLabel}
+                placeholder={voicesLabel}
+                ariaLabel="Section tag"
+              />
             </p>
-            {block.heading ? (
-              <h2
-                className="mt-3 max-w-2xl font-display text-2xl font-semibold tracking-tight text-[var(--lp-text)] sm:text-3xl"
-                style={{ lineHeight: locale === "bn" ? 1.22 : 1.12 }}
-              >
-                {block.heading}
-              </h2>
-            ) : null}
+            <EditableText
+              as="h2"
+              blockId={block.id}
+              path="heading"
+              value={block.heading}
+              hideWhenEmpty
+              placeholder="Section heading"
+              ariaLabel="Testimonials heading"
+              className="mt-3 max-w-2xl font-display text-2xl font-semibold tracking-tight text-[var(--lp-text)] sm:text-3xl"
+              style={{ lineHeight: locale === "bn" ? 1.22 : 1.12 }}
+            />
           </div>
-          {block.asideCaption ? (
-            <p className="font-display text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--lp-accent)] md:pb-1">
-              {block.asideCaption}
-            </p>
-          ) : null}
+          <EditableText
+            as="p"
+            blockId={block.id}
+            path="asideCaption"
+            value={block.asideCaption}
+            hideWhenEmpty
+            placeholder={locale === "bn" ? "ক্রেতার কণ্ঠ" : "Customer voices"}
+            ariaLabel="Testimonials aside caption"
+            className="font-display text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--lp-accent)] md:pb-1"
+          />
         </div>
 
         <ul className={listClass}>
           {items.map((t, i) => {
             const img = t.imageUrl?.trim();
             return (
-              <li key={i} className="min-w-0 w-full">
+              <li key={i} className="relative min-w-0 w-full">
+                <RemoveItemButton blockId={block.id} arrayPath="items" index={i} />
                 <figure className="flex h-full w-full min-w-0 flex-col rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)] bg-[var(--lp-surface)] p-5 sm:p-6">
                   <blockquote className="min-w-0 flex-1">
                     <p
@@ -85,26 +118,45 @@ export function StcTestimonialGrid({
                         lineHeight: leading,
                       }}
                     >
-                      {t.body}
+                      <EditableText
+                        as="span"
+                        blockId={block.id}
+                        path={`items.${i}.body`}
+                        value={t.body}
+                        multiline
+                        placeholder="Quote"
+                        ariaLabel={`Testimonial ${i + 1} quote`}
+                      />
                     </p>
                   </blockquote>
 
-                  {img ? (
+                  {img || editing ? (
                     <div className="mt-4 max-w-[10rem] overflow-hidden rounded-[var(--lp-radius-md)] border border-[var(--lp-border)]/80">
-                      <LandingMediaSlot
+                      <EditableMediaSlot
+                        blockId={block.id}
                         slot="commerce.socialProof"
-                        src={img}
+                        label={`Testimonial ${i + 1} image`}
+                        src={img || null}
                         alt=""
                         className="w-full"
+                        urlPath={`items.${i}.imageUrl`}
+                        imageIdPath={`items.${i}.imageTenantImageId`}
+                        currentImageId={t.imageTenantImageId}
                       />
                     </div>
                   ) : null}
 
                   <figcaption className="mt-5 flex flex-col gap-2 border-t border-[var(--lp-border)]/70 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-3">
                     <cite className="not-italic">
-                      <span className="font-display text-sm font-semibold text-[var(--lp-text)]">
-                        {t.name}
-                      </span>
+                      <EditableText
+                        as="span"
+                        blockId={block.id}
+                        path={`items.${i}.name`}
+                        value={t.name}
+                        placeholder="Name"
+                        ariaLabel={`Testimonial ${i + 1} name`}
+                        className="font-display text-sm font-semibold text-[var(--lp-text)]"
+                      />
                     </cite>
                     {typeof t.rating === "number" && t.rating > 0 ? (
                       <span
@@ -122,6 +174,16 @@ export function StcTestimonialGrid({
             );
           })}
         </ul>
+        {editing ? (
+          <div className="mt-6 flex justify-center">
+            <AddItemButton
+              blockId={block.id}
+              arrayPath="items"
+              item={{ name: "Customer", body: "Great product!" }}
+              label="Add review"
+            />
+          </div>
+        ) : null}
       </div>
     </StcSectionShell>
   );

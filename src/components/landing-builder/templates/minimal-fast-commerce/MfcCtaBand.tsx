@@ -2,6 +2,7 @@
 
 import type { LandingBlock } from "@/lib/landing-blocks";
 import { blockCtaButtonStyle } from "@/lib/cta-button-style";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
 
 type CtaBlock = Extract<LandingBlock, { type: "cta" }>;
 
@@ -23,12 +24,26 @@ export function MfcCtaBand({
     <div className="mx-auto min-w-0 max-w-6xl px-4 sm:px-6">
       <div className="flex flex-col gap-4 rounded-[var(--lp-radius-md)] border border-[var(--lp-border)] bg-[var(--lp-surface)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-3">
         <div className="min-w-0">
-          <h2 className="break-words font-display text-base font-bold text-[var(--lp-text)] sm:text-lg">
-            {block.heading}
-          </h2>
-          {block.body ? (
-            <p className="mt-1 max-w-xl break-words text-sm text-[var(--lp-muted)]">{block.body}</p>
-          ) : null}
+          <EditableText
+            as="h2"
+            blockId={block.id}
+            path="heading"
+            value={block.heading}
+            placeholder="CTA heading"
+            ariaLabel="CTA heading"
+            className="break-words font-display text-base font-bold text-[var(--lp-text)] sm:text-lg"
+          />
+          <EditableText
+            as="p"
+            blockId={block.id}
+            path="body"
+            value={block.body}
+            hideWhenEmpty
+            multiline
+            placeholder="Supporting text"
+            ariaLabel="CTA supporting text"
+            className="mt-1 max-w-xl break-words text-sm text-[var(--lp-muted)]"
+          />
         </div>
         <a
           href={href}
@@ -37,7 +52,14 @@ export function MfcCtaBand({
           }`}
           style={btnStyle}
         >
-          {block.ctaLabel}
+          <EditableText
+            as="span"
+            blockId={block.id}
+            path="ctaLabel"
+            value={block.ctaLabel}
+            placeholder="Button label"
+            ariaLabel="CTA button label"
+          />
         </a>
       </div>
     </div>

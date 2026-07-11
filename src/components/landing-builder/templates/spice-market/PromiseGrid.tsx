@@ -2,6 +2,11 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import type { LandingBlock } from "@/lib/landing-blocks";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import {
+  AddItemButton,
+  RemoveItemButton,
+} from "@/components/landing-builder/edit/EditableItemControls";
 
 /**
  * "Our promise" feature grid for the spice-market template.
@@ -29,14 +34,19 @@ export function PromiseGrid({
 
   return (
     <section className="mx-auto max-w-5xl px-4 py-16 sm:px-5 sm:py-20">
-      {block.heading ? (
-        <div className="mb-12">
-          <span className="block h-px w-12 bg-[var(--lp-accent)]" aria-hidden />
-          <h2 className="mt-3 font-display text-[clamp(1.8rem,3vw,2.75rem)] font-semibold leading-tight text-[var(--lp-text)]">
-            {block.heading}
-          </h2>
-        </div>
-      ) : null}
+      <div className="mb-12">
+        <span className="block h-px w-12 bg-[var(--lp-accent)]" aria-hidden />
+        <EditableText
+          as="h2"
+          blockId={block.id}
+          path="heading"
+          value={block.heading}
+          hideWhenEmpty
+          placeholder="Section heading"
+          ariaLabel="Features heading"
+          className="mt-3 font-display text-[clamp(1.8rem,3vw,2.75rem)] font-semibold leading-tight text-[var(--lp-text)]"
+        />
+      </div>
 
       <div className="grid gap-5 md:grid-cols-5 md:grid-rows-2">
         <motion.article
@@ -55,57 +65,114 @@ export function PromiseGrid({
           viewport={{ once: true, margin: "-10%" }}
           transition={{ duration: 0.6 }}
         >
+          <RemoveItemButton blockId={block.id} arrayPath="items" index={0} />
           <div className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-7">
             <p className="font-display text-xs uppercase tracking-[0.3em] text-[var(--lp-accent)]">
               01
             </p>
-            <h3 className="mt-3 font-display text-2xl font-semibold leading-snug">
-              {first.title}
-            </h3>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-white/85">
-              {first.body}
-            </p>
+            <EditableText
+              as="h3"
+              blockId={block.id}
+              path="items.0.title"
+              value={first.title}
+              placeholder="Feature title"
+              ariaLabel="Feature 1 title"
+              className="mt-3 font-display text-2xl font-semibold leading-snug"
+            />
+            <EditableText
+              as="p"
+              blockId={block.id}
+              path="items.0.body"
+              value={first.body}
+              multiline
+              placeholder="Feature description"
+              ariaLabel="Feature 1 description"
+              className="mt-3 max-w-md text-sm leading-relaxed text-white/85"
+            />
           </div>
         </motion.article>
 
-        {rest.slice(0, 2).map((item, i) => (
-          <motion.article
-            key={`${item.title}-${i}`}
-            className="flex flex-col justify-between rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)] bg-[var(--lp-surface)] p-6 sm:p-7 md:col-span-3"
-            style={{ boxShadow: "var(--lp-shadow-soft)" }}
-            initial={reduced ? false : { opacity: 0, y: 24 }}
-            whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-10%" }}
-            transition={{ duration: 0.6, delay: 0.08 * (i + 1) }}
-            whileHover={reduced ? undefined : { y: -4 }}
-          >
-            <p className="font-display text-xs uppercase tracking-[0.3em] text-[var(--lp-accent)]">
-              {String(i + 2).padStart(2, "0")}
-            </p>
-            <div className="mt-4">
-              <h3 className="font-display text-2xl font-semibold leading-snug text-[var(--lp-text)]">
-                {item.title}
-              </h3>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--lp-muted)]">
-                {item.body}
+        {rest.slice(0, 2).map((item, i) => {
+          const itemIndex = i + 1;
+          return (
+            <motion.article
+              key={itemIndex}
+              className="relative flex flex-col justify-between rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)] bg-[var(--lp-surface)] p-6 sm:p-7 md:col-span-3"
+              style={{ boxShadow: "var(--lp-shadow-soft)" }}
+              initial={reduced ? false : { opacity: 0, y: 24 }}
+              whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-10%" }}
+              transition={{ duration: 0.6, delay: 0.08 * (i + 1) }}
+              whileHover={reduced ? undefined : { y: -4 }}
+            >
+              <RemoveItemButton blockId={block.id} arrayPath="items" index={itemIndex} />
+              <p className="font-display text-xs uppercase tracking-[0.3em] text-[var(--lp-accent)]">
+                {String(itemIndex + 1).padStart(2, "0")}
               </p>
-            </div>
-          </motion.article>
-        ))}
+              <div className="mt-4">
+                <EditableText
+                  as="h3"
+                  blockId={block.id}
+                  path={`items.${itemIndex}.title`}
+                  value={item.title}
+                  placeholder="Feature title"
+                  ariaLabel={`Feature ${itemIndex + 1} title`}
+                  className="font-display text-2xl font-semibold leading-snug text-[var(--lp-text)]"
+                />
+                <EditableText
+                  as="p"
+                  blockId={block.id}
+                  path={`items.${itemIndex}.body`}
+                  value={item.body}
+                  multiline
+                  placeholder="Feature description"
+                  ariaLabel={`Feature ${itemIndex + 1} description`}
+                  className="mt-3 text-sm leading-relaxed text-[var(--lp-muted)]"
+                />
+              </div>
+            </motion.article>
+          );
+        })}
 
-        {rest.slice(2).map((item, i) => (
-          <article
-            key={`extra-${item.title}-${i}`}
-            className="rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)] bg-[var(--lp-surface)] p-6 md:col-span-5"
-          >
-            <h3 className="font-display text-lg font-semibold text-[var(--lp-text)]">
-              {item.title}
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--lp-muted)]">
-              {item.body}
-            </p>
-          </article>
-        ))}
+        {rest.slice(2).map((item, i) => {
+          const itemIndex = i + 3;
+          return (
+            <article
+              key={itemIndex}
+              className="relative rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)] bg-[var(--lp-surface)] p-6 md:col-span-5"
+            >
+              <RemoveItemButton blockId={block.id} arrayPath="items" index={itemIndex} />
+              <EditableText
+                as="h3"
+                blockId={block.id}
+                path={`items.${itemIndex}.title`}
+                value={item.title}
+                placeholder="Feature title"
+                ariaLabel={`Feature ${itemIndex + 1} title`}
+                className="font-display text-lg font-semibold text-[var(--lp-text)]"
+              />
+              <EditableText
+                as="p"
+                blockId={block.id}
+                path={`items.${itemIndex}.body`}
+                value={item.body}
+                multiline
+                placeholder="Feature description"
+                ariaLabel={`Feature ${itemIndex + 1} description`}
+                className="mt-2 text-sm leading-relaxed text-[var(--lp-muted)]"
+              />
+            </article>
+          );
+        })}
+      </div>
+
+      <div className="mt-8 flex justify-center">
+        <AddItemButton
+          blockId={block.id}
+          arrayPath="items"
+          item={{ title: "New feature", body: "Description" }}
+          label="Add feature"
+        />
       </div>
     </section>
   );

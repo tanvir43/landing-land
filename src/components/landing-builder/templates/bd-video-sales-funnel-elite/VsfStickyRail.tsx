@@ -5,19 +5,20 @@ import { useLiveCampaignCountdown } from "@/lib/use-live-campaign-countdown";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Play, ShoppingBag } from "lucide-react";
 import type { LandingProduct } from "@/components/landing/types";
-import type { LandingThemeLocale } from "@/lib/landing-blocks";
+import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableProductText } from "@/components/landing-builder/edit/EditableProductText";
+import { LandingProductPrice } from "@/components/landing-builder/LandingProductPrice";
 import { vsfPadCountdownDigits, vsfResolveCampaignEnd } from "./vsf-utils";
 
-function formatPrice(n: number): string {
-  return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(n);
-}
-
 export function VsfStickyRail({
+  heroBlock,
   product,
   checkoutAnchorId,
   locale,
   previewViewport,
 }: {
+  heroBlock?: Extract<LandingBlock, { type: "hero" }> | null;
   product: LandingProduct;
   checkoutAnchorId: string | null;
   locale: LandingThemeLocale;
@@ -25,7 +26,7 @@ export function VsfStickyRail({
 }) {
   const reduced = useReducedMotion();
   const [scrolled, setScrolled] = useState(() => previewViewport === "mobile");
-  const { hours, minutes, seconds } = useLiveCampaignCountdown(vsfResolveCampaignEnd);
+  const { minutes, seconds } = useLiveCampaignCountdown(vsfResolveCampaignEnd);
 
   useEffect(() => {
     if (previewViewport === "desktop") return;
@@ -43,14 +44,12 @@ export function VsfStickyRail({
 
   const visible = previewViewport === "mobile" || scrolled;
   const href = checkoutAnchorId ? `#checkout-${checkoutAnchorId}` : "#lp-checkout";
-  const price = product.discountPrice ?? product.price;
-  const hasDiscount =
-    product.discountPrice != null &&
-    product.discountPrice > 0 &&
-    product.discountPrice < product.price;
-  const ctaLabel = locale === "bn" ? "অর্ডার করুন" : "Order";
+  const stickyOfferDefault = locale === "bn" ? "ভিডিও অফার" : "Video offer";
+  const stickyCtaDefault = locale === "bn" ? "অর্ডার করুন" : "Order";
+  const ctaLabel = heroBlock?.stickyCtaLabel?.trim() || stickyCtaDefault;
   const productName =
     locale === "bn" ? product.name || product.nameEn : product.nameEn || product.name;
+  const productNamePath = locale === "bn" ? "name" : "nameEn";
 
   return (
     <AnimatePresence>
@@ -67,7 +66,18 @@ export function VsfStickyRail({
             <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-1.5">
               <span className="inline-flex items-center gap-1 font-display text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#FACC15]">
                 <Play className="h-3 w-3" aria-hidden />
-                {locale === "bn" ? "ভিডিও অফার" : "Video offer"}
+                {heroBlock ? (
+                  <EditableText
+                    as="span"
+                    blockId={heroBlock.id}
+                    path="bannerCaption"
+                    value={heroBlock.bannerCaption?.trim() || stickyOfferDefault}
+                    placeholder={stickyOfferDefault}
+                    ariaLabel="Sticky bar offer label"
+                  />
+                ) : (
+                  stickyOfferDefault
+                )}
               </span>
               <span className="tabular-nums font-display text-[10px] font-bold text-white/90">
                 {vsfPadCountdownDigits(minutes, locale)}:{vsfPadCountdownDigits(seconds, locale)}
@@ -75,22 +85,37 @@ export function VsfStickyRail({
             </div>
             <div className="flex items-stretch gap-2 px-2.5 py-2">
               <div className="min-w-0 flex-1 py-0.5">
-                <p className="truncate font-display text-[13px] font-extrabold">{productName}</p>
-                <p className="mt-0.5 font-display text-[12px] font-black tabular-nums text-[#FACC15]">
-                  ৳{formatPrice(price)}
-                  {hasDiscount ? (
-                    <span className="ml-1.5 text-white/50 line-through">
-                      ৳{formatPrice(product.price)}
-                    </span>
-                  ) : null}
-                </p>
+                <EditableProductText
+                  as="p"
+                  path={productNamePath}
+                  value={productName}
+                  placeholder="Product name"
+                  ariaLabel="Sticky bar product name"
+                  className="truncate font-display text-[13px] font-extrabold"
+                />
+                <LandingProductPrice
+                  product={product}
+                  className="mt-0.5 font-display text-[12px] font-black text-[#FACC15]"
+                  compareClassName="ml-1.5 text-white/50 line-through"
+                />
               </div>
               <a
                 href={href}
                 className="inline-flex flex-none items-center justify-center gap-1.5 self-stretch rounded-2xl bg-[#F97316] px-5 font-display text-[13px] font-extrabold uppercase tracking-[0.08em] text-white"
               >
                 <ShoppingBag className="h-3.5 w-3.5" aria-hidden />
-                {ctaLabel}
+                {heroBlock ? (
+                  <EditableText
+                    as="span"
+                    blockId={heroBlock.id}
+                    path="stickyCtaLabel"
+                    value={ctaLabel}
+                    placeholder={stickyCtaDefault}
+                    ariaLabel="Sticky bar CTA"
+                  />
+                ) : (
+                  ctaLabel
+                )}
               </a>
             </div>
           </div>

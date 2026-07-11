@@ -14,16 +14,28 @@ import {
   checkoutPhoneDigitCount,
   isValidBdMobilePhone,
 } from "@/lib/checkout-form";
-import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
 import { OrderSummaryLive } from "@/components/landing/OrderSummaryLive";
 import { UpsellPanel, type UpsellOffer, type UpsellSelection } from "@/components/landing/UpsellPanel";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableMediaSlot } from "@/components/landing-builder/edit/EditableMediaSlot";
+import { EditableProductText } from "@/components/landing-builder/edit/EditableProductText";
+import { useEditController } from "@/components/landing-builder/edit/EditController";
+import {
+  AddItemButton,
+  RemoveItemButton,
+} from "@/components/landing-builder/edit/EditableItemControls";
+import { mergeCheckoutProductThumbnail } from "@/lib/checkout-product-display";
 import {
   computeLiveOrderTotals,
   mainProductUnitPrice,
 } from "@/lib/upsell-pricing";
 import { resolveDeliveryZones, type DeliveryZoneKey } from "@/lib/delivery-zones";
 import { EbcSectionShell } from "./EbcSectionShell";
-import { ebcLeadingVar } from "./ebc-utils";
+import {
+  ebcDefaultCheckoutTrustChips,
+  ebcLeadingVar,
+  ebcResolveStringList,
+} from "./ebc-utils";
 
 type CheckoutBlock = Extract<LandingBlock, { type: "checkout" }>;
 
@@ -84,7 +96,22 @@ export function EbcCheckoutBand({
 }: EbcCheckoutBandProps) {
   const labels = formLabels(locale);
   const leading = ebcLeadingVar(locale);
+  const editing = Boolean(useEditController());
   const defaultVariant = product.variants[0]?.label ?? null;
+  const displayProduct = useMemo(
+    () => mergeCheckoutProductThumbnail(product, block.productImageUrl),
+    [product, block.productImageUrl],
+  );
+  const productName =
+    locale === "bn" ? displayProduct.name : displayProduct.nameEn || displayProduct.name;
+  const productNamePath = locale === "bn" ? "name" : "nameEn";
+  const trustDefaults = ebcDefaultCheckoutTrustChips(locale);
+  const trustChips = ebcResolveStringList(block.trustChips, trustDefaults, editing);
+  const headingDefault = locale === "bn" ? "অর্ডার কনফার্ম করুন" : "Place your order";
+  const ribbonDefault =
+    locale === "bn" ? "নিরাপদ চেকআউট · ক্যাশ অন ডেলিভারি" : "Secure checkout · Cash on delivery";
+  const previewNoteDefault = labels.previewNote;
+  const submitDefault = labels.placeOrder;
 
   const [variantLabel] = useState<string | null>(defaultVariant);
   const [quantity, setQuantity] = useState(1);
@@ -306,8 +333,8 @@ export function EbcCheckoutBand({
     }
   }
 
-  const heading = block.heading?.trim() ?? (locale === "bn" ? "অর্ডার কনফার্ম করুন" : "Place your order");
-  const unitPrice = mainProductUnitPrice(product, variantLabel);
+  const heading = block.heading?.trim() || headingDefault;
+  const unitPrice = mainProductUnitPrice(displayProduct, variantLabel);
   const ctaInert = Boolean(preview);
 
   if (orderNumber) {
@@ -331,20 +358,100 @@ export function EbcCheckoutBand({
         style={{ lineHeight: leading }}
         data-maslama-vc="ebc-checkout-band"
       >
-        <h2 className="text-xl font-semibold text-[var(--lp-text)] sm:text-2xl">{heading}</h2>
+        {block.subheading?.trim() || editing ? (
+          <EditableText
+            as="p"
+            blockId={block.id}
+            path="subheading"
+            value={block.subheading}
+            hideWhenEmpty={!editing}
+            placeholder={locale === "bn" ? "সীমিত স্টক" : "Limited stock"}
+            ariaLabel="Checkout badge"
+            className="text-center text-xs font-semibold uppercase tracking-[0.14em] text-[var(--lp-primary)]"
+          />
+        ) : null}
+        <EditableText
+          as="h2"
+          blockId={block.id}
+          path="heading"
+          value={heading}
+          placeholder={headingDefault}
+          ariaLabel="Checkout heading"
+          className={`text-center text-xl font-semibold text-[var(--lp-text)] sm:text-2xl ${block.subheading?.trim() || editing ? "mt-2" : ""}`}
+        />
+
+        {trustChips.length > 0 || editing ? (
+          <ul className="mt-4 flex flex-wrap justify-center gap-2">
+            {trustChips.map(({ value, pathIndex }) => (
+              <li
+                key={pathIndex}
+                className="relative mr-1 rounded-full border border-[var(--lp-border)] bg-[var(--lp-surface-alt)] px-3 py-1 text-[11px] font-semibold text-[var(--lp-muted)]"
+              >
+                <RemoveItemButton
+                  blockId={block.id}
+                  arrayPath="trustChips"
+                  index={pathIndex}
+                  variant="chip"
+                />
+                <EditableText
+                  as="span"
+                  blockId={block.id}
+                  path={`trustChips.${pathIndex}`}
+                  value={value}
+                  placeholder="Reassurance"
+                  ariaLabel={`Checkout reassurance ${pathIndex + 1}`}
+                  removable={false}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {editing ? (
+          <div className="mt-3 flex justify-center">
+            <AddItemButton
+              blockId={block.id}
+              arrayPath="trustChips"
+              item="Reassurance"
+              label="Add reassurance"
+            />
+          </div>
+        ) : null}
 
         <div className="mt-6 space-y-6 text-[var(--lp-text)]">
-          <div className="rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)] p-4">
+          <div className="overflow-hidden rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)]">
+            <div className="border-b border-[var(--lp-border)] bg-[color-mix(in_srgb,var(--lp-primary)_6%,var(--lp-surface-alt))] px-4 py-2.5 text-center">
+              <EditableText
+                as="p"
+                blockId={block.id}
+                path="ribbonHeading"
+                value={block.ribbonHeading?.trim() || ribbonDefault}
+                placeholder={ribbonDefault}
+                ariaLabel="Checkout ribbon"
+                className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lp-text)]"
+              />
+            </div>
+            <div className="p-4">
             <div className="flex gap-4">
-              <LandingMediaSlot
+              <EditableMediaSlot
+                blockId={block.id}
                 slot="checkout.productThumb"
-                src={product.images[0] ?? null}
+                label="Checkout product image"
+                src={displayProduct.images[0] ?? null}
                 alt=""
+                className="h-20 w-16 shrink-0"
+                urlPath="productImageUrl"
+                imageIdPath="productImageTenantImageId"
+                currentImageId={block.productImageTenantImageId}
               />
               <div className="min-w-0 flex-1">
-                <p className="text-pretty font-bengali text-base font-semibold leading-relaxed text-[var(--lp-text)] [overflow-wrap:normal] [word-break:normal]">
-                  {locale === "bn" ? product.name : product.nameEn || product.name}
-                </p>
+                <EditableProductText
+                  as="p"
+                  path={productNamePath}
+                  value={productName}
+                  placeholder="Product name"
+                  ariaLabel="Checkout product name"
+                  className="text-pretty font-bengali text-base font-semibold leading-relaxed text-[var(--lp-text)]"
+                />
                 <p className="mt-1 text-sm font-semibold tabular-nums text-[var(--lp-primary)]">
                   {unitPrice.toLocaleString("en-BD")} ৳
                 </p>
@@ -371,6 +478,7 @@ export function EbcCheckoutBand({
                   </button>
                 </div>
               </div>
+            </div>
             </div>
           </div>
 
@@ -456,7 +564,7 @@ export function EbcCheckoutBand({
           />
 
           <OrderSummaryLive
-            product={product}
+            product={displayProduct}
             mainQuantity={quantity}
             variantLabel={variantLabel}
             upsellOffers={upsellOffers}
@@ -467,9 +575,27 @@ export function EbcCheckoutBand({
           />
 
           {preview ? (
-            <p className="rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface)] px-3 py-2 text-center text-sm text-[var(--lp-muted)]">
-              {labels.previewNote}
-            </p>
+            <EditableText
+              as="p"
+              blockId={block.id}
+              path="footerNote"
+              value={block.footerNote?.trim() || previewNoteDefault}
+              placeholder={previewNoteDefault}
+              ariaLabel="Checkout preview note"
+              className="rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface)] px-3 py-2 text-center text-sm text-[var(--lp-muted)]"
+            />
+          ) : block.footerNote?.trim() ? (
+            <EditableText
+              as="p"
+              blockId={block.id}
+              path="footerNote"
+              value={block.footerNote}
+              hideWhenEmpty
+              multiline
+              placeholder="Footer note"
+              ariaLabel="Checkout footer note"
+              className="text-center text-sm text-[var(--lp-muted)]"
+            />
           ) : null}
 
           <button
@@ -484,7 +610,19 @@ export function EbcCheckoutBand({
                 : `w-full ${checkoutPrimaryCtaCoreClassName} disabled:translate-y-0 disabled:opacity-50 disabled:shadow-lg disabled:hover:brightness-100 disabled:hover:saturate-100`
             }
           >
-            {loading ? labels.placing : labels.placeOrder}
+            {loading ? (
+              labels.placing
+            ) : (
+              <EditableText
+                as="span"
+                blockId={block.id}
+                path="ctaLabel"
+                value={block.ctaLabel?.trim() || submitDefault}
+                placeholder={submitDefault}
+                ariaLabel="Checkout submit button"
+                removable={false}
+              />
+            )}
           </button>
         </div>
       </div>

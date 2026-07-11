@@ -45,6 +45,8 @@ const template: LandingTemplate = {
         overlay: "light",
         bannerUrl: IMG.hero,
         bannerObjectFit: "cover",
+        bannerCaption:
+          "ছবিটি আপনার ব্যাচের মতো নাও হতে পারে — আপলোড করে নিজের গল্প বলুন।",
       },
       {
         id: `tpl_${id}_bn_origin`,
@@ -138,6 +140,7 @@ const template: LandingTemplate = {
         heading: "এখনও প্রশ্ন?",
         body: "হোয়াটসঅ্যাপে লিখুন — আমরা মানুষের মতো জবাব দিই, বটের মতো নয়।",
         ctaLabel: "বার্তা পাঠান",
+        secondaryCtaLabel: "অর্ডার ফর্মে ফিরে যান",
       },
     ],
     en: [
@@ -155,6 +158,8 @@ const template: LandingTemplate = {
         overlay: "light",
         bannerUrl: IMG.hero,
         bannerObjectFit: "cover",
+        bannerCaption:
+          "Your upload becomes the masthead — show the craft, not a stock cliché.",
       },
       {
         id: `tpl_${id}_en_origin`,
@@ -248,6 +253,7 @@ const template: LandingTemplate = {
         heading: "Still thinking?",
         body: "Message us on WhatsApp — humans reply, not scripts.",
         ctaLabel: "Send a message",
+        secondaryCtaLabel: "Back to order form",
       },
     ],
   },

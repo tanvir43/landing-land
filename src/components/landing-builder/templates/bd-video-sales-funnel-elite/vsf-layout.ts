@@ -88,6 +88,12 @@ export const vsfBadgeTrending =
 export const vsfTrustChipDark =
   "inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/8 px-3 py-1.5 font-display text-[11.5px] font-extrabold tracking-tight text-white backdrop-blur";
 
+/** Editor-only inset so the remove (×) control doesn’t cover chip label text. */
+export const vsfEditorRemovePad = "pr-8";
+
+/** Editor-only inset for larger cards with a top-right remove control. */
+export const vsfEditorRemovePadCard = "pr-8 pt-8";
+
 export const vsfFilmGrain =
   "pointer-events-none absolute inset-0 -z-[1] opacity-[0.14] mix-blend-overlay bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIj48ZmlsdGVyIGlkPSJhIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjciIG51bU9jdGF2ZXM9IjQiIHN0aXRjaFRpbGVzPSJzdGl0Y2giLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjYSkiIG9wYWNpdHk9Ii4zNSIvPjwvc3ZnPg==')]";
 

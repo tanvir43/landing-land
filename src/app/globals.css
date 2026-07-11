@@ -72,3 +72,100 @@ body {
     transform: none;
   }
 }
+
+/**
+ * Visual editor (admin inline editing) affordances. Scoped to elements the
+ * editor injects (`data-lp-editable`, `data-lp-editable-media`) so public
+ * landing pages — which never render these attributes — are unaffected.
+ */
+@layer components {
+  [data-lp-editable] {
+    outline: none;
+    border-radius: 3px;
+    cursor: text;
+    transition: box-shadow 120ms ease, background-color 120ms ease;
+  }
+
+  [data-lp-editable]:hover:not(:focus) {
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.55);
+    background-color: rgba(16, 185, 129, 0.06);
+  }
+
+  [data-lp-editable]:focus {
+    box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.9);
+    background-color: rgba(16, 185, 129, 0.04);
+  }
+
+  [data-lp-editable][data-lp-empty="true"]::before {
+    content: attr(data-lp-placeholder);
+    opacity: 0.45;
+    font-style: italic;
+    pointer-events: none;
+  }
+
+  [data-lp-editable-media] {
+    cursor: pointer;
+  }
+
+  /**
+   * When a section has an editor-set min-height, stretch inner shells so
+   * background colours fill the full box (not just the content height).
+   */
+  [data-lp-stretched="true"] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  [data-lp-stretched="true"] > section,
+  [data-lp-stretched="true"] > [data-lp-stretch-slot],
+  [data-lp-stretched="true"] > :where(div, header, article, main, aside):not([data-lp-editor-chrome]) {
+    min-height: 100%;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  [data-lp-stretched="true"] [data-lp-stretch-slot] > section {
+    min-height: 100%;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  [data-lp-stretched="true"] section > :not([aria-hidden]) {
+    min-height: 100%;
+    flex: 1 1 auto;
+  }
+
+  [data-lp-stretched="true"] :where(
+    .fdf-section,
+    .mfc-section,
+    .csf-section,
+    .stc-section,
+    .sce-section,
+    .lbc-section,
+    .fsp-section,
+    .vsf-section,
+    .tbs-section,
+    .boce-section,
+    .ebc-section,
+    .lp-stretch-section,
+    [data-maslama-vc="trust-topbar"],
+    [data-maslama-vc="trust-strip"]
+  ) {
+    min-height: 100%;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+@keyframes template-order-pulse {
+  0%,
+  100% {
+    box-shadow: 0 12px 40px -8px rgba(239, 68, 68, 0.65);
+  }
+  50% {
+    box-shadow: 0 16px 52px -6px rgba(239, 68, 68, 0.85);
+  }
+}

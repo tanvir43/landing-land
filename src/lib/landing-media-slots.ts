@@ -265,10 +265,10 @@ export const LANDING_MEDIA_SLOTS: Record<LandingMediaSlotId, LandingMediaSlotCon
   /** Trust / logo strip — fixed rail height; variable logo aspect handled by contain. */
   "trust.logo": {
     frameClassName:
-      "relative h-7 w-[120px] max-w-[120px] shrink-0 overflow-hidden bg-transparent",
+      "relative h-20 w-[220px] max-w-[220px] shrink-0 overflow-hidden bg-transparent",
     imageClassName: "object-contain object-center",
-    sizes: "120px",
-    defaultQuality: 80,
+    sizes: "220px",
+    defaultQuality: 85,
   },
   /** Generic stacked-layout hero banner (classic-gallery templates). */
   "commerce.hero.banner": {
@@ -286,13 +286,13 @@ export const LANDING_MEDIA_SLOTS: Record<LandingMediaSlotId, LandingMediaSlotCon
     sizes: "100vw",
     defaultQuality: 88,
   },
-  /** Generic logo strip grid (multi-column) — slightly taller rail than MFC trust row. */
+  /** Generic logo strip grid — partner / customer identity logos at a readable size. */
   "commerce.trust.logoGrid": {
     frameClassName:
-      "relative mx-auto h-8 w-[140px] max-w-[140px] shrink-0 overflow-hidden bg-transparent",
+      "relative mx-auto h-32 w-full max-w-[260px] min-w-[140px] shrink-0 overflow-hidden bg-transparent",
     imageClassName: "object-contain object-center",
-    sizes: "140px",
-    defaultQuality: 80,
+    sizes: "(max-width: 640px) 45vw, 260px",
+    defaultQuality: 85,
   },
   /** Integrations grid — small square tile; logos use contain. */
   "commerce.integrationTile": {

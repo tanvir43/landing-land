@@ -5,7 +5,16 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 
 import type { LandingTemplateProductPlan } from "@/lib/landing-templates/types";
-import type { TemplatePrice } from "@/lib/template-pricing";
+import type {
+  TemplatePlanPricingMap,
+  TemplatePrice,
+  TemplatePricingMap,
+} from "@/lib/template-pricing";
+import {
+  pricesMatch,
+  resolveTemplateCatalogPrice,
+  serializeTemplatePricingStorage,
+} from "@/lib/template-pricing";
 
 export type PricingTemplateRow = {
   id: string;
@@ -24,7 +33,7 @@ const PLAN_LABEL: Record<LandingTemplateProductPlan, string> = {
 
 const PLAN_ORDER: readonly LandingTemplateProductPlan[] = ["regular", "standard", "premium"];
 
-function toDraft(price?: TemplatePrice): DraftEntry {
+function toDraft(price?: TemplatePrice | null): DraftEntry {
   return {
     price: price && price.price > 0 ? String(price.price) : "",
     compareAtPrice:
@@ -36,25 +45,41 @@ function toDraft(price?: TemplatePrice): DraftEntry {
 
 export function TemplatePricingForm({
   templates,
-  initialPricing,
+  initialPlanPricing,
+  initialOverrides,
   compact = false,
-  /** When true, saving merges into existing `initialPricing` (for single-template edits). */
-  mergeWithExistingPricing = false,
 }: {
   templates: PricingTemplateRow[];
-  initialPricing: Record<string, TemplatePrice>;
+  initialPlanPricing: TemplatePlanPricingMap;
+  initialOverrides: TemplatePricingMap;
   compact?: boolean;
-  mergeWithExistingPricing?: boolean;
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [draft, setDraft] = useState<Record<string, DraftEntry>>(() => {
     const out: Record<string, DraftEntry> = {};
-    for (const t of templates) out[t.id] = toDraft(initialPricing[t.id]);
+    for (const t of templates) {
+      const effective = resolveTemplateCatalogPrice(
+        t.id,
+        t.productPlan,
+        initialOverrides,
+        initialPlanPricing,
+      );
+      out[t.id] = toDraft(effective);
+    }
     return out;
   });
 
-  const [bulk, setBulk] = useState<Record<string, DraftEntry>>({});
+  const [bulk, setBulk] = useState<Record<string, DraftEntry>>(() => {
+    const out: Partial<Record<LandingTemplateProductPlan, DraftEntry>> = {};
+    for (const plan of PLAN_ORDER) {
+      out[plan] = toDraft(initialPlanPricing[plan]);
+    }
+    return out as Record<string, DraftEntry>;
+  });
+
+  /** Rows the admin edited individually in the table (not via bulk apply). */
+  const [manuallyEdited, setManuallyEdited] = useState<Set<string>>(() => new Set());
 
   const pricedCount = useMemo(
     () => Object.values(draft).filter((d) => Number(d.price) > 0).length,
@@ -73,6 +98,7 @@ export function TemplatePricingForm({
 
   function update(id: string, field: keyof DraftEntry, value: string) {
     const clean = value.replace(/[^\d]/g, "");
+    setManuallyEdited((prev) => new Set(prev).add(id));
     setDraft((prev) => ({ ...prev, [id]: { ...prev[id]!, [field]: clean } }));
   }
 
@@ -80,7 +106,7 @@ export function TemplatePricingForm({
     const clean = value.replace(/[^\d]/g, "");
     setBulk((prev) => ({
       ...prev,
-      [plan]: { price: "", compareAtPrice: "", ...prev[plan], [field]: clean },
+      [plan]: { ...prev[plan], [field]: clean },
     }));
   }
 
@@ -92,6 +118,13 @@ export function TemplatePricingForm({
       toast.error(`Set a price for ${PLAN_LABEL[plan]} first`);
       return;
     }
+    setManuallyEdited((prev) => {
+      const next = new Set(prev);
+      for (const t of templates) {
+        if (t.productPlan === plan) next.delete(t.id);
+      }
+      return next;
+    });
     setDraft((prev) => {
       const next = { ...prev };
       let n = 0;
@@ -107,6 +140,13 @@ export function TemplatePricingForm({
 
   /** Clears prices for every template in `plan`. */
   function clearPlan(plan: LandingTemplateProductPlan) {
+    setManuallyEdited((prev) => {
+      const next = new Set(prev);
+      for (const t of templates) {
+        if (t.productPlan === plan) next.delete(t.id);
+      }
+      return next;
+    });
     setDraft((prev) => {
       const next = { ...prev };
       for (const t of templates) {
@@ -117,32 +157,53 @@ export function TemplatePricingForm({
     });
   }
 
+  function draftToPrice(entry: DraftEntry | undefined): TemplatePrice | null {
+    if (!entry) return null;
+    const price = Number(entry.price);
+    if (!Number.isFinite(price) || price <= 0) return null;
+    const compareAt = Number(entry.compareAtPrice);
+    return {
+      price,
+      compareAtPrice: Number.isFinite(compareAt) && compareAt > price ? compareAt : null,
+    };
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     try {
-      const payload: Record<string, { price: number; compareAtPrice: number | null }> =
-        mergeWithExistingPricing
-          ? Object.fromEntries(
-              Object.entries(initialPricing).map(([id, p]) => [
-                id,
-                { price: p.price, compareAtPrice: p.compareAtPrice ?? null },
-              ]),
-            )
-          : {};
-
-      for (const [id, entry] of Object.entries(draft)) {
-        const price = Number(entry.price);
-        if (!Number.isFinite(price) || price <= 0) {
-          if (mergeWithExistingPricing) delete payload[id];
-          continue;
-        }
+      const planDefaults: TemplatePlanPricingMap = {};
+      for (const plan of PLAN_ORDER) {
+        const entry = bulk[plan];
+        const price = entry ? Number(entry.price) : 0;
+        if (!entry || !Number.isFinite(price) || price <= 0) continue;
         const compareAt = Number(entry.compareAtPrice);
-        payload[id] = {
+        planDefaults[plan] = {
           price,
           compareAtPrice: Number.isFinite(compareAt) && compareAt > price ? compareAt : null,
         };
       }
+
+      const overrides: TemplatePricingMap = {};
+      for (const t of templates) {
+        const planDefault = planDefaults[t.productPlan];
+        const resolved = draftToPrice(draft[t.id]);
+        if (!resolved) continue;
+
+        if (planDefault) {
+          // Bulk price wins for every template unless this row was edited individually.
+          if (!manuallyEdited.has(t.id)) continue;
+          if (pricesMatch(resolved, planDefault)) continue;
+          overrides[t.id] = { ...resolved, forPlan: t.productPlan };
+          continue;
+        }
+
+        // No bulk for this plan — keep a per-template override only when manually set.
+        if (!manuallyEdited.has(t.id)) continue;
+        overrides[t.id] = { ...resolved, forPlan: t.productPlan };
+      }
+
+      const payload = serializeTemplatePricingStorage(overrides, planDefaults);
       const res = await fetch("/api/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -170,10 +231,9 @@ export function TemplatePricingForm({
         <div className="rounded-xl border border-emerald-900/10 bg-emerald-50/40 p-4 text-sm text-neutral-700">
           <p className="font-medium text-emerald-950">Pricing shown on the public template catalog</p>
           <p className="mt-1">
-            Set a selling price (BDT) for each template. Templates with a price show it on the
-            public <code className="rounded bg-neutral-100 px-1">/templates</code> page. Leave a
-            price blank to hide the price on that card. Optional <strong>compare-at</strong> price
-            renders as a strike-through “was” amount.
+            Set plan bulk prices below — saving applies them to every template in that plan
+            (including preview customizations). Adjust an individual row only when a template needs
+            its own price.
           </p>
           <p className="mt-2 text-xs text-neutral-500">
             {pricedCount} of {templates.length} templates priced.
@@ -241,8 +301,8 @@ export function TemplatePricingForm({
             ))}
           </div>
           <p className="mt-3 text-xs text-neutral-500">
-            “Apply to all” fills the per-template prices below — review and adjust any individually,
-            then <strong>Save</strong> to publish.
+            Saving publishes bulk prices for each plan. Per-template rows you edit individually become
+            exceptions. Use <strong>Apply to all</strong> to preview bulk prices in the table first.
           </p>
         </div>
       ) : null}

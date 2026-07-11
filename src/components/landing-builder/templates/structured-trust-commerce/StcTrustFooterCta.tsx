@@ -2,6 +2,7 @@
 
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
 import type { LandingSettings } from "@/components/landing/types";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
 import { stcGutter, stcMax } from "./stc-layout";
 
 type Block = Extract<LandingBlock, { type: "cta" }>;
@@ -34,17 +35,27 @@ export function StcTrustFooterCta({
     <section className="border-t border-[var(--lp-border)]/70 bg-[var(--lp-surface-alt)]/50 py-14 sm:py-16 md:py-20">
       <div className={`${stcMax} ${stcGutter}`}>
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="font-display text-2xl font-semibold tracking-tight text-[var(--lp-text)] sm:text-3xl">
-            {block.heading}
-          </h2>
-          {block.body ? (
-            <p
-              className="mt-4 text-[var(--lp-muted)]"
-              style={{ fontSize: "var(--lp-text-base)", lineHeight: leading }}
-            >
-              {block.body}
-            </p>
-          ) : null}
+          <EditableText
+            as="h2"
+            blockId={block.id}
+            path="heading"
+            value={block.heading}
+            placeholder="CTA heading"
+            ariaLabel="CTA heading"
+            className="font-display text-2xl font-semibold tracking-tight text-[var(--lp-text)] sm:text-3xl"
+          />
+          <EditableText
+            as="p"
+            blockId={block.id}
+            path="body"
+            value={block.body}
+            hideWhenEmpty
+            multiline
+            placeholder="Supporting text"
+            ariaLabel="CTA supporting text"
+            className="mt-4 text-[var(--lp-muted)]"
+            style={{ fontSize: "var(--lp-text-base)", lineHeight: leading }}
+          />
           <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center sm:gap-4">
             <a
               href={checkoutLink}
@@ -58,7 +69,14 @@ export function StcTrustFooterCta({
               rel="noopener noreferrer"
               className="inline-flex min-h-[48px] items-center justify-center rounded-[var(--lp-radius-md)] border border-[var(--lp-border)] bg-[var(--lp-surface)] px-6 py-3 text-sm font-semibold text-[var(--lp-text)] transition hover:bg-[var(--lp-bg)]"
             >
-              {block.ctaLabel}
+              <EditableText
+                as="span"
+                blockId={block.id}
+                path="ctaLabel"
+                value={block.ctaLabel}
+                placeholder="WhatsApp CTA"
+                ariaLabel="WhatsApp button label"
+              />
             </a>
           </div>
         </div>

@@ -4,32 +4,20 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ShoppingBag, Sprout } from "lucide-react";
 import type { LandingProduct } from "@/components/landing/types";
-import type { LandingThemeLocale } from "@/lib/landing-blocks";
+import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableProductText } from "@/components/landing-builder/edit/EditableProductText";
+import { LandingProductPrice } from "@/components/landing-builder/LandingProductPrice";
 import { boceCheckoutHref } from "./boce-utils";
 
-function formatPrice(n: number): string {
-  return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(n);
-}
-
-/**
- * BOCE Mobile Sticky Order Rail — premium commerce behavior, always
- * accessible after ~38% scroll on phones.
- *
- * Visual recipe:
- *  - thumb-zone CTA (full-width on the rail) using the mango/order CTA
- *  - product avatar with a tiny "fresh" sprout badge
- *  - product name + price + COD subline
- *  - safe-area aware bottom inset
- *
- * Rendered inside the BOCE sticky-pad allowlist in `LandingPageView.tsx`
- * so the footer copy stays visible on mobile.
- */
 export function BoceStickyOrderRail({
+  heroBlock,
   product,
   checkoutAnchorId,
   locale,
   previewViewport,
 }: {
+  heroBlock?: Extract<LandingBlock, { type: "hero" }> | null;
   product: LandingProduct;
   checkoutAnchorId: string | null;
   locale: LandingThemeLocale;
@@ -58,16 +46,14 @@ export function BoceStickyOrderRail({
   const visible = forceMobilePreview || scrolled;
 
   const href = boceCheckoutHref(checkoutAnchorId);
-  const price = product.discountPrice ?? product.price;
-  const hasDiscount =
-    product.discountPrice != null &&
-    product.discountPrice > 0 &&
-    product.discountPrice < product.price;
-  const ctaLabel = locale === "bn" ? "অর্ডার করুন" : "Order now";
-  const subline =
+  const stickyCtaDefault = locale === "bn" ? "অর্ডার করুন" : "Order now";
+  const sublineDefault =
     locale === "bn" ? "ক্যাশ অন ডেলিভারি · ফ্রেশ" : "Cash on delivery · fresh";
+  const ctaLabel = heroBlock?.stickyCtaLabel?.trim() || stickyCtaDefault;
+  const subline = heroBlock?.stickySubline?.trim() || sublineDefault;
   const productName =
     locale === "bn" ? product.name || product.nameEn : product.nameEn || product.name;
+  const productNamePath = locale === "bn" ? "name" : "nameEn";
 
   return (
     <AnimatePresence>
@@ -93,20 +79,33 @@ export function BoceStickyOrderRail({
               </span>
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-display text-[13px] font-extrabold text-[var(--lp-text)]">
-                {productName}
-              </p>
+              <EditableProductText
+                as="p"
+                path={productNamePath}
+                value={productName}
+                placeholder="Product name"
+                ariaLabel="Sticky bar product name"
+                className="truncate font-display text-[13px] font-extrabold text-[var(--lp-text)]"
+              />
               <p className="mt-0.5 text-[11px] text-[var(--lp-muted)]">
-                <span className="font-extrabold tabular-nums text-[var(--lp-text)]">
-                  ৳{formatPrice(price)}
-                </span>
-                {hasDiscount ? (
-                  <span className="ml-1.5 line-through tabular-nums text-[var(--lp-muted)]/70">
-                    ৳{formatPrice(product.price)}
-                  </span>
-                ) : null}
+                <LandingProductPrice
+                  product={product}
+                  className="inline font-extrabold text-[var(--lp-text)]"
+                  compareClassName="ml-1.5 line-through text-[var(--lp-muted)]/70"
+                />
                 <span className="mx-1.5">·</span>
-                {subline}
+                {heroBlock ? (
+                  <EditableText
+                    as="span"
+                    blockId={heroBlock.id}
+                    path="stickySubline"
+                    value={subline}
+                    placeholder={sublineDefault}
+                    ariaLabel="Sticky bar subline"
+                  />
+                ) : (
+                  subline
+                )}
               </p>
             </div>
             <a
@@ -114,7 +113,18 @@ export function BoceStickyOrderRail({
               className="inline-flex min-h-[50px] flex-none items-center justify-center gap-1.5 rounded-2xl bg-[var(--lp-conversion-cta-bg)] px-5 text-[13px] font-extrabold text-[var(--lp-conversion-cta-text)] shadow-[0_12px_24px_-8px_color-mix(in_srgb,var(--lp-conversion-cta-bg)_65%,transparent)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--lp-conversion-cta-text)_18%,transparent)]"
             >
               <ShoppingBag className="h-3.5 w-3.5" aria-hidden />
-              {ctaLabel}
+              {heroBlock ? (
+                <EditableText
+                  as="span"
+                  blockId={heroBlock.id}
+                  path="stickyCtaLabel"
+                  value={ctaLabel}
+                  placeholder={stickyCtaDefault}
+                  ariaLabel="Sticky bar CTA"
+                />
+              ) : (
+                ctaLabel
+              )}
             </a>
           </div>
         </motion.div>

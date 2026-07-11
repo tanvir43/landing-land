@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { BespokeRendererProps } from "../registry";
 import type { LandingBlock } from "@/lib/landing-blocks";
 import {
@@ -19,6 +19,9 @@ import { BoceHarvestUrgency } from "./BoceHarvestUrgency";
 import { BoceOrderTerminal } from "./BoceOrderTerminal";
 import { BoceFinalAssurance } from "./BoceFinalAssurance";
 import { BoceStickyOrderRail } from "./BoceStickyOrderRail";
+import { syncDefaultVariantPrice } from "@/lib/landing-product-deal-copy";
+import { packBlockItemAt } from "@/lib/pack-variant-sync";
+import { boceProductForPackSelection } from "./boce-utils";
 
 /**
  * BD Organic Commerce Elite (BOCE) — premium BD organic / food F-commerce
@@ -74,6 +77,34 @@ export function BdOrganicCommerceEliteRenderer({
     (b) => b.type === "checkout" && b.sourceKey === "checkout",
   );
 
+  const heroBlock = blocks.find(
+    (b): b is Extract<LandingBlock, { type: "hero" }> =>
+      b.type === "hero" && b.sourceKey === "hero",
+  );
+
+  const productRailBlock = blocks.find(
+    (b): b is Extract<LandingBlock, { type: "package-grid" }> =>
+      b.type === "package-grid" && b.sourceKey === "product-rail",
+  );
+
+  const [checkoutProduct, setCheckoutProduct] = useState(product);
+
+  useEffect(() => {
+    setCheckoutProduct(syncDefaultVariantPrice(product));
+  }, [product]);
+
+  const handlePackOrder = useCallback(
+    (index: number) => {
+      if (!productRailBlock) return;
+      const item = packBlockItemAt(productRailBlock.items, index, product, locale);
+      if (!item.title && !item.body && !product.variants[index]) return;
+      setCheckoutProduct(
+        boceProductForPackSelection(product, item, index, productRailBlock.items, locale),
+      );
+    },
+    [productRailBlock, product, locale],
+  );
+
   const rendered = blocks.map((block) => {
     const sk = block.sourceKey;
     let inner: ReactNode = null;
@@ -94,7 +125,7 @@ export function BdOrganicCommerceEliteRenderer({
           previewViewport={previewViewport}
         />
       );
-    } else if (block.type === "image-text" && sk === "freshness-source") {
+    } else if (block.type === "image-text" && "body" in block && sk === "freshness-source") {
       useAnchor = true;
       inner = (
         <BoceFreshnessSourcing
@@ -109,8 +140,10 @@ export function BdOrganicCommerceEliteRenderer({
       inner = (
         <BoceProductShowcaseRail
           block={block}
+          product={product}
           locale={locale}
           checkoutAnchorId={checkoutAnchorId}
+          onPackOrder={handlePackOrder}
           preview={preview}
           previewViewport={previewViewport}
         />
@@ -151,7 +184,7 @@ export function BdOrganicCommerceEliteRenderer({
       inner = (
         <BoceOrderTerminal
           block={block}
-          product={product}
+          product={checkoutProduct}
           settings={settings}
           landingPageId={landingPageId}
           preview={preview}
@@ -186,6 +219,9 @@ export function BdOrganicCommerceEliteRenderer({
         blockId={block.id}
         blockType={block.type}
         highlight={highlight}
+        blockLayout={block.blockLayout}
+        styles={block.styles}
+          hiddenTextFields={block.hiddenTextFields}
       >
         {anchored}
       </BlockHighlightWrap>
@@ -197,7 +233,8 @@ export function BdOrganicCommerceEliteRenderer({
       {rendered}
       {hasCheckout ? (
         <BoceStickyOrderRail
-          product={product}
+          heroBlock={heroBlock ?? null}
+          product={checkoutProduct}
           checkoutAnchorId={checkoutAnchorId}
           locale={locale}
           previewViewport={previewViewport}

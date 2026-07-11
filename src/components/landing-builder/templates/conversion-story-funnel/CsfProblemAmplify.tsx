@@ -2,11 +2,14 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
-import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableMediaSlot } from "@/components/landing-builder/edit/EditableMediaSlot";
+import { EditableImageCaption } from "@/components/landing-builder/edit/EditableImageCaption";
+import { useEditController } from "@/components/landing-builder/edit/EditController";
 import { csfBody, csfChapter, csfH2, csfLead } from "./csf-layout";
 import { csfChapterLabel, csfLeadingVar, csfPainEyebrow, csfSplitBody } from "./csf-utils";
 
-type Block = Extract<LandingBlock, { type: "image-text" }>;
+type Block = Extract<LandingBlock, { type: "image-text"; body: string }>;
 
 /**
  * Problem amplification — emotional pain storytelling, not feature cards.
@@ -20,19 +23,33 @@ export function CsfProblemAmplify({
 }) {
   const reduced = useReducedMotion();
   const leading = csfLeadingVar(locale);
+  const editing = Boolean(useEditController());
   const { lead, rest } = csfSplitBody(block.body);
   const imageFirst = block.side !== "right";
 
   const visual = (
-    <LandingMediaSlot
-      slot="csf.problem.visual"
-      src={block.imageUrl?.trim() || null}
-      alt=""
-      loading="lazy"
-      className="w-full"
-      objectFit={block.imageObjectFit}
-      objectPosition={block.imageObjectPosition}
-    />
+    <>
+      <EditableMediaSlot
+        blockId={block.id}
+        slot="csf.problem.visual"
+        label="Problem visual"
+        src={block.imageUrl?.trim() || null}
+        alt=""
+        loading="lazy"
+        className="w-full"
+        objectFit={block.imageObjectFit}
+        objectPosition={block.imageObjectPosition}
+        urlPath="imageUrl"
+        imageIdPath="imageTenantImageId"
+        fitPath="imageObjectFit"
+        positionPath="imageObjectPosition"
+        currentImageId={block.imageTenantImageId}
+      />
+      <EditableImageCaption
+        block={block}
+        placeholder={locale === "bn" ? "ছবির ক্যাপশন (ঐচ্ছিক)" : "Image caption (optional)"}
+      />
+    </>
   );
 
   const text = (
@@ -42,25 +59,61 @@ export function CsfProblemAmplify({
       viewport={{ once: true, margin: "-8%" }}
       transition={{ duration: 0.45, ease: "easeOut" }}
     >
-      <p className={csfChapter}>{csfChapterLabel(locale, 2)}</p>
-      <p className="mt-2 font-display text-sm font-medium text-[var(--lp-accent)]">
-        {csfPainEyebrow(locale)}
-      </p>
-      {block.heading ? (
-        <h2 className={`${csfH2} mt-4`} style={{ lineHeight: locale === "bn" ? 1.2 : 1.12 }}>
-          {block.heading}
-        </h2>
-      ) : null}
-      {lead ? (
-        <p className={`${csfLead} mt-5 font-medium text-[var(--lp-text)]`} style={{ lineHeight: leading }}>
-          {lead}
-        </p>
-      ) : null}
-      {rest ? (
-        <p className={`${csfBody} mt-4`} style={{ lineHeight: leading }}>
-          {rest}
-        </p>
-      ) : null}
+      <EditableText
+        as="p"
+        blockId={block.id}
+        path="sectionLabel"
+        value={block.sectionLabel?.trim() || csfChapterLabel(locale, 2)}
+        placeholder={csfChapterLabel(locale, 2)}
+        ariaLabel="Section step label"
+        className={csfChapter}
+      />
+      <EditableText
+        as="p"
+        blockId={block.id}
+        path="sectionEyebrow"
+        value={block.sectionEyebrow?.trim() || csfPainEyebrow(locale)}
+        placeholder={csfPainEyebrow(locale)}
+        ariaLabel="Section eyebrow"
+        className="mt-2 font-display text-sm font-medium text-[var(--lp-accent)]"
+      />
+      <EditableText
+        as="h2"
+        blockId={block.id}
+        path="heading"
+        value={block.heading}
+        hideWhenEmpty
+        placeholder="Section heading"
+        ariaLabel="Problem heading"
+        className={`${csfH2} mt-4`}
+        style={{ lineHeight: locale === "bn" ? 1.2 : 1.12 }}
+      />
+      {editing ? (
+        <EditableText
+          as="div"
+          blockId={block.id}
+          path="body"
+          value={block.body}
+          multiline
+          placeholder="Body copy (blank line separates lead paragraph)"
+          ariaLabel="Problem body"
+          className={`${csfLead} mt-5 font-medium text-[var(--lp-text)] whitespace-pre-wrap`}
+          style={{ lineHeight: leading }}
+        />
+      ) : (
+        <>
+          {lead ? (
+            <p className={`${csfLead} mt-5 font-medium text-[var(--lp-text)]`} style={{ lineHeight: leading }}>
+              {lead}
+            </p>
+          ) : null}
+          {rest ? (
+            <p className={`${csfBody} mt-4`} style={{ lineHeight: leading }}>
+              {rest}
+            </p>
+          ) : null}
+        </>
+      )}
     </motion.div>
   );
 

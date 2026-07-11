@@ -1,4 +1,5 @@
 import { getTenantScopeOrRedirect } from "@/lib/admin-scope";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { TemplateAccessPlanEditor } from "@/components/admin/TemplateAccessPlanEditor";
 
@@ -9,7 +10,8 @@ export const metadata = {
 };
 
 export default async function TenantScopedTemplateAccessPage() {
-  const { tenantId } = await getTenantScopeOrRedirect();
+  const { tenantId, role } = await getTenantScopeOrRedirect();
+  if (role !== "super_admin") redirect("/admin");
 
   const tenant = await prisma.tenant.findUnique({
     where: { id: tenantId },

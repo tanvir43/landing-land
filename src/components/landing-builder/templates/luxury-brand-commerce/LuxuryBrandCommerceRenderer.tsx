@@ -73,7 +73,7 @@ export function LuxuryBrandCommerceRenderer({
           previewViewport={previewViewport}
         />
       );
-    } else if (block.type === "image-text" && sk === "brand-philosophy") {
+    } else if (block.type === "image-text" && "body" in block && sk === "brand-philosophy") {
       useAnchor = true;
       inner = (
         <LbcBrandPhilosophy block={block} locale={locale} previewViewport={previewViewport} />
@@ -81,7 +81,7 @@ export function LuxuryBrandCommerceRenderer({
     } else if (block.type === "package-grid" && sk === "product-showcase") {
       useAnchor = true;
       inner = <LbcProductShowcase block={block} locale={locale} />;
-    } else if (block.type === "image-text" && sk === "signature-experience") {
+    } else if (block.type === "image-text" && "body" in block && sk === "signature-experience") {
       useAnchor = true;
       inner = <LbcSignatureExperience block={block} locale={locale} />;
     } else if (block.type === "feature-grid" && sk === "craftsmanship") {

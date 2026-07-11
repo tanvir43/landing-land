@@ -11,7 +11,13 @@ import {
   Wallet,
 } from "lucide-react";
 import type { LandingBlock, LandingThemeLocale } from "@/lib/landing-blocks";
-import { LandingMediaSlot } from "@/components/landing-builder/LandingMediaSlot";
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import { EditableMediaSlot } from "@/components/landing-builder/edit/EditableMediaSlot";
+import { useEditController } from "@/components/landing-builder/edit/EditController";
+import {
+  AddItemButton,
+  RemoveItemButton,
+} from "@/components/landing-builder/edit/EditableItemControls";
 import {
   tbsBrandBadge,
   tbsCtaPrimary,
@@ -26,8 +32,10 @@ import {
 import {
   tbsCheckoutHref,
   tbsDefaultHeroCta,
+  tbsDefaultHeroTrustChips,
   tbsLeadingVar,
   tbsPreferCompactLayout,
+  tbsResolveStringList,
   tbsSectionAnchor,
 } from "./tbs-utils";
 
@@ -45,6 +53,7 @@ export function TbsBrandHero({
   previewViewport?: "mobile" | "desktop";
 }) {
   const reduced = useReducedMotion();
+  const editing = Boolean(useEditController());
   const compact = tbsPreferCompactLayout(previewViewport);
   const leading = tbsLeadingVar(locale);
   const defaults = tbsDefaultHeroCta(locale);
@@ -53,20 +62,26 @@ export function TbsBrandHero({
   const secondaryLabel = block.secondaryCtaLabel?.trim() || defaults.secondary;
   const banner = block.bannerUrl?.trim() || null;
 
-  const trustChips =
+  const stretchH = block.blockLayout?.minHeight;
+  const bannerStyle = stretchH ? { height: `${stretchH}px` } : undefined;
+  const bannerSlotClass = stretchH
+    ? "w-full h-full !aspect-auto !max-h-none"
+    : "w-full";
+
+  const trustChipDefaults = tbsDefaultHeroTrustChips(locale);
+  const trustChips = tbsResolveStringList(block.trustChips, trustChipDefaults, editing);
+  const trustIcons = [BadgeCheck, Wallet, Truck, Heart] as const;
+
+  const brandBadgeDefault = locale === "bn" ? "বিশ্বস্ত ব্র্যান্ড" : "Trusted brand";
+  const craftBadgeDefault = locale === "bn" ? "হাতে তৈরি" : "Handcrafted";
+  const packagingNoteDefault =
     locale === "bn"
-      ? [
-          { icon: BadgeCheck, label: "প্রিমিয়াম ব্র্যান্ড" },
-          { icon: Wallet, label: "ক্যাশ অন ডেলিভারি" },
-          { icon: Truck, label: "নির্ভরযোগ্য ডেলিভারি" },
-          { icon: Heart, label: "৯৮% সন্তুষ্টি" },
-        ]
-      : [
-          { icon: BadgeCheck, label: "Premium brand" },
-          { icon: Wallet, label: "Cash on delivery" },
-          { icon: Truck, label: "Reliable delivery" },
-          { icon: Heart, label: "98% satisfaction" },
-        ];
+      ? "প্রতিটি প্যাকেজে ব্যাচ নম্বর · মান যাচাই · স্বচ্ছ প্যাকেজিং"
+      : "Batch number · quality checked · transparent packaging on every pack";
+  const codNoteDefault =
+    locale === "bn"
+      ? "অর্ডার কনফার্ম হলে ডেলিভারি — কোনো অগ্রিম পেমেন্ট নয়।"
+      : "Delivery after confirmation — no advance payment required.";
 
   const productColumn = (
     <motion.div
@@ -77,21 +92,43 @@ export function TbsBrandHero({
     >
       <span className={`${tbsBrandBadge} absolute -left-2 top-4 z-20 -rotate-1 sm:-left-3`}>
         <ShieldCheck className="h-3 w-3" aria-hidden />
-        {locale === "bn" ? "বিশ্বস্ত ব্র্যান্ড" : "Trusted brand"}
+        <EditableText
+          as="span"
+          blockId={block.id}
+          path="sectionLabel"
+          value={block.sectionLabel?.trim() || brandBadgeDefault}
+          placeholder={brandBadgeDefault}
+          ariaLabel="Trusted brand badge"
+        />
       </span>
       <span className={`${tbsPremiumBadge} absolute -right-2 top-4 z-20 rotate-2 sm:-right-3`}>
         <HandHeart className="h-3 w-3" aria-hidden />
-        {locale === "bn" ? "হাতে তৈরি" : "Handcrafted"}
+        <EditableText
+          as="span"
+          blockId={block.id}
+          path="sectionEyebrow"
+          value={block.sectionEyebrow?.trim() || craftBadgeDefault}
+          placeholder={craftBadgeDefault}
+          ariaLabel="Handcrafted badge"
+        />
       </span>
-      <div className="relative">
-        <LandingMediaSlot
+      <div className="relative" style={bannerStyle} data-lp-hero-banner>
+        <EditableMediaSlot
+          blockId={block.id}
           slot="tbs.hero.product"
+          label="Hero product image"
           src={banner}
           alt=""
           priority
-          className="w-full"
+          className={bannerSlotClass}
+          wrapperClassName={stretchH ? "h-full" : undefined}
           objectFit={block.bannerObjectFit ?? "cover"}
           objectPosition={block.bannerObjectPosition}
+          urlPath="bannerUrl"
+          imageIdPath="bannerTenantImageId"
+          fitPath="bannerObjectFit"
+          positionPath="bannerObjectPosition"
+          currentImageId={block.bannerTenantImageId}
         />
         <div
           className="pointer-events-none absolute -bottom-5 left-10 right-10 h-14 rounded-full bg-[color-mix(in_srgb,#F59E0B_25%,transparent)] blur-2xl"
@@ -100,9 +137,14 @@ export function TbsBrandHero({
       </div>
       <div className="absolute -bottom-3 left-4 right-4 z-10 rounded-2xl border border-[color-mix(in_srgb,#166534_14%,#E7E5E4)] bg-white/95 px-4 py-2.5 shadow-[0_16px_36px_-18px_rgba(22,101,52,0.22)] backdrop-blur-sm sm:left-6 sm:right-6">
         <p className="text-center text-[11.5px] font-semibold text-[#57534E]">
-          {locale === "bn"
-            ? "প্রতিটি প্যাকেজে ব্যাচ নম্বর · মান যাচাই · স্বচ্ছ প্যাকেজিং"
-            : "Batch number · quality checked · transparent packaging on every pack"}
+          <EditableText
+            as="span"
+            blockId={block.id}
+            path="bannerCaption"
+            value={block.bannerCaption?.trim() || packagingNoteDefault}
+            placeholder={packagingNoteDefault}
+            ariaLabel="Hero packaging note"
+          />
         </p>
       </div>
     </motion.div>
@@ -115,13 +157,27 @@ export function TbsBrandHero({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.55, ease: "easeOut" }}
     >
-      {block.eyebrow ? (
+      {(block.eyebrow?.trim() || editing) ? (
         <p className={tbsEyebrow}>
           <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#F59E0B]" aria-hidden />
-          {block.eyebrow}
+          <EditableText
+            as="span"
+            blockId={block.id}
+            path="eyebrow"
+            value={block.eyebrow}
+            hideWhenEmpty={!editing}
+            placeholder="Eyebrow"
+            ariaLabel="Hero eyebrow"
+          />
         </p>
       ) : null}
-      <h1
+      <EditableText
+        as="h1"
+        blockId={block.id}
+        path="heading"
+        value={block.heading}
+        placeholder="Hero heading"
+        ariaLabel="Hero heading"
         className={`${tbsH1} mt-5`}
         style={{
           fontSize: compact
@@ -130,42 +186,88 @@ export function TbsBrandHero({
           lineHeight: locale === "bn" ? 1.2 : 1.08,
           maxWidth: compact ? "21ch" : "17ch",
         }}
-      >
-        {block.heading}
-      </h1>
-      {block.sub ? (
-        <p
-          className="mt-5 max-w-prose text-[#57534E]"
-          style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
-        >
-          {block.sub}
-        </p>
-      ) : null}
+      />
+      <EditableText
+        as="p"
+        blockId={block.id}
+        path="sub"
+        value={block.sub}
+        hideWhenEmpty
+        multiline
+        placeholder="Supporting text"
+        ariaLabel="Hero supporting text"
+        className="mt-5 max-w-prose text-[#57534E]"
+        style={{ fontSize: "var(--lp-text-lg)", lineHeight: leading }}
+      />
       <div className="mt-8 flex w-full flex-col gap-3 sm:max-w-md sm:flex-row">
         <a href={primaryHref} className={tbsCtaPrimary}>
           <ShoppingBag className="h-4 w-4" aria-hidden />
-          {ctaLabel}
+          <EditableText
+            as="span"
+            blockId={block.id}
+            path="ctaLabel"
+            value={ctaLabel}
+            placeholder="Primary CTA"
+            ariaLabel="Hero primary button label"
+          />
         </a>
         <a href={tbsSectionAnchor.story} className={tbsCtaSecondary}>
-          {secondaryLabel}
+          <EditableText
+            as="span"
+            blockId={block.id}
+            path="secondaryCtaLabel"
+            value={secondaryLabel}
+            placeholder="Secondary CTA"
+            ariaLabel="Hero secondary button label"
+          />
         </a>
       </div>
       <ul
         className="mt-7 flex flex-wrap gap-2"
         aria-label={locale === "bn" ? "বিশ্বাস ব্যাজ" : "Trust badges"}
       >
-        {trustChips.map(({ icon: Icon, label }) => (
-          <li key={label} className={tbsTrustChip}>
-            <Icon className="h-3.5 w-3.5 text-[#166534]" aria-hidden />
-            {label}
-          </li>
-        ))}
+        {trustChips.map(({ value, pathIndex }) => {
+          const Icon = trustIcons[pathIndex % trustIcons.length] ?? BadgeCheck;
+          return (
+            <li key={pathIndex} className={`${tbsTrustChip} relative`}>
+              <RemoveItemButton
+                blockId={block.id}
+                arrayPath="trustChips"
+                index={pathIndex}
+                variant="chip"
+              />
+              <Icon className="h-3.5 w-3.5 text-[#166534]" aria-hidden />
+              <EditableText
+                as="span"
+                blockId={block.id}
+                path={`trustChips.${pathIndex}`}
+                value={value}
+                placeholder="Trust badge"
+                ariaLabel={`Hero trust badge ${pathIndex + 1}`}
+                removable={false}
+              />
+            </li>
+          );
+        })}
       </ul>
+      {editing ? (
+        <AddItemButton
+          blockId={block.id}
+          arrayPath="trustChips"
+          item="Trust badge"
+          label="Add trust badge"
+        />
+      ) : null}
       <p className="mt-5 flex items-center gap-2 text-[12px] font-medium text-[#78716C]">
         <ShieldCheck className="h-4 w-4 shrink-0 text-[#166534]" aria-hidden />
-        {locale === "bn"
-          ? "অর্ডার কনফার্ম হলে ডেলিভারি — কোনো অগ্রিম পেমেন্ট নয়।"
-          : "Delivery after confirmation — no advance payment required."}
+        <EditableText
+          as="span"
+          blockId={block.id}
+          path="imageCaption"
+          value={block.imageCaption?.trim() || codNoteDefault}
+          placeholder={codNoteDefault}
+          ariaLabel="Hero COD note"
+        />
       </p>
     </motion.div>
   );

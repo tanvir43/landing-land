@@ -1,12 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 
 import type { LandingTemplateProductPlan } from "@/lib/landing-templates/types";
 import { landingTemplateProductPlanLabel } from "@/lib/landing-templates/product-plan";
-import type { TemplatePrice } from "@/lib/template-pricing";
+import type { TemplatePlanPricingMap, TemplatePrice, TemplatePriceOverride } from "@/lib/template-pricing";
+import {
+  isStaleTemplatePriceOverride,
+  pricesMatch,
+  resolveTemplateCatalogPrice,
+} from "@/lib/template-pricing";
 
 const PLANS: readonly LandingTemplateProductPlan[] = ["regular", "standard", "premium"];
 
@@ -22,35 +27,81 @@ function toPriceDraft(price?: TemplatePrice): { price: string; compareAtPrice: s
   };
 }
 
+function resolvePlanChoice(
+  plan: LandingTemplateProductPlan | null,
+  hasPlanOverride: boolean,
+): PlanChoice {
+  if (!hasPlanOverride) return "default";
+  if (plan === null) return "hidden";
+  return plan;
+}
+
 export function TemplateCatalogSettingsForm({
   templateId,
   templateName,
   defaultPlan,
   currentPlan,
   hasPlanOverride,
-  initialPricing,
+  planPricing,
+  priceOverride,
 }: {
   templateId: string;
   templateName: string;
   defaultPlan: LandingTemplateProductPlan;
   currentPlan: LandingTemplateProductPlan | null;
   hasPlanOverride: boolean;
-  initialPricing: Record<string, TemplatePrice>;
+  planPricing: TemplatePlanPricingMap;
+  priceOverride?: TemplatePriceOverride;
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
-  const initialChoice: PlanChoice = !hasPlanOverride
-    ? "default"
-    : currentPlan === null
-      ? "hidden"
-      : currentPlan;
+  const initialChoice = resolvePlanChoice(currentPlan, hasPlanOverride);
+  const initialEffectivePrice = useMemo(
+    () =>
+      resolveTemplateCatalogPrice(
+        templateId,
+        currentPlan,
+        priceOverride ? { [templateId]: priceOverride } : {},
+        planPricing,
+      ) ?? undefined,
+    [templateId, currentPlan, priceOverride, planPricing],
+  );
+
+  const initialPriceIsCustom = useMemo(() => {
+    if (!priceOverride || !currentPlan) return false;
+    if (isStaleTemplatePriceOverride(priceOverride, currentPlan, planPricing)) return false;
+    const planDefault = planPricing[currentPlan];
+    if (!planDefault) return true;
+    return !pricesMatch(priceOverride, planDefault);
+  }, [priceOverride, currentPlan, planPricing]);
 
   const [planChoice, setPlanChoice] = useState<PlanChoice>(initialChoice);
-  const [priceDraft, setPriceDraft] = useState(() => toPriceDraft(initialPricing[templateId]));
+  const [priceDraft, setPriceDraft] = useState(() => toPriceDraft(initialEffectivePrice));
+  const [priceManuallyEdited, setPriceManuallyEdited] = useState(initialPriceIsCustom);
+
+  const selectedCatalogPlan: LandingTemplateProductPlan | null =
+    planChoice === "default"
+      ? defaultPlan
+      : planChoice === "hidden"
+        ? null
+        : planChoice;
+
+  const selectedPlanDefault =
+    selectedCatalogPlan != null ? planPricing[selectedCatalogPlan] : undefined;
+
+  function onPlanChoiceChange(next: PlanChoice) {
+    setPlanChoice(next);
+    setPriceManuallyEdited(false);
+    const nextPlan: LandingTemplateProductPlan | null =
+      next === "default" ? defaultPlan : next === "hidden" ? null : next;
+    const nextDefault = nextPlan != null ? planPricing[nextPlan] : undefined;
+    setPriceDraft(toPriceDraft(nextDefault));
+  }
 
   function updatePrice(field: "price" | "compareAtPrice", value: string) {
     const clean = value.replace(/[^\d]/g, "");
+    setPriceManuallyEdited(true);
     setPriceDraft((prev) => ({ ...prev, [field]: clean }));
   }
 
@@ -61,47 +112,50 @@ export function TemplateCatalogSettingsForm({
       const plan =
         planChoice === "default" ? "default" : planChoice === "hidden" ? null : planChoice;
 
-      const pricingPayload: Record<string, { price: number; compareAtPrice: number | null }> =
-        Object.fromEntries(
-          Object.entries(initialPricing).map(([id, p]) => [
-            id,
-            { price: p.price, compareAtPrice: p.compareAtPrice ?? null },
-          ]),
-        );
-
       const price = Number(priceDraft.price);
-      if (!Number.isFinite(price) || price <= 0) {
-        delete pricingPayload[templateId];
-      } else {
-        const compareAt = Number(priceDraft.compareAtPrice);
-        pricingPayload[templateId] = {
-          price,
-          compareAtPrice: Number.isFinite(compareAt) && compareAt > price ? compareAt : null,
-        };
-      }
+      const hasCustomPrice = Number.isFinite(price) && price > 0;
+      const compareAt = Number(priceDraft.compareAtPrice);
+      const customPrice = hasCustomPrice
+        ? {
+            price,
+            compareAtPrice: Number.isFinite(compareAt) && compareAt > price ? compareAt : null,
+          }
+        : null;
 
-      const [planRes, pricingRes] = await Promise.all([
-        fetch("/api/platform/template-product-plan", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ templateId, plan }),
-        }),
-        fetch("/api/settings", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ templatePricing: pricingPayload }),
-        }),
-      ]);
+      const usePlanDefault =
+        !priceManuallyEdited ||
+        (customPrice != null &&
+          selectedPlanDefault != null &&
+          pricesMatch(customPrice, selectedPlanDefault));
 
+      const planRes = await fetch("/api/platform/template-product-plan", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ templateId, plan }),
+      });
       const planData = await planRes.json().catch(() => ({}));
-      const pricingData = await pricingRes.json().catch(() => ({}));
-
       if (!planRes.ok) {
         toast.error(typeof planData.error === "string" ? planData.error : "প্ল্যান সেভ হয়নি");
         return;
       }
-      if (!pricingRes.ok) {
-        toast.error(typeof pricingData.error === "string" ? pricingData.error : "মূল্য সেভ হয়নি");
+
+      const priceRes = await fetch("/api/platform/template-pricing", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          usePlanDefault || !hasCustomPrice
+            ? { templateId, price: null }
+            : {
+                templateId,
+                price: customPrice!.price,
+                compareAtPrice: customPrice!.compareAtPrice,
+                forPlan: selectedCatalogPlan,
+              },
+        ),
+      });
+      const priceData = await priceRes.json().catch(() => ({}));
+      if (!priceRes.ok) {
+        toast.error(typeof priceData.error === "string" ? priceData.error : "মূল্য সেভ হয়নি");
         return;
       }
 
@@ -122,7 +176,8 @@ export function TemplateCatalogSettingsForm({
           <p className="mt-1 text-sm text-neutral-600">
             <span className="font-semibold text-neutral-800">{templateName}</span> — পাবলিক{" "}
             <code className="rounded bg-neutral-100 px-1">/templates</code> কার্ডে যে প্ল্যান ব্যাজ
-            দেখাবে তা নির্ধারণ করুন।
+            প্ল্যান বদলালে স্বয়ংক্রিয়ভাবে সেটিংস পেজের সেই প্ল্যানের bulk মূল্য ব্যবহার হবে।
+            শুধু এই টেমপ্লেটের জন্য আলাদা মূল্য চাইলে নিচে মূল্য এডিট করুন।
           </p>
         </div>
 
@@ -142,7 +197,7 @@ export function TemplateCatalogSettingsForm({
                 name="plan"
                 value={plan}
                 checked={planChoice === plan}
-                onChange={() => setPlanChoice(plan)}
+                onChange={() => onPlanChoiceChange(plan)}
                 className="mt-1"
               />
               <span>
@@ -152,6 +207,11 @@ export function TemplateCatalogSettingsForm({
                     ({landingTemplateProductPlanLabel(plan, "en")})
                   </span>
                 </span>
+                {planPricing[plan] ? (
+                  <span className="mt-0.5 block text-xs text-neutral-500">
+                    সেটিংস মূল্য: ৳{planPricing[plan]!.price.toLocaleString("en-US")}
+                  </span>
+                ) : null}
                 {defaultPlan === plan && !hasPlanOverride ? (
                   <span className="mt-0.5 block text-xs text-emerald-700">বিল্ট-ইন ডিফল্ট</span>
                 ) : null}
@@ -171,7 +231,7 @@ export function TemplateCatalogSettingsForm({
               name="plan"
               value="default"
               checked={planChoice === "default"}
-              onChange={() => setPlanChoice("default")}
+              onChange={() => onPlanChoiceChange("default")}
               className="mt-1"
             />
             <span>
@@ -195,7 +255,7 @@ export function TemplateCatalogSettingsForm({
               name="plan"
               value="hidden"
               checked={planChoice === "hidden"}
-              onChange={() => setPlanChoice("hidden")}
+              onChange={() => onPlanChoiceChange("hidden")}
               className="mt-1"
             />
             <span>
@@ -214,8 +274,22 @@ export function TemplateCatalogSettingsForm({
             Catalog price
           </h2>
           <p className="mt-1 text-sm text-neutral-600">
-            খালি রাখলে পাবলিক ক্যাটালগ কার্ডে মূল্য দেখাবে না।
+            ডিফল্টভাবে সেটিংস পেজের প্ল্যান bulk মূল্য ব্যবহার হয়। প্ল্যান বদলালে সেটিংস মূল্য
+            চলে আসে; শুধু এই টেমপ্লেটের জন্য আলাদা মূল্য দিতে চাইলে এখানে এডিট করুন।
           </p>
+          {selectedPlanDefault ? (
+            <p className="mt-2 text-xs text-emerald-800">
+              বর্তমান প্ল্যানের সেটিংস মূল্য: ৳
+              {selectedPlanDefault.price.toLocaleString("en-US")}
+              {selectedPlanDefault.compareAtPrice
+                ? ` (compare ৳${selectedPlanDefault.compareAtPrice.toLocaleString("en-US")})`
+                : ""}
+            </p>
+          ) : (
+            <p className="mt-2 text-xs text-amber-800">
+              এই প্ল্যানের জন্য এখনো সেটিংস পেজে মূল্য সেট করা নেই।
+            </p>
+          )}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -225,7 +299,7 @@ export function TemplateCatalogSettingsForm({
               inputMode="numeric"
               value={priceDraft.price}
               onChange={(e) => updatePrice("price", e.target.value)}
-              placeholder="e.g. 2990"
+              placeholder={selectedPlanDefault ? String(selectedPlanDefault.price) : "e.g. 2990"}
               className="mt-1.5 rounded-lg border border-neutral-300 px-3 py-2.5 text-right text-lg font-semibold tabular-nums focus:border-emerald-500 focus:outline-none"
             />
           </label>

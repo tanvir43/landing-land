@@ -86,10 +86,10 @@ export function ConversionStoryFunnelRenderer({
           previewViewport={previewViewport}
         />
       );
-    } else if (block.type === "image-text" && sk === "problem-amplify") {
+    } else if (block.type === "image-text" && "body" in block && sk === "problem-amplify") {
       useAnchor = true;
       inner = wrapTone("intense", { intense: true }, <CsfProblemAmplify block={block} locale={locale} />);
-    } else if (block.type === "image-text" && sk === "solution-reveal") {
+    } else if (block.type === "image-text" && "body" in block && sk === "solution-reveal") {
       useAnchor = true;
       inner = wrapTone("canvas", {}, (
         <CsfSolutionReveal block={block} checkoutAnchorId={checkoutAnchorId} locale={locale} />
@@ -141,6 +141,9 @@ export function ConversionStoryFunnelRenderer({
         blockId={block.id}
         blockType={block.type}
         highlight={highlight}
+        blockLayout={block.blockLayout}
+        styles={block.styles}
+          hiddenTextFields={block.hiddenTextFields}
       >
         {anchored}
       </BlockHighlightWrap>

@@ -12,6 +12,7 @@ import { BlockHighlightWrap } from "../../BlockHighlightWrap";
 import { SceImmersiveHero } from "./SceImmersiveHero";
 import { SceBrandStory } from "./SceBrandStory";
 import { SceTrustPromise } from "./SceTrustPromise";
+import { CommerceStickyRail } from "../../CommerceStickyRail";
 
 /**
  * Story Commerce Experience (S2) — Standard-tier cinematic editorial commerce.
@@ -65,7 +66,7 @@ export function StoryCommerceExperienceRenderer({
           previewViewport={previewViewport}
         />
       );
-    } else if (block.type === "image-text" && sk === "brand-story") {
+    } else if (block.type === "image-text" && "body" in block && sk === "brand-story") {
       useAnchor = true;
       inner = (
         <SceBrandStory block={block} locale={locale} previewViewport={previewViewport} />
@@ -86,11 +87,25 @@ export function StoryCommerceExperienceRenderer({
         blockId={block.id}
         blockType={block.type}
         highlight={highlight}
+        blockLayout={block.blockLayout}
+        styles={block.styles}
+          hiddenTextFields={block.hiddenTextFields}
       >
         {anchored}
       </BlockHighlightWrap>
     );
   });
 
-  return <>{rendered}</>;
+  return (
+    <>
+      {rendered}
+      <CommerceStickyRail
+        product={product}
+        checkoutAnchorId={checkoutAnchorId}
+        locale={locale}
+        previewViewport={previewViewport}
+        ctaLabel={locale === "bn" ? "অর্ডার করুন" : "Order now"}
+      />
+    </>
+  );
 }

@@ -1,5 +1,6 @@
 import type { LandingProduct } from "@/components/landing/types";
 import type { CartLine } from "@/components/landing/types";
+import { mainProductUnitPrice } from "@/lib/upsell-pricing";
 
 /** ISO 4217 — use ASCII letters only (avoid invisible Unicode from editors). */
 export const META_PIXEL_CURRENCY = "BDT";
@@ -11,12 +12,7 @@ function pixelMoney(n: number): number {
 }
 
 export function unitPriceForVariant(p: LandingProduct, variantLabel: string | null): number {
-  if (variantLabel) {
-    const v = p.variants.find((x) => x.label === variantLabel);
-    if (v) return v.price;
-  }
-  if (p.discountPrice != null && p.discountPrice > 0) return p.discountPrice;
-  return p.price;
+  return mainProductUnitPrice(p, variantLabel);
 }
 
 export function metaContentName(p: LandingProduct): string {

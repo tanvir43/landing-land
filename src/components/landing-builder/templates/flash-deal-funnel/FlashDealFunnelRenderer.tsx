@@ -89,8 +89,11 @@ export function FlashDealFunnelRenderer({
       inner = wrapSurface("inset", <FdfBundleShowcase block={block} locale={locale} />);
     } else if (block.type === "testimonials" && sk === "social-proof") {
       usedSurface = true;
-      inner = wrapSurface("proof", <FdfSocialProof block={block} locale={locale} />);
-    } else if (block.type === "image-text" && sk === "problem-solution") {
+      inner = wrapSurface(
+        "proof",
+        <FdfSocialProof block={block} locale={locale} previewViewport={previewViewport} />,
+      );
+    } else if (block.type === "image-text" && "body" in block && sk === "problem-solution") {
       usedSurface = true;
       inner = wrapSurface("warm", <FdfProblemSolution block={block} locale={locale} />);
     } else if (block.type === "usecases" && sk === "offer-ladder") {
@@ -134,6 +137,9 @@ export function FlashDealFunnelRenderer({
         blockId={block.id}
         blockType={block.type}
         highlight={highlight}
+        blockLayout={block.blockLayout}
+        styles={block.styles}
+          hiddenTextFields={block.hiddenTextFields}
       >
         {anchored}
       </BlockHighlightWrap>

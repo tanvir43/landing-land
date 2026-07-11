@@ -13,6 +13,7 @@ import {
 } from "@/lib/types";
 import { getOrCreateSiteSettings } from "@/lib/settings";
 import { resolveUpsellOffer } from "@/lib/upsell-pricing.server";
+import { mainProductUnitPrice } from "@/lib/upsell-pricing";
 import { parseDeliveryZoneKey } from "@/lib/delivery-zones";
 
 const ALLOWED_PAYMENT = new Set(["cod", "bkash", "nagad", "online"]);
@@ -29,20 +30,6 @@ type OrderItemInput = {
 type BuildLineItemsResult =
   | { ok: true; lineItems: OrderLineItem[]; subtotal: number }
   | { ok: false; error: string };
-
-function effectiveUnitPrice(
-  price: number,
-  discountPrice: number | null,
-  variants: { label: string; price: number }[],
-  variantLabel: string | null,
-): number {
-  if (variantLabel) {
-    const v = variants.find((x) => x.label === variantLabel);
-    if (v) return v.price;
-  }
-  if (discountPrice != null && discountPrice > 0) return discountPrice;
-  return price;
-}
 
 function parseQuantity(raw: unknown): number | null {
   if (typeof raw !== "number" || raw < 1 || !Number.isFinite(raw)) return null;
@@ -119,10 +106,13 @@ async function buildLegacyLineItems(
       raw.variantLabel != null && String(raw.variantLabel).trim() !== ""
         ? String(raw.variantLabel)
         : null;
-    const unit = effectiveUnitPrice(
-      decimalToNumber(product.price),
-      product.discountPrice != null ? decimalToNumber(product.discountPrice) : null,
-      variants,
+    const unit = mainProductUnitPrice(
+      {
+        price: decimalToNumber(product.price),
+        discountPrice:
+          product.discountPrice != null ? decimalToNumber(product.discountPrice) : null,
+        variants,
+      },
       variantLabel,
     );
     subtotal += unit * qty;
@@ -214,10 +204,13 @@ async function buildEducationalLineItems(
     mainInput.variantLabel != null && String(mainInput.variantLabel).trim() !== ""
       ? String(mainInput.variantLabel)
       : null;
-  const mainUnit = effectiveUnitPrice(
-    decimalToNumber(mainProduct.price),
-    mainProduct.discountPrice != null ? decimalToNumber(mainProduct.discountPrice) : null,
-    mainVariants,
+  const mainUnit = mainProductUnitPrice(
+    {
+      price: decimalToNumber(mainProduct.price),
+      discountPrice:
+        mainProduct.discountPrice != null ? decimalToNumber(mainProduct.discountPrice) : null,
+      variants: mainVariants,
+    },
     mainVariantLabel,
   );
   subtotal += mainUnit * mainInput.quantity;

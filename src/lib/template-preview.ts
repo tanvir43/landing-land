@@ -1,5 +1,6 @@
 import type { LandingProduct } from "@/components/landing/types";
 import type { LandingTemplate } from "@/lib/landing-templates";
+import type { LandingLocale } from "@/lib/landing-templates";
 
 const u = (id: string, w = 1200) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=80`;
@@ -139,8 +140,12 @@ const DEFAULT_PREVIEW_IMAGES = [
  * Block copy already lives in the template; this only fills the product
  * fields the hero / checkout blocks read (name, price, images, variants).
  */
-export function buildPreviewProduct(template: LandingTemplate): LandingProduct {
-  const isBn = template.defaultLocale === "bn";
+export function buildPreviewProduct(
+  template: LandingTemplate,
+  locale?: LandingLocale,
+): LandingProduct {
+  const activeLocale = locale ?? template.defaultLocale;
+  const isBn = activeLocale === "bn";
   const name = isBn ? "আপনার পণ্যের নাম" : "Your Product Name";
   const images = PREVIEW_PRODUCT_IMAGES[template.id] ?? DEFAULT_PREVIEW_IMAGES;
   return {
