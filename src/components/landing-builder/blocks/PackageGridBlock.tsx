@@ -1,13 +1,10 @@
 "use client";
 
+import { Plus, X } from "lucide-react";
 import type { LandingBlock } from "@/lib/landing-blocks";
 import type { LandingProduct } from "@/components/landing/types";
 import { EditableText } from "@/components/landing-builder/edit/EditableText";
 import { EditableMediaSlot } from "@/components/landing-builder/edit/EditableMediaSlot";
-import {
-  AddItemButton,
-  RemoveItemButton,
-} from "@/components/landing-builder/edit/EditableItemControls";
 import { useEditController } from "@/components/landing-builder/edit/EditController";
 import {
   packBlockItemAt,
@@ -16,6 +13,21 @@ import {
   packDisplayTitle,
   productDrivesPackVariants,
 } from "@/lib/pack-variant-sync";
+
+function defaultNewPackVariant(
+  product: LandingProduct,
+  locale: "bn" | "en",
+): { label: string; price: number } {
+  const n = product.variants.length + 1;
+  const lastPrice =
+    product.variants[product.variants.length - 1]?.price ??
+    product.discountPrice ??
+    product.price;
+  if (locale === "bn") {
+    return { label: `${n}টি`, price: lastPrice };
+  }
+  return { label: n === 1 ? "1 pack" : `${n} packs`, price: lastPrice };
+}
 
 /**
  * Pricing / package cards. Title + multiline body + image per card, all
@@ -31,9 +43,33 @@ export function PackageGridBlock({
   product?: LandingProduct;
   locale?: "bn" | "en";
 }) {
-  const editing = Boolean(useEditController());
+  const ctrl = useEditController();
+  const editing = Boolean(ctrl);
   const items = block.items;
   const packRows = product ? packDisplayIndices(product, items) : items.map((_, i) => i);
+  const variantDriven = Boolean(product && productDrivesPackVariants(product));
+  const variantCount = product?.variants.length ?? 0;
+
+  const addPackCard = () => {
+    if (!ctrl) return;
+    const newItem = { title: "New card", body: "Details\n৳0 / unit\n• Point A" };
+    ctrl.addArrayItem(block.id, "items", newItem);
+    if (variantDriven && product && ctrl.patchProduct) {
+      const nextVariant = defaultNewPackVariant(product, locale);
+      ctrl.patchProduct("variants", [...product.variants, nextVariant]);
+    }
+  };
+
+  const removePackCard = (index: number) => {
+    if (!ctrl) return;
+    ctrl.removeArrayItem(block.id, "items", index);
+    if (variantDriven && product && ctrl.patchProduct && index < product.variants.length) {
+      ctrl.patchProduct(
+        "variants",
+        product.variants.filter((_, i) => i !== index),
+      );
+    }
+  };
 
   return (
     <section className="mx-auto min-w-0 max-w-6xl px-4 py-12 sm:py-14">
@@ -69,15 +105,27 @@ export function PackageGridBlock({
           const displayBody = product
             ? packDisplayBody(synced, i, product, locale)
             : synced.body;
-          const variantDriven = Boolean(product && productDrivesPackVariants(product));
+          const isVirtualVariantRow = variantDriven && i >= items.length;
+          const titleEditable = editing && (!variantDriven || i >= variantCount);
 
           return (
             <article
               key={i}
               className="relative flex flex-col rounded-2xl border border-[var(--lp-border)] bg-[var(--lp-surface)] p-5 shadow-sm sm:p-6"
             >
-              {!(variantDriven && i >= items.length) ? (
-                <RemoveItemButton blockId={block.id} arrayPath="items" index={i} />
+              {!isVirtualVariantRow && editing ? (
+                <button
+                  type="button"
+                  title="Remove"
+                  aria-label="Remove item"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removePackCard(i);
+                  }}
+                  className="absolute right-1.5 top-1.5 z-[10] inline-flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-white shadow-md transition hover:bg-red-700"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
               ) : null}
               <EditableMediaSlot
                 blockId={block.id}
@@ -95,7 +143,7 @@ export function PackageGridBlock({
                 positionPath={`items.${i}.imageObjectPosition`}
                 currentImageId={blockItem?.imageTenantImageId}
               />
-              {editing && !variantDriven ? (
+              {titleEditable ? (
                 <EditableText
                   as="h3"
                   blockId={block.id}
@@ -130,16 +178,21 @@ export function PackageGridBlock({
           );
         })}
       </div>
-      {product && productDrivesPackVariants(product) ? null : (
+      {editing ? (
         <div className="mt-6 flex justify-center">
-          <AddItemButton
-            blockId={block.id}
-            arrayPath="items"
-            item={{ title: "New card", body: "Details\n৳0 / unit\n• Point A" }}
-            label="Add card"
-          />
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              addPackCard();
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-emerald-400 bg-emerald-50/60 px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add card
+          </button>
         </div>
-      )}
+      ) : null}
     </section>
   );
 }

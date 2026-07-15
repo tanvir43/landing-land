@@ -11,7 +11,6 @@ import {
   ShoppingCart,
   Settings,
   LogOut,
-  ExternalLink,
   Megaphone,
   Users,
   Building2,
@@ -19,8 +18,10 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   LayoutTemplate,
+  LayoutGrid,
   Layers,
   ClipboardList,
+  Receipt,
 } from "lucide-react";
 import { TenantPicker } from "@/components/admin/TenantPicker";
 
@@ -31,6 +32,7 @@ const tenantCorePart1 = [
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/landing-pages", label: "Landing pages", icon: Megaphone },
   { href: "/admin/your-themes", label: "Your Themes", icon: LayoutTemplate },
+  { href: "/templates", label: "Templates", icon: LayoutGrid },
 ];
 
 const superAdminCorePart1Extras = [
@@ -82,9 +84,10 @@ type Props = {
   role: string;
   activeTenantId: string | null;
   tenantsForPicker?: TenantOption[];
+  className?: string;
 };
 
-export function AdminSidebar({ brand, role, activeTenantId, tenantsForPicker }: Props) {
+export function AdminSidebar({ brand, role, activeTenantId, tenantsForPicker, className }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const isSuperAdmin = role === "super_admin";
@@ -96,6 +99,11 @@ export function AdminSidebar({ brand, role, activeTenantId, tenantsForPicker }: 
           href: "/admin/platform/template-access",
           label: "Platform template access",
           icon: LayoutTemplate,
+        },
+        {
+          href: "/admin/platform/theme-purchases",
+          label: "থিম কেনাকাটা",
+          icon: Receipt,
         },
         ...corePart1,
         ...(activeTenantId ? [templateOverridesLink] : []),
@@ -148,7 +156,7 @@ export function AdminSidebar({ brand, role, activeTenantId, tenantsForPicker }: 
     <aside
       className={`flex shrink-0 flex-col border-r border-emerald-900/30 bg-emerald-950 text-emerald-50 transition-[width] duration-200 ease-in-out ${
         collapsed ? "w-14" : "w-56"
-      }`}
+      } ${className ?? ""}`}
       style={{ ["--tenant-accent" as string]: accent }}
       aria-label="Admin navigation"
       data-collapsed={collapsed ? "true" : "false"}
@@ -194,7 +202,7 @@ export function AdminSidebar({ brand, role, activeTenantId, tenantsForPicker }: 
         </p>
       ) : null}
 
-      <nav className="flex flex-1 flex-col gap-0.5 p-2">
+      <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-2">
         {links.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || (href !== "/admin" && pathname.startsWith(href));
           const needsTenant = isSuperAdmin && !activeTenantId && TENANT_SCOPED_HREFS.has(href);
@@ -231,19 +239,9 @@ export function AdminSidebar({ brand, role, activeTenantId, tenantsForPicker }: 
         })}
       </nav>
       <div className="border-t border-emerald-800/50 p-2">
-        <Link
-          href="/"
-          target="_blank"
-          title={collapsed ? "View landing" : undefined}
-          aria-label={collapsed ? "View landing" : undefined}
-          className={navItemClass(false)}
-        >
-          <ExternalLink className="h-4 w-4 shrink-0" />
-          {!collapsed ? <span className="truncate">View landing</span> : null}
-        </Link>
         <button
           type="button"
-          onClick={() => signOut({ callbackUrl: "/admin/login" })}
+          onClick={() => signOut({ callbackUrl: "/" })}
           title={collapsed ? "Sign out" : undefined}
           aria-label={collapsed ? "Sign out" : undefined}
           className={`flex w-full items-center gap-2 rounded-lg text-sm text-amber-200/90 transition hover:bg-emerald-900/60 ${

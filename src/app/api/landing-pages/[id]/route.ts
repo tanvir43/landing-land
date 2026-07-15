@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireTenantScopedAdmin, tenantMayDelete } from "@/lib/api-helpers";
 import { serializeLandingPage } from "@/lib/serialize";
 import { mergeLandingPageTrackingForSave, validateBlocksArray } from "@/lib/landing-blocks";
+import { getPublishedThemeAccess } from "@/lib/template-entitlements";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,24 @@ export async function PUT(request: Request, context: Ctx) {
     });
     if (dup) {
       return NextResponse.json({ error: "Another page uses this slug" }, { status: 409 });
+    }
+
+    const nextPublished =
+      typeof body.isPublished === "boolean" ? body.isPublished : existing.isPublished;
+    if (nextPublished && existing.templateId) {
+      const access = await getPublishedThemeAccess(tenantId, existing.templateId);
+      if (!access.allowed) {
+        const message =
+          access.reason === "expired"
+            ? "Theme subscription expired — renew before publishing this page."
+            : access.reason === "inactive"
+              ? "Theme is deactivated — contact platform admin before publishing."
+              : "Theme is not licensed for this tenant.";
+        return NextResponse.json(
+          { error: message, code: `THEME_${access.reason.toUpperCase()}` },
+          { status: 403 },
+        );
+      }
     }
 
     let productId = existing.productId;

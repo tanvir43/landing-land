@@ -49,19 +49,20 @@ export async function getShowcaseFeaturedPublicConfig(): Promise<ShowcaseFeature
 
   return {
     exampleHref,
-    sectionEyebrow: marketing.sectionEyebrow ?? "A tenant already running on Sniporder",
+    sectionEyebrow:
+      marketing.sectionEyebrow ?? "Sniporder-এ ইতিমধ্যে চলমান একটি আসল টেন্যান্ট",
     headline:
       marketing.headline ??
-      `Meet ${displayName} — a live storefront powered by Sniporder`,
+      `${displayName} — এই প্ল্যাটফর্মেই লাইভ একটি স্টোরফ্রন্ট`,
     body:
       marketing.body ??
-      `Preview a real product landing — checkout, variants, and WhatsApp handoff — on the ${displayName} storefront.`,
+      `${displayName} শুধু ডেমো নয়—Sniporder-এ চলা একটি আসল ব্যবসা। একই ল্যান্ডিং পেজ, COD চেকআউট ও WhatsApp হ্যান্ডঅফ আপনিও ব্যবহার করতে পারেন।`,
     heroExampleLinkText: marketing.heroExampleLinkText ?? "See a live example",
     visitStorefrontCta:
-      marketing.visitStorefrontCta ?? `Visit the ${displayName} storefront`,
-    cardEyebrow: marketing.cardEyebrow ?? "Sniporder tenant",
+      marketing.visitStorefrontCta ?? `${displayName} স্টোরফ্রন্ট দেখুন`,
+    cardEyebrow: marketing.cardEyebrow ?? "লাইভ টেন্যান্ট · Sniporder",
     cardTitle: marketing.cardTitle ?? displayName,
     cardSubtitle:
-      marketing.cardSubtitle ?? "Live product landing · COD checkout",
+      marketing.cardSubtitle ?? "আসল প্রোডাক্ট ল্যান্ডিং · COD · WhatsApp",
   };
 }

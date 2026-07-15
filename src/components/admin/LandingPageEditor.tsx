@@ -23,7 +23,7 @@ import {
   announcementBarEditorStateFromParsed,
   announcementBarForPreview,
   serializeAnnouncementBar,
-  createEmptyBlock,
+  insertBlockIntoList,
   parseBlocks,
   parseSeo,
   parseTheme,
@@ -580,7 +580,7 @@ export function LandingPageEditor({
   }, [canTranslate, translating, initial.id, targetLocale, resetHistory]);
 
   function addBlock(type: LandingBlockType) {
-    setBlocks((b) => [...b, createEmptyBlock(type)]);
+    setBlocks((b) => insertBlockIntoList(b, type));
   }
 
   function moveBlock(index: number, dir: -1 | 1) {
@@ -699,13 +699,7 @@ export function LandingPageEditor({
   }, [setBlocks]);
 
   const insertBlockAfter = useCallback((id: string, type: LandingBlockType) => {
-    setBlocks((prev) => {
-      const i = prev.findIndex((b) => b.id === id);
-      const created = createEmptyBlock(type);
-      const next = [...prev];
-      next.splice(i < 0 ? prev.length : i + 1, 0, created);
-      return next;
-    });
+    setBlocks((prev) => insertBlockIntoList(prev, type, id));
   }, [setBlocks]);
 
   const setTopBarHidden = useCallback((hidden: boolean) => {

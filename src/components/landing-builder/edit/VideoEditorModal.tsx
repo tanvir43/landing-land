@@ -15,6 +15,15 @@ type Props = {
   uploadScopedTenantId: string;
   canPurgeTenantImages: boolean;
   patchField: (blockId: string, path: string, value: unknown) => void;
+  /**
+   * Optional premium gate for file uploads. When present and `locked` is true,
+   * the user can still paste a YouTube/Vimeo link but cannot upload a file.
+   */
+  premiumUploadGate?: {
+    locked: boolean;
+    onUpgrade: () => void;
+    message?: string;
+  };
   onClose: () => void;
 };
 
@@ -29,6 +38,7 @@ export function VideoEditorModal({
   uploadScopedTenantId,
   canPurgeTenantImages,
   patchField,
+  premiumUploadGate,
   onClose,
 }: Props) {
   const [url, setUrl] = useState<string | null>(request.currentUrl);
@@ -38,6 +48,7 @@ export function VideoEditorModal({
   const hasVideo = Boolean(url?.trim());
   const embedSrc = toVideoEmbedSrc(url);
   const isFile = Boolean(assetId) || (hasVideo && !embedSrc);
+  const uploadLocked = Boolean(premiumUploadGate?.locked);
 
   function applyLink(next: string) {
     const trimmed = next.trim();
@@ -115,22 +126,41 @@ export function VideoEditorModal({
             <span className="mb-1 block text-xs font-semibold text-neutral-700">
               Upload a video file
             </span>
-            <VideoUploadZone
-              landingPageId={landingPageId}
-              scopedTenantId={uploadScopedTenantId}
-              previousImageId={assetId}
-              previewUrl={isFile ? url : null}
-              deletePreviousAfterReplace={canPurgeTenantImages}
-              chooseLabel={isFile ? "Replace video" : "Upload video"}
-              onRemoveVideo={hasVideo ? removeVideo : undefined}
-              onUploaded={(result) => {
-                patchField(request.blockId, request.urlPath, result.url);
-                patchField(request.blockId, request.assetIdPath, result.imageId);
-                setUrl(result.url);
-                setAssetId(result.imageId);
-                setLinkDraft("");
-              }}
-            />
+            {uploadLocked ? (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-950">
+                <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">
+                  Premium feature
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-amber-900/90">
+                  {premiumUploadGate?.message ??
+                    "Device থেকে ভিডিও upload করতে Premium plan লাগবে।"}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => premiumUploadGate?.onUpgrade()}
+                  className="mt-2 inline-flex items-center justify-center rounded-lg bg-amber-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-950"
+                >
+                  Upgrade to Premium
+                </button>
+              </div>
+            ) : (
+              <VideoUploadZone
+                landingPageId={landingPageId}
+                scopedTenantId={uploadScopedTenantId}
+                previousImageId={assetId}
+                previewUrl={isFile ? url : null}
+                deletePreviousAfterReplace={canPurgeTenantImages}
+                chooseLabel={isFile ? "Replace video" : "Upload video"}
+                onRemoveVideo={hasVideo ? removeVideo : undefined}
+                onUploaded={(result) => {
+                  patchField(request.blockId, request.urlPath, result.url);
+                  patchField(request.blockId, request.assetIdPath, result.imageId);
+                  setUrl(result.url);
+                  setAssetId(result.imageId);
+                  setLinkDraft("");
+                }}
+              />
+            )}
           </div>
 
           <div className="flex items-center gap-3">

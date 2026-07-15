@@ -9,6 +9,7 @@ import {
   getTemplateById,
   type LandingLocale,
 } from "@/lib/landing-templates";
+import type { LandingTemplateProductPlan } from "@/lib/landing-templates/types";
 import { getOrCreateSiteSettings } from "@/lib/settings";
 import { serializeSettings } from "@/lib/serialize";
 import { buildPreviewProduct } from "@/lib/template-preview";
@@ -21,6 +22,9 @@ import {
   resolveCatalogTemplatePlan,
 } from "@/lib/template-product-plan-overrides";
 import { TemplatePreviewEditor } from "@/components/templates/TemplatePreviewEditor";
+import { getTenantTemplateEntitlementPlan } from "@/lib/template-entitlements";
+import { getThemeBillingCopy } from "@/lib/theme-billing-settings";
+import { getThemePaymentSettings } from "@/lib/theme-payment-settings.server";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +51,11 @@ export default async function TemplatePreviewPage({ params, searchParams }: Prop
     localeParam === "en" || localeParam === "bn" ? localeParam : template.defaultLocale;
 
   const settingsRow = await getOrCreateSiteSettings();
-  const settings = serializeSettings(settingsRow);
+  const [settings, billingCopy, paymentSettings] = await Promise.all([
+    Promise.resolve(serializeSettings(settingsRow)),
+    getThemeBillingCopy(),
+    getThemePaymentSettings(),
+  ]);
   const blocks = cloneTemplateBlocks(template, locale);
   const product = buildPreviewProduct(template, locale);
 
@@ -63,6 +71,12 @@ export default async function TemplatePreviewPage({ params, searchParams }: Prop
     overrides,
     planDefaults,
   );
+  const premiumPriceEntry = resolveTemplateCatalogPrice(
+    template.id,
+    "premium",
+    overrides,
+    planDefaults,
+  );
 
   // Resolve the active tenant so uploads from the ephemeral preview editor are
   // tenant-scoped (there is no saved landing page yet). Done without redirect so
@@ -70,12 +84,16 @@ export default async function TemplatePreviewPage({ params, searchParams }: Prop
   const session = await getServerSession(authOptions);
   const role = session?.user?.role ?? null;
   let uploadScopedTenantId: string | null = null;
+  let entitlementPlan: LandingTemplateProductPlan | null = null;
   if (role === "super_admin") {
     // Prefer the impersonated tenant; otherwise fall back to the showcase tenant
     // so a super admin can upload without first selecting a tenant.
     uploadScopedTenantId = readActiveTenantCookie() ?? (await getTemplateCatalogAdminTenantId());
   } else if (session?.user?.id) {
     uploadScopedTenantId = session.user.tenantId ?? null;
+  }
+  if (uploadScopedTenantId) {
+    entitlementPlan = await getTenantTemplateEntitlementPlan(uploadScopedTenantId, template.id);
   }
 
   return (
@@ -90,8 +108,13 @@ export default async function TemplatePreviewPage({ params, searchParams }: Prop
       locale={locale}
       catalogPrice={priceEntry?.price ?? null}
       catalogCompareAtPrice={priceEntry?.compareAtPrice ?? null}
+      premiumCatalogPrice={premiumPriceEntry?.price ?? null}
+      premiumCatalogCompareAtPrice={premiumPriceEntry?.compareAtPrice ?? null}
       catalogPlan={catalogPlan}
+      entitlementPlan={entitlementPlan}
       uploadScopedTenantId={uploadScopedTenantId}
+      videoUploadPremiumMessage={billingCopy.videoUploadPremiumMessage}
+      paymentSettings={paymentSettings}
     />
   );
 }

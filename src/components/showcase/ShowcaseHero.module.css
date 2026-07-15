@@ -1,0 +1,46 @@
+.enter {
+  opacity: 0;
+  animation: heroEnter 180ms ease-out forwards;
+}
+
+.enterDelay1 {
+  animation-delay: 40ms;
+}
+
+.enterDelay2 {
+  animation-delay: 80ms;
+}
+
+.enterDelay3 {
+  animation-delay: 120ms;
+}
+
+@keyframes heroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.heroDescription {
+  max-width: 34rem;
+}
+
+.heroHeadlineLead {
+  display: block;
+  font-weight: 600;
+  color: rgb(64 64 64);
+}
+
+.heroHeadlineAccent {
+  display: block;
+  margin-top: 0.2em;
+  font-weight: 800;
+  color: rgb(23 23 23);
+  letter-spacing: -0.02em;
+}

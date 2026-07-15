@@ -19,9 +19,49 @@ import {
 import { LandingPageView } from "@/components/landing-builder/LandingPageView";
 import { LandingTrackingScripts } from "@/components/landing-builder/LandingTrackingScripts";
 import { BackToSniporderBanner } from "@/components/showcase/BackToSniporderBanner";
+import {
+  getPublishedThemeAccess,
+  type PublishedThemeBlockReason,
+} from "@/lib/template-entitlements";
 import type { Metadata } from "next";
 
-export async function loadPublishedLandingViewModel(slug: string, tenantId: string | null) {
+export type PublishedLandingLoadResult =
+  | { status: "ok"; model: PublishedLandingPageModel }
+  | { status: "blocked"; reason: PublishedThemeBlockReason };
+
+type LoadOptions = {
+  /** Showcase / admin iframe previews skip subscription gating. */
+  preview?: boolean;
+};
+
+type LandingPageWithProduct = NonNullable<
+  Awaited<
+    ReturnType<
+      typeof prisma.landingPage.findFirst<{
+        include: { product: true };
+      }>
+    >
+  >
+>;
+
+export type PublishedLandingPageModel = {
+  page: LandingPageWithProduct;
+  productJson: ReturnType<typeof serializeProduct>;
+  settings: ReturnType<typeof serializeSettings>;
+  blocks: ReturnType<typeof parseBlocks>;
+  theme: ReturnType<typeof parseTheme>;
+  tracking: ReturnType<typeof parseTracking>;
+  announcementBar: ReturnType<typeof parseAnnouncementBar>;
+  metaPixel: ReturnType<typeof resolveLandingMetaPixel>;
+  ga4: ReturnType<typeof resolveLandingGA4>;
+  tenantLandingLogo: ReturnType<typeof resolveTenantLandingLogoSlots>;
+};
+
+export async function loadPublishedLandingViewModel(
+  slug: string,
+  tenantId: string | null,
+  options?: LoadOptions,
+): Promise<PublishedLandingLoadResult | null> {
   if (!tenantId) return null;
 
   const page = await prisma.landingPage.findFirst({
@@ -31,6 +71,13 @@ export async function loadPublishedLandingViewModel(slug: string, tenantId: stri
   if (!page || !page.product.isActive) return null;
 
   const tenantKey = page.tenantId ?? page.product.tenantId;
+  if (!options?.preview && page.templateId && tenantKey) {
+    const access = await getPublishedThemeAccess(tenantKey, page.templateId);
+    if (!access.allowed) {
+      return { status: "blocked", reason: access.reason };
+    }
+  }
+
   const [settingsRow, tenantRow] = await Promise.all([
     getOrCreateSiteSettings(),
     tenantKey
@@ -58,17 +105,64 @@ export async function loadPublishedLandingViewModel(slug: string, tenantId: stri
   );
 
   return {
-    page,
-    productJson,
-    settings,
-    blocks,
-    theme,
-    tracking,
-    announcementBar,
-    metaPixel,
-    ga4,
-    tenantLandingLogo,
+    status: "ok",
+    model: {
+      page,
+      productJson,
+      settings,
+      blocks,
+      theme,
+      tracking,
+      announcementBar,
+      metaPixel,
+      ga4,
+      tenantLandingLogo,
+    },
   };
+}
+
+const BLOCKED_COPY: Record<
+  PublishedThemeBlockReason,
+  { title: string; body: string; metadataTitle: string }
+> = {
+  expired: {
+    title: "এই পেজের মেয়াদ শেষ",
+    body: "থিম সাবস্ক্রিপশন শেষ হওয়ায় লাইভ পেজ বন্ধ আছে। আবার চালু করতে থিম রিনিউ করুন।",
+    metadataTitle: "Page expired",
+  },
+  inactive: {
+    title: "এই পেজ সাময়িকভাবে বন্ধ",
+    body: "এই থিম প্ল্যাটফর্ম অ্যাডমিন দ্বারা নিষ্ক্রিয় করা হয়েছে। সহায়তার জন্য যোগাযোগ করুন।",
+    metadataTitle: "Page unavailable",
+  },
+  not_licensed: {
+    title: "এই পেজ লাইভ নয়",
+    body: "এই থিমের জন্য সক্রিয় লাইসেন্স নেই। থিম আনলক বা রিনিউ করার পর পেজ আবার চালু হবে।",
+    metadataTitle: "Page unavailable",
+  },
+};
+
+export function publishedThemeBlockedMetadata(reason: PublishedThemeBlockReason): Metadata {
+  return { title: `${BLOCKED_COPY[reason].metadataTitle} | Maslama` };
+}
+
+export function PublishedThemeUnavailablePage({
+  reason,
+}: {
+  reason: PublishedThemeBlockReason;
+}) {
+  const copy = BLOCKED_COPY[reason];
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 py-12">
+      <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-8 text-center shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-widest text-amber-700">
+          Unavailable
+        </p>
+        <h1 className="mt-2 text-xl font-bold text-neutral-900">{copy.title}</h1>
+        <p className="mt-3 text-sm leading-relaxed text-neutral-600">{copy.body}</p>
+      </div>
+    </div>
+  );
 }
 
 export function landingMetadataFromPage(page: {
@@ -94,10 +188,8 @@ export function landingMetadataFromPage(page: {
   };
 }
 
-type ViewModel = NonNullable<Awaited<ReturnType<typeof loadPublishedLandingViewModel>>>;
-
 export function PublishedLandingPageView(props: {
-  model: ViewModel;
+  model: PublishedLandingPageModel;
   landingPageId: string;
   fromShowcase: boolean;
   /**

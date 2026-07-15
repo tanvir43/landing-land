@@ -1,8 +1,9 @@
 import Link from "next/link";
 
 import { getTenantScopeOrRedirect } from "@/lib/admin-scope";
-import { listTenantTemplateIds } from "@/lib/template-entitlements";
+import { listTenantTemplateEntitlements } from "@/lib/template-entitlements";
 import { ALL_TEMPLATES, getTemplateProductPlan } from "@/lib/landing-templates";
+import type { LandingTemplateProductPlan } from "@/lib/landing-templates/types";
 import { getOrCreateSiteSettings } from "@/lib/settings";
 import {
   resolveTemplateCatalogPrice,
@@ -12,7 +13,10 @@ import {
   parseTemplateProductPlanOverrides,
   resolveCatalogTemplatePlan,
 } from "@/lib/template-product-plan-overrides";
-import { TemplateCatalog, type CatalogItem } from "@/components/templates/TemplateCatalog";
+import { YourThemesCatalog } from "@/components/templates/YourThemesCatalog";
+import type { CatalogItem } from "@/components/templates/TemplateCatalog";
+import { getThemeBillingCopy } from "@/lib/theme-billing-settings";
+import { getThemePaymentSettings } from "@/lib/theme-payment-settings.server";
 
 export const metadata = {
   title: "Your Themes | Sniporder Admin",
@@ -23,9 +27,11 @@ export const dynamic = "force-dynamic";
 export default async function YourThemesPage() {
   const { tenantId } = await getTenantScopeOrRedirect();
 
-  const [ownedIds, settings] = await Promise.all([
-    listTenantTemplateIds(tenantId),
+  const [entitlements, settings, billingCopy, paymentSettings] = await Promise.all([
+    listTenantTemplateEntitlements(tenantId),
     getOrCreateSiteSettings(),
+    getThemeBillingCopy(),
+    getThemePaymentSettings(),
   ]);
 
   const pricingRaw = (settings as { templatePricing?: unknown }).templatePricing;
@@ -34,19 +40,32 @@ export default async function YourThemesPage() {
     (settings as { templateProductPlanOverrides?: unknown }).templateProductPlanOverrides,
   );
 
-  const ownedSet = new Set(ownedIds);
-  const items: CatalogItem[] = ALL_TEMPLATES.filter((t) => ownedSet.has(t.id)).map((t) => {
-    const plan = resolveCatalogTemplatePlan(t, planOverrides);
-    const priceEntry = resolveTemplateCatalogPrice(t.id, plan, overrides, planDefaults);
+  const entitlementByTemplateId = new Map(entitlements.map((e) => [e.templateId, e]));
+  const ownedIds = new Set(entitlements.map((e) => e.templateId));
+
+  const items: CatalogItem[] = ALL_TEMPLATES.filter((t) => ownedIds.has(t.id)).map((t) => {
+    const entitlement = entitlementByTemplateId.get(t.id);
+    const catalogPlan = resolveCatalogTemplatePlan(t, planOverrides);
+    const renewPlan: LandingTemplateProductPlan | null =
+      entitlement?.productPlan ?? catalogPlan;
+    const priceEntry = resolveTemplateCatalogPrice(
+      t.id,
+      renewPlan ?? catalogPlan,
+      overrides,
+      planDefaults,
+    );
     return {
       id: t.id,
       name: t.name,
       description: t.description,
-      plan,
+      plan: catalogPlan,
+      entitlementPlan: entitlement?.productPlan ?? null,
       defaultPlan: getTemplateProductPlan(t),
       previewHref: `/templates/${encodeURIComponent(t.id)}/preview`,
       price: priceEntry?.price ?? null,
       compareAtPrice: priceEntry?.compareAtPrice ?? null,
+      expired: entitlement?.expired ?? false,
+      inactive: entitlement ? !entitlement.isActive : false,
     };
   });
 
@@ -57,10 +76,7 @@ export default async function YourThemesPage() {
           Themes
         </p>
         <h1 className="text-2xl font-bold text-neutral-900">Your Themes</h1>
-        <p className="max-w-2xl text-neutral-600">
-          থিমগুলো যা আপনি কিনেছেন বা আনলক করেছেন। যেকোনো কার্ডে ক্লিক করে প্রিভিউ ও
-          কাস্টমাইজ করুন — ঠিক পাবলিক ক্যাটালগের মতোই।
-        </p>
+        <p className="max-w-2xl text-neutral-600">{billingCopy.yourThemesIntro}</p>
         <Link
           href="/templates"
           className="inline-flex text-sm font-semibold text-emerald-700 hover:text-emerald-800"
@@ -84,7 +100,7 @@ export default async function YourThemesPage() {
           </Link>
         </div>
       ) : (
-        <TemplateCatalog items={items} />
+        <YourThemesCatalog items={items} billingCopy={billingCopy} paymentSettings={paymentSettings} />
       )}
     </div>
   );

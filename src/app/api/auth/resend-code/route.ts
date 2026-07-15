@@ -33,7 +33,10 @@ export async function POST(request: Request) {
 
   const pending = await prisma.pendingSignup.findUnique({ where: { email } });
   if (!pending) {
-    return NextResponse.json({ error: "No pending signup for this email" }, { status: 404 });
+    return NextResponse.json(
+      { error: "No pending signup found for this email. Please sign up again." },
+      { status: 404 },
+    );
   }
 
   const code = generateActivationCode();
@@ -52,9 +55,12 @@ export async function POST(request: Request) {
       devMode: mail.devMode,
     });
   } catch (e) {
-    console.error(e);
+    console.error("[auth/resend-code] sendActivationEmail failed", e);
     return NextResponse.json(
-      { error: "Could not send activation email" },
+      {
+        error:
+          "We couldn't send the verification code. Please check your email address and try again.",
+      },
       { status: 500 },
     );
   }

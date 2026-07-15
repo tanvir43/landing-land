@@ -219,23 +219,19 @@ export function LandingPageView({
         />
       ) : null}
 
-      {fullBleedBespoke ? null : (
-        <LandingTopBar
-          announcementBar={announcementBar}
-          settings={settings}
-          waHref={waHref}
-          telHref={telHref}
-          preview={preview}
-        />
-      )}
+      <LandingTopBar
+        announcementBar={announcementBar}
+        settings={settings}
+        waHref={waHref}
+        telHref={telHref}
+        preview={preview}
+      />
 
       <div
         className={
-          fullBleedBespoke
+          announcementBar?.hidden === true && !preview
             ? "pt-0"
-            : announcementBar?.hidden === true && !preview
-              ? "pt-0"
-              : announcementBar?.enabled === false && !announcementBar?.text
+            : announcementBar?.enabled === false && !announcementBar?.text
               ? "pt-0"
               : ""
         }

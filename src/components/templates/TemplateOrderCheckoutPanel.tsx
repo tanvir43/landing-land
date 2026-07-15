@@ -1,16 +1,30 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { signIn, useSession } from "next-auth/react";
-import Link from "next/link";
+import { signIn, signOut, useSession } from "next-auth/react";
 import toast from "react-hot-toast";
-import { CheckCircle2, Loader2, Sparkles, X } from "lucide-react";
+import { Loader2, Sparkles, X } from "lucide-react";
 
 import { formatBdtPrice } from "@/lib/template-pricing";
 import type { LandingTemplateProductPlan } from "@/lib/landing-templates/types";
-import { AdminAuthSocialButtons } from "@/components/admin/AdminAuthSocialButtons";
+import {
+  DEFAULT_THEME_PAYMENT_SETTINGS,
+  defaultThemePaymentMethod,
+  listEnabledThemePaymentMethods,
+  type ThemePaymentMethod,
+  type ThemePaymentSettings,
+} from "@/lib/theme-payment-settings";
+import { ThemeManualPaymentCheckout } from "@/components/templates/ThemeManualPaymentCheckout";
 
-type Step = "checkout" | "signup" | "signin" | "verify" | "success";
+type Step = "checkout" | "verify";
+
+function normalizeBdMobile(raw: string): string {
+  return raw.replace(/[\s\-()]/g, "");
+}
+
+function isValidBdMobile(raw: string): boolean {
+  return /^01[3-9]\d{8}$/.test(normalizeBdMobile(raw));
+}
 
 export type TemplateOrderCheckoutPanelProps = {
   open: boolean;
@@ -20,6 +34,9 @@ export type TemplateOrderCheckoutPanelProps = {
   price: number | null;
   compareAtPrice: number | null;
   plan: LandingTemplateProductPlan | null;
+  paymentSettings?: ThemePaymentSettings;
+  /** Called after unlock so the preview editor can refresh feature gates. */
+  onUnlocked?: (productPlan: LandingTemplateProductPlan | null) => void;
 };
 
 export function TemplateOrderCheckoutPanel({
@@ -30,64 +47,143 @@ export function TemplateOrderCheckoutPanel({
   price,
   compareAtPrice,
   plan,
+  paymentSettings = DEFAULT_THEME_PAYMENT_SETTINGS,
+  onUnlocked,
 }: TemplateOrderCheckoutPanelProps) {
-  const { data: session, status: sessionStatus, update: updateSession } = useSession();
+  const { data: session, update: updateSession } = useSession();
   const [step, setStep] = useState<Step>("checkout");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
+  const [mobile, setMobile] = useState("");
   const [password, setPassword] = useState("");
   const [activationCode, setActivationCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [owned, setOwned] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<ThemePaymentMethod | null>(null);
+  const [transactionId, setTransactionId] = useState("");
 
   const displayPrice = price ?? 0;
-  const isAuthenticated = sessionStatus === "authenticated" && Boolean(session?.user);
+  const paymentRequired =
+    displayPrice > 0 && listEnabledThemePaymentMethods(paymentSettings).length > 0;
 
-  const checkOwnership = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/templates/${encodeURIComponent(templateId)}/purchase`, {
-        credentials: "include",
-      });
-      if (!res.ok) return;
-      const data = (await res.json()) as { owned?: boolean };
-      setOwned(data.owned === true);
-      if (data.owned) setStep("success");
-    } catch {
-      /* ignore */
+  function validatePayment(): boolean {
+    if (!paymentRequired) return true;
+    if (!paymentMethod) {
+      toast.error("পেমেন্ট মেথড বেছে নিন");
+      return false;
     }
-  }, [templateId]);
+    if (!transactionId.trim()) {
+      toast.error("ট্রানজেকশন আইডি দিন");
+      return false;
+    }
+    if (transactionId.trim().length < 4) {
+      toast.error("সঠিক ট্রানজেকশন আইডি দিন");
+      return false;
+    }
+    return true;
+  }
+
+  function validateCheckoutFields(): boolean {
+    if (!email.trim()) {
+      toast.error("ইমেইল দিন");
+      return false;
+    }
+    if (!name.trim()) {
+      toast.error("স্টোর / ব্র্যান্ড নাম দিন");
+      return false;
+    }
+    if (!mobile.trim()) {
+      toast.error("মোবাইল নম্বর দিন");
+      return false;
+    }
+    if (!isValidBdMobile(mobile)) {
+      toast.error("সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)");
+      return false;
+    }
+    if (!password) {
+      toast.error("পাসওয়ার্ড দিন");
+      return false;
+    }
+    if (password.length < 8) {
+      toast.error("পাসওয়ার্ড কমপক্ষে ৮ অক্ষর");
+      return false;
+    }
+    return validatePayment();
+  }
 
   useEffect(() => {
     if (!open) return;
     setStep("checkout");
     setBusy(false);
-    if (isAuthenticated) {
-      void checkOwnership();
-      if (session?.user?.email) setEmail(session.user.email);
-    }
-  }, [open, isAuthenticated, checkOwnership, session?.user?.email]);
+    setPaymentMethod(defaultThemePaymentMethod(paymentSettings));
+    setTransactionId("");
+    setEmail("");
+    setName("");
+    setMobile("");
+    setPassword("");
+    setActivationCode("");
+  }, [open, paymentSettings]);
+
+  /** Drop an existing (different) admin session so purchase binds to the new tenant. */
+  const switchAwayFromCurrentSession = useCallback(
+    async (nextEmail: string) => {
+      const current = session?.user?.email?.trim().toLowerCase() ?? "";
+      if (!current || current === nextEmail) return;
+      await signOut({ redirect: false });
+      await updateSession();
+    },
+    [session?.user?.email, updateSession],
+  );
 
   const completePurchase = useCallback(async () => {
+    const phone = normalizeBdMobile(mobile);
     const res = await fetch(`/api/templates/${encodeURIComponent(templateId)}/purchase`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ confirmed: true }),
+      body: JSON.stringify({
+        confirmed: true,
+        productPlan: plan,
+        phone,
+        ...(paymentRequired
+          ? { paymentMethod, transactionId: transactionId.trim() }
+          : {}),
+      }),
     });
-    const data = (await res.json()) as { error?: string };
+    const data = (await res.json()) as {
+      error?: string;
+      productPlan?: LandingTemplateProductPlan | null;
+    };
     if (res.status === 401) {
       throw new Error("লগইন প্রয়োজন");
     }
     if (!res.ok) throw new Error(data.error || "Purchase failed");
-    setOwned(true);
-    setStep("success");
-    toast.success("থিম আপনার অ্যাকাউন্টে যোগ হয়েছে!");
-  }, [templateId]);
+    onUnlocked?.(data.productPlan ?? plan ?? null);
+    toast.success("থিম আনলক হয়েছে! Your Themes-এ নিয়ে যাওয়া হচ্ছে…");
+    onClose();
+    window.location.assign("/admin/your-themes");
+  }, [
+    templateId,
+    plan,
+    onUnlocked,
+    paymentRequired,
+    paymentMethod,
+    transactionId,
+    mobile,
+    onClose,
+  ]);
 
-  const previewCallback =
-    typeof window !== "undefined"
-      ? `${window.location.pathname}${window.location.search}`
-      : `/templates/${templateId}/preview`;
+  async function signInAsBuyer(trimmedEmail: string) {
+    await switchAwayFromCurrentSession(trimmedEmail);
+    const signInRes = await signIn("credentials", {
+      email: trimmedEmail,
+      password,
+      redirect: false,
+    });
+    if (signInRes?.error) {
+      throw new Error("সাইন ইন ব্যর্থ — ইমেইল ও পাসওয়ার্ড চেক করুন");
+    }
+    await updateSession();
+  }
 
   async function verifyAndPurchase() {
     const trimmedEmail = email.trim().toLowerCase();
@@ -99,39 +195,17 @@ export function TemplateOrderCheckoutPanel({
     const data = (await res.json()) as { error?: string };
     if (!res.ok) throw new Error(data.error || "Verification failed");
 
-    const signInRes = await signIn("credentials", {
-      email: trimmedEmail,
-      password,
-      redirect: false,
-    });
-    if (signInRes?.error) throw new Error("অ্যাকাউন্ট তৈরি হয়েছে কিন্তু সাইন ইন ব্যর্থ");
-    await updateSession();
+    await signInAsBuyer(trimmedEmail);
     await completePurchase();
   }
 
-  async function handlePay() {
+  async function handleConfirmOrder() {
     if (busy) return;
+    if (!validateCheckoutFields()) return;
     setBusy(true);
     try {
-      if (isAuthenticated) {
-        await completePurchase();
-        return;
-      }
-
-      if (step === "verify") {
-        if (activationCode.trim().length !== 6) {
-          toast.error("৬ অঙ্কের কোড দিন");
-          return;
-        }
-        await verifyAndPurchase();
-        return;
-      }
-
       const trimmedEmail = email.trim().toLowerCase();
-      if (!trimmedEmail) {
-        toast.error("ইমেইল দিন");
-        return;
-      }
+      const phone = normalizeBdMobile(mobile);
 
       const checkRes = await fetch("/api/auth/check-email", {
         method: "POST",
@@ -142,31 +216,14 @@ export function TemplateOrderCheckoutPanel({
       if (!checkRes.ok) throw new Error(checkData.error || "Email check failed");
 
       if (checkData.exists) {
-        setStep("signin");
-        if (!password) {
-          toast("পাসওয়ার্ড দিয়ে সাইন ইন করুন", { icon: "🔐" });
-          return;
-        }
-        const signInRes = await signIn("credentials", {
-          email: trimmedEmail,
-          password,
-          redirect: false,
-        });
-        if (signInRes?.error) throw new Error("ভুল ইমেইল বা পাসওয়ার্ড");
-        await updateSession();
+        // Returning buyer: sign in as that tenant, then unlock — never use another open session.
+        await signInAsBuyer(trimmedEmail);
         await completePurchase();
         return;
       }
 
-      setStep("signup");
-      if (!name.trim() || !password) {
-        toast("নাম ও পাসওয়ার্ড দিয়ে সাইন আপ করুন", { icon: "✨" });
-        return;
-      }
-      if (password.length < 8) {
-        toast.error("পাসওয়ার্ড কমপক্ষে ৮ অক্ষর");
-        return;
-      }
+      // New registration: create pending signup + email activation code.
+      await switchAwayFromCurrentSession(trimmedEmail);
 
       const regRes = await fetch("/api/auth/register", {
         method: "POST",
@@ -176,6 +233,7 @@ export function TemplateOrderCheckoutPanel({
           password,
           name: name.trim(),
           storeName: name.trim(),
+          phone,
         }),
       });
       const regData = (await regRes.json()) as { error?: string; devMode?: boolean };
@@ -184,7 +242,10 @@ export function TemplateOrderCheckoutPanel({
       setStep("verify");
       setActivationCode("");
       if (regData.devMode) {
-        toast("SMTP নেই — সার্ভার কনসোলে activation code দেখুন", { icon: "📧", duration: 8000 });
+        toast("SMTP নেই — সার্ভার কনসোলে activation code দেখুন", {
+          icon: "📧",
+          duration: 8000,
+        });
       } else {
         toast.success("ইমেইলে activation code পাঠানো হয়েছে");
       }
@@ -195,10 +256,36 @@ export function TemplateOrderCheckoutPanel({
     }
   }
 
+  async function handleVerify() {
+    if (busy) return;
+    if (!activationCode.trim()) {
+      toast.error("অ্যাক্টিভেশন কোড দিন");
+      return;
+    }
+    if (activationCode.trim().length !== 6) {
+      toast.error("৬ অঙ্কের কোড দিন");
+      return;
+    }
+    setBusy(true);
+    try {
+      await verifyAndPurchase();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "কিছু ভুল হয়েছে");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!open) return null;
 
   const planLabel =
-    plan === "premium" ? "প্রিমিয়াম" : plan === "standard" ? "স্ট্যান্ডার্ড" : plan === "regular" ? "রেগুলার" : null;
+    plan === "premium"
+      ? "প্রিমিয়াম"
+      : plan === "standard"
+        ? "স্ট্যান্ডার্ড"
+        : plan === "regular"
+          ? "রেগুলার"
+          : null;
 
   return (
     <div
@@ -219,7 +306,9 @@ export function TemplateOrderCheckoutPanel({
             <p className="text-xs font-semibold uppercase tracking-widest text-emerald-600">
               Sniporder
             </p>
-            <h2 className="text-lg font-bold text-neutral-900">{templateName}</h2>
+            <h2 className="text-lg font-bold text-neutral-900">
+              {step === "verify" ? "ইমেইল যাচাই করুন" : templateName}
+            </h2>
           </div>
           <button
             type="button"
@@ -233,48 +322,48 @@ export function TemplateOrderCheckoutPanel({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
-          {step === "success" || owned ? (
-            <div className="flex flex-col items-center gap-4 py-6 text-center">
-              <CheckCircle2 className="h-14 w-14 text-emerald-600" />
-              <h3 className="text-xl font-bold text-neutral-900">থিম আপনার!</h3>
-              <p className="max-w-sm text-sm text-neutral-600">
-                এখন থেকে এই থিমটি আপনার ড্যাশবোর্ডে পাওয়া যাবে। কাস্টমাইজ করতে প্রিভিউ খুলুন
-                অথবা &quot;Your Themes&quot; থেকে যান।
-              </p>
-              <div className="flex flex-wrap justify-center gap-2">
-                <Link
-                  href={`/templates/${encodeURIComponent(templateId)}/preview`}
-                  className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
-                  onClick={onClose}
-                >
-                  কাস্টমাইজ করুন
-                </Link>
-                <Link
-                  href="/admin/your-themes"
-                  className="rounded-xl border border-neutral-200 px-5 py-2.5 text-sm font-semibold text-neutral-800 hover:bg-neutral-50"
-                  onClick={onClose}
-                >
-                  Your Themes
-                </Link>
+          {step === "verify" ? (
+            <div className="mx-auto max-w-md space-y-5 py-2">
+              <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-950">
+                <p className="font-semibold">{name.trim() || "নতুন স্টোর"}</p>
+                <p className="mt-1 text-emerald-900/80">
+                  <strong>{email.trim().toLowerCase()}</strong> ঠিকানায় ৬ অঙ্কের activation code
+                  পাঠানো হয়েছে। কোড দিয়ে যাচাই করলে নতুন টেন্যান্ট তৈরি হবে ও থিম আনলক হবে।
+                </p>
               </div>
-            </div>
-          ) : step === "verify" ? (
-            <div className="space-y-4 py-2">
-              <p className="text-sm text-neutral-600">
-                <strong>{email}</strong> ঠিকানায় পাঠানো ৬ অঙ্কের activation code দিন।
-              </p>
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                value={activationCode}
-                onChange={(e) => setActivationCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                className="w-full rounded-xl border border-neutral-300 px-3 py-3 text-center font-mono text-2xl tracking-[0.35em] outline-none ring-emerald-500 focus:ring-2"
-                placeholder="000000"
-              />
+
+              {paymentRequired ? (
+                <div className="rounded-xl border border-sky-100 bg-sky-50/60 px-4 py-3 text-sm text-sky-950">
+                  <p className="font-semibold">
+                    {paymentMethod === "bkash" ? "bKash" : "Nagad"} — Trx:{" "}
+                    <span className="font-mono">{transactionId || "—"}</span>
+                  </p>
+                  <p className="mt-1 text-sky-900/80">মোবাইল: {normalizeBdMobile(mobile)}</p>
+                </div>
+              ) : null}
+
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-neutral-700">
+                  Activation code <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={activationCode}
+                  onChange={(e) =>
+                    setActivationCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  className="w-full rounded-xl border border-neutral-300 px-3 py-3 text-center font-mono text-2xl tracking-[0.35em] outline-none ring-emerald-500 focus:ring-2"
+                  placeholder="000000"
+                  autoFocus
+                />
+              </div>
+
               <button
                 type="button"
-                onClick={() => void handlePay()}
+                onClick={() => void handleVerify()}
                 disabled={busy || activationCode.length !== 6}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 py-3.5 text-base font-bold text-white disabled:opacity-60"
               >
@@ -284,9 +373,10 @@ export function TemplateOrderCheckoutPanel({
                     যাচাই হচ্ছে…
                   </>
                 ) : (
-                  "Verify ও Pay"
+                  "Verify করে Your Themes-এ যান"
                 )}
               </button>
+
               <button
                 type="button"
                 disabled={busy}
@@ -300,7 +390,9 @@ export function TemplateOrderCheckoutPanel({
                     });
                     const data = (await res.json()) as { error?: string; devMode?: boolean };
                     if (!res.ok) throw new Error(data.error || "Resend failed");
-                    toast.success(data.devMode ? "কনসোলে নতুন কোড দেখুন" : "নতুন কোড পাঠানো হয়েছে");
+                    toast.success(
+                      data.devMode ? "কনসোলে নতুন কোড দেখুন" : "নতুন কোড পাঠানো হয়েছে",
+                    );
                   } catch (e) {
                     toast.error(e instanceof Error ? e.message : "Resend failed");
                   } finally {
@@ -310,6 +402,18 @@ export function TemplateOrderCheckoutPanel({
                 className="w-full text-sm font-medium text-emerald-700"
               >
                 কোড আবার পাঠান
+              </button>
+
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setStep("checkout");
+                  setActivationCode("");
+                }}
+                className="w-full text-sm font-medium text-neutral-500 hover:text-neutral-800"
+              >
+                ← ফর্মে ফিরে যান
               </button>
             </div>
           ) : (
@@ -322,8 +426,8 @@ export function TemplateOrderCheckoutPanel({
                   </span>
                 ) : null}
                 <p className="mt-3 text-sm text-neutral-600">
-                  এই থিমটি আপনার স্টোরের জন্য আনলক করুন। একবার কিনলে ড্যাশবোর্ড থেকে যেকোনো
-                  সময় কাস্টমাইজ ও ব্যবহার করতে পারবেন।
+                  নতুন ইমেইল দিয়ে সাইন আপ করলে নতুন স্টোর (টেন্যান্ট) তৈরি হবে। আগে ইমেইল
+                  ভেরিফিকেশন সম্পন্ন করতে হবে, তারপর থিম Your Themes-এ যোগ হবে।
                 </p>
                 <div className="mt-5 flex items-baseline gap-2">
                   <span className="text-3xl font-extrabold text-neutral-900">
@@ -339,85 +443,102 @@ export function TemplateOrderCheckoutPanel({
                   </p>
                 ) : null}
                 <ul className="mt-4 space-y-1.5 text-sm text-neutral-600">
-                  <li>• লাইভ প্রিভিউ ও ইনলাইন এডিটর</li>
-                  <li>• বাংলা ↔ English অনুবাদ</li>
-                  <li>• ল্যান্ডিং পেজ হিসেবে সেভ</li>
+                  <li>• নতুন টেন্যান্ট + অ্যাডমিন অ্যাকাউন্ট</li>
+                  <li>• ইমেইল activation code যাচাই</li>
+                  <li>• Verify-এর পর Your Themes</li>
                 </ul>
               </div>
 
-              <div className="space-y-3">
-                {!isAuthenticated ? (
-                  <>
-                    <div>
-                      <label className="mb-1 block text-sm font-medium text-neutral-700">
-                        ইমেইল
-                      </label>
-                      <input
-                        type="email"
-                        autoComplete="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-neutral-900 outline-none ring-emerald-500 focus:ring-2"
-                        placeholder="you@example.com"
-                      />
-                    </div>
-                    {(step === "signup" || (!email && step === "checkout")) && (
-                      <div>
-                        <label className="mb-1 block text-sm font-medium text-neutral-700">
-                          আপনার নাম
-                        </label>
-                        <input
-                          type="text"
-                          autoComplete="name"
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 outline-none ring-emerald-500 focus:ring-2"
-                          placeholder="স্টোর / ব্র্যান্ড নাম"
-                        />
-                      </div>
+              <div className="space-y-4">
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-neutral-700">
+                    ইমেইল <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 text-neutral-900 outline-none ring-emerald-500 focus:ring-2"
+                    placeholder="you@example.com"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-neutral-700">
+                    স্টোর / ব্র্যান্ড নাম <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    autoComplete="organization"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 outline-none ring-emerald-500 focus:ring-2"
+                    placeholder="স্টোর / ব্র্যান্ড নাম"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-neutral-700">
+                    মোবাইল নম্বর <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    inputMode="numeric"
+                    autoComplete="tel"
+                    value={mobile}
+                    onChange={(e) =>
+                      setMobile(e.target.value.replace(/[^\d+\s\-]/g, "").slice(0, 14))
+                    }
+                    className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 outline-none ring-emerald-500 focus:ring-2"
+                    placeholder="01XXXXXXXXX"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-neutral-700">
+                    পাসওয়ার্ড <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 outline-none ring-emerald-500 focus:ring-2"
+                    placeholder="কমপক্ষে ৮ অক্ষর"
+                  />
+                </div>
+
+                {paymentRequired ? (
+                  <ThemeManualPaymentCheckout
+                    settings={paymentSettings}
+                    paymentMethod={paymentMethod}
+                    onPaymentMethodChange={setPaymentMethod}
+                    transactionId={transactionId}
+                    onTransactionIdChange={setTransactionId}
+                    confirmLabel={paymentSettings.confirmUnlockCta}
+                    busy={busy}
+                    onConfirm={() => void handleConfirmOrder()}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void handleConfirmOrder()}
+                    disabled={busy}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:brightness-105 disabled:opacity-60"
+                  >
+                    {busy ? (
+                      <>
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                        প্রসেস হচ্ছে…
+                      </>
+                    ) : (
+                      "সাইন আপ — কোড পাঠান"
                     )}
-                    <div>
-                      <label className="mb-1 block text-sm font-medium text-neutral-700">
-                        {step === "signin" ? "পাসওয়ার্ড (সাইন ইন)" : "পাসওয়ার্ড"}
-                      </label>
-                      <input
-                        type="password"
-                        autoComplete={step === "signin" ? "current-password" : "new-password"}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="w-full rounded-xl border border-neutral-300 px-3 py-2.5 outline-none ring-emerald-500 focus:ring-2"
-                        placeholder="কমপক্ষে ৮ অক্ষর"
-                      />
-                    </div>
-                  </>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => void handlePay()}
-                  disabled={busy}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:brightness-105 disabled:opacity-60"
-                >
-                  {busy ? (
-                    <>
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                      প্রসেস হচ্ছে…
-                    </>
-                  ) : isAuthenticated ? (
-                    "Pay — থিম আনলক করুন"
-                  ) : step === "signin" ? (
-                    "সাইন ইন ও Pay"
-                  ) : step === "signup" ? (
-                    "সাইন আপ — কোড পাঠান"
-                  ) : (
-                    "Pay"
-                  )}
-                </button>
-                {!isAuthenticated ? (
-                  <AdminAuthSocialButtons callbackUrl={previewCallback} disabled={busy} />
-                ) : null}
-                <p className="text-center text-xs text-neutral-500">
-                  পেমেন্ট গেটওয়ে শীঘ্রই — এখন স্টাব চেকআউট; কনফার্ম করলেই থিম আনলক হবে।
-                </p>
+                  </button>
+                )}
               </div>
             </div>
           )}

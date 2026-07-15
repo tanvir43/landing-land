@@ -15,6 +15,7 @@ import { getOrCreateSiteSettings } from "@/lib/settings";
 import { resolveUpsellOffer } from "@/lib/upsell-pricing.server";
 import { mainProductUnitPrice } from "@/lib/upsell-pricing";
 import { parseDeliveryZoneKey } from "@/lib/delivery-zones";
+import { getPublishedThemeAccess } from "@/lib/template-entitlements";
 
 const ALLOWED_PAYMENT = new Set(["cod", "bkash", "nagad", "online"]);
 const EDUCATIONAL_TEMPLATE_ID = "educational-book-commerce";
@@ -348,6 +349,18 @@ export async function POST(request: Request) {
       const lpId = String(rawLandingPageId).trim();
       const lp = await prisma.landingPage.findUnique({ where: { id: lpId } });
       if (lp && lp.isPublished) {
+        if (lp.templateId && lp.tenantId) {
+          const access = await getPublishedThemeAccess(lp.tenantId, lp.templateId);
+          if (!access.allowed) {
+            return NextResponse.json(
+              {
+                error: "This landing page is no longer accepting orders.",
+                code: `THEME_${access.reason.toUpperCase()}`,
+              },
+              { status: 403 },
+            );
+          }
+        }
         resolvedLandingPageId = lp.id;
         landingProductId = lp.productId;
         isEducationalCommerce = lp.templateId === EDUCATIONAL_TEMPLATE_ID;

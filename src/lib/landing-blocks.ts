@@ -1644,3 +1644,33 @@ export function createEmptyBlock(type: LandingBlockType): LandingBlock {
       };
   }
 }
+
+/**
+ * Insert a new block, or reposition an existing singleton, in the block list.
+ *
+ * Section nav is always placed at the top (before hero and other sections) —
+ * the usual layout for anchor navigation. If one already exists, it is moved
+ * to index 0 instead of duplicating.
+ */
+export function insertBlockIntoList(
+  blocks: LandingBlock[],
+  type: LandingBlockType,
+  afterBlockId?: string,
+): LandingBlock[] {
+  if (type === "section-nav") {
+    const existingIndex = blocks.findIndex((b) => b.type === "section-nav");
+    if (existingIndex >= 0) {
+      const next = [...blocks];
+      const [existing] = next.splice(existingIndex, 1);
+      next.unshift(existing);
+      return next;
+    }
+    return [createEmptyBlock(type), ...blocks];
+  }
+
+  const created = createEmptyBlock(type);
+  const next = [...blocks];
+  const i = afterBlockId ? next.findIndex((b) => b.id === afterBlockId) : -1;
+  next.splice(i < 0 ? next.length : i + 1, 0, created);
+  return next;
+}

@@ -14,6 +14,7 @@ import { ShowcaseGalleryForm } from "@/components/admin/ShowcaseGalleryForm";
 import { parseShowcaseGallery } from "@/lib/showcase-gallery";
 import { parseTenantBranding } from "@/lib/tenant-branding";
 import { TemplatePricingForm } from "@/components/admin/TemplatePricingForm";
+import { ThemePaymentSettingsForm } from "@/components/admin/ThemePaymentSettingsForm";
 import { splitTemplatePricingStorage } from "@/lib/template-pricing";
 import {
   parseTemplateProductPlanOverrides,
@@ -186,6 +187,19 @@ export default async function AdminSettingsPage() {
           </p>
           <div className="mt-8">
             <ShowcaseGalleryForm initialGallery={parseShowcaseGallery(s.showcaseGallery)} />
+          </div>
+        </section>
+      ) : null}
+
+      {canEditGlobalLandingDefaults ? (
+        <section>
+          <h2 className="text-2xl font-bold text-neutral-900">Theme payment methods</h2>
+          <p className="mt-1 max-w-2xl text-neutral-600">
+            Unlock/renew checkout-এ bKash ও Nagad কার্ড দেখানো বা লুকানো, এবং সেন্ড-মানি নম্বর
+            এডিট/অ্যাড/রিমুভ করুন (super admin only).
+          </p>
+          <div className="mt-8">
+            <ThemePaymentSettingsForm />
           </div>
         </section>
       ) : null}

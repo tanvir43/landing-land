@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import {
   landingMetadataFromPage,
   loadPublishedLandingViewModel,
+  publishedThemeBlockedMetadata,
   PublishedLandingPageView,
+  PublishedThemeUnavailablePage,
 } from "@/lib/published-landing-load";
 import { findTenantIdByCustomDomainHost, getRequestHostFromHeaders } from "@/lib/tenant";
 
@@ -34,11 +36,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!tenantId) {
     return { title: "Page not found | Maslama" };
   }
-  const model = await loadPublishedLandingViewModel(slug, tenantId);
-  if (!model) {
+  const result = await loadPublishedLandingViewModel(slug, tenantId);
+  if (!result) {
     return { title: "Page not found | Maslama" };
   }
-  return landingMetadataFromPage(model.page);
+  if (result.status === "blocked") {
+    return publishedThemeBlockedMetadata(result.reason);
+  }
+  return landingMetadataFromPage(result.model.page);
 }
 
 /**
@@ -54,15 +59,18 @@ export default async function CustomDomainRootLandingPage({ params }: Props) {
   if (!tenantId) {
     notFound();
   }
-  const model = await loadPublishedLandingViewModel(slug, tenantId);
-  if (!model) {
+  const result = await loadPublishedLandingViewModel(slug, tenantId);
+  if (!result) {
     notFound();
+  }
+  if (result.status === "blocked") {
+    return <PublishedThemeUnavailablePage reason={result.reason} />;
   }
 
   return (
     <PublishedLandingPageView
-      model={model}
-      landingPageId={model.page.id}
+      model={result.model}
+      landingPageId={result.model.page.id}
       fromShowcase={false}
     />
   );

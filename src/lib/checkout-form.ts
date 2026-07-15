@@ -6,11 +6,16 @@ export function checkoutPhoneDigitCount(s: string): number {
 
 /** Validates BD mobile after stripping non-digits (`01[3-9]xxxxxxxx` or `8801…`). */
 export function isValidBdMobilePhone(raw: string): boolean {
+  return normalizeBdMobilePhone(raw) != null;
+}
+
+/** Normalize to `01XXXXXXXXX`, or null if invalid. */
+export function normalizeBdMobilePhone(raw: string): string | null {
   const d = raw.replace(/\D/g, "");
-  if (d.length === 11) return /^01[3-9]\d{8}$/.test(d);
-  if (d.length === 13) return /^8801[3-9]\d{8}$/.test(d);
-  if (d.length === 10) return /^1[3-9]\d{8}$/.test(d);
-  return false;
+  if (d.length === 11 && /^01[3-9]\d{8}$/.test(d)) return d;
+  if (d.length === 13 && /^8801[3-9]\d{8}$/.test(d)) return `0${d.slice(3)}`;
+  if (d.length === 10 && /^1[3-9]\d{8}$/.test(d)) return `0${d}`;
+  return null;
 }
 
 export const checkoutFieldInputClassName =

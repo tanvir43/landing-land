@@ -9,6 +9,9 @@ function userInitial(name?: string | null, email?: string | null): string {
   return src.charAt(0).toUpperCase();
 }
 
+const menuBtn =
+  "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-[color,background-color,border-color,transform] duration-200 ease-out active:scale-[0.98]";
+
 export function TemplatePreviewUserMenu({ callbackUrl }: { callbackUrl: string }) {
   const { data: session, status } = useSession();
 
@@ -24,9 +27,9 @@ export function TemplatePreviewUserMenu({ callbackUrl }: { callbackUrl: string }
 
     return (
       <div className="flex items-center gap-2">
-        <div className="flex max-w-[14rem] items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-2 py-1 sm:max-w-xs">
+        <div className="flex max-w-[14rem] items-center gap-2 rounded-lg border border-neutral-200/80 bg-neutral-50/80 px-2 py-1 sm:max-w-xs">
           <div
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-sm font-bold text-white"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#059669] text-sm font-bold text-white shadow-sm"
             aria-hidden
           >
             {userInitial(name, email)}
@@ -38,7 +41,7 @@ export function TemplatePreviewUserMenu({ callbackUrl }: { callbackUrl: string }
         </div>
         <Link
           href="/admin"
-          className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
+          className={`${menuBtn} border-neutral-200 text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50`}
           title="Dashboard"
         >
           <LayoutDashboard className="h-3.5 w-3.5" />
@@ -47,7 +50,7 @@ export function TemplatePreviewUserMenu({ callbackUrl }: { callbackUrl: string }
         <button
           type="button"
           onClick={() => void signOut({ callbackUrl: `/admin/login?callbackUrl=${encodeURIComponent(callbackUrl)}` })}
-          className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-xs font-semibold text-neutral-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+          className={`${menuBtn} border-neutral-200 text-neutral-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700`}
           title="Sign out"
         >
           <LogOut className="h-3.5 w-3.5" />
@@ -64,14 +67,11 @@ export function TemplatePreviewUserMenu({ callbackUrl }: { callbackUrl: string }
     <div className="flex items-center gap-2">
       <Link
         href={loginHref}
-        className="rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
+        className={`${menuBtn} border-neutral-200 text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50`}
       >
         Sign in
       </Link>
-      <Link
-        href={signupHref}
-        className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-800"
-      >
+      <Link href={signupHref} className="so-btn-primary px-3 py-1.5 text-xs">
         Sign up
       </Link>
     </div>

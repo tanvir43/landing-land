@@ -132,7 +132,7 @@ export function TemplatePreviewPalette({
         />
       ) : null}
       <div
-        className={`fixed inset-y-0 right-0 z-40 flex w-full max-w-[440px] flex-col border-l border-neutral-200 bg-white shadow-2xl transition-transform duration-300 ease-out lg:relative lg:z-auto lg:mt-0 lg:h-[calc(100vh-3rem)] lg:max-w-none lg:shadow-none ${
+        className={`fixed inset-y-0 right-0 z-40 flex w-full max-w-[440px] flex-col border-l border-neutral-200/80 bg-white shadow-2xl transition-transform duration-200 ease-out lg:relative lg:z-auto lg:mt-0 lg:h-[calc(100vh-52px)] lg:max-w-none lg:shadow-none ${
           open
             ? "translate-x-0 lg:flex lg:w-[440px] lg:shrink-0"
             : "pointer-events-none translate-x-full lg:hidden"
@@ -182,15 +182,15 @@ export function TemplatePreviewPalette({
           </div>
 
           {fullBleedPreview ? null : (
-            <div className="flex gap-2 border-b border-neutral-200">
+            <div className="flex gap-1 border-b border-neutral-200/80">
               {(["settings", "blocks"] as const).map((t) => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => onTabChange(t)}
-                  className={`border-b-2 px-4 py-2 text-sm font-medium capitalize ${
+                  className={`border-b-2 px-4 py-2.5 text-sm font-medium capitalize transition-colors duration-200 ease-out ${
                     tab === t
-                      ? "border-emerald-700 text-emerald-900"
+                      ? "border-[#059669] text-emerald-900"
                       : "border-transparent text-neutral-500 hover:text-neutral-800"
                   }`}
                 >

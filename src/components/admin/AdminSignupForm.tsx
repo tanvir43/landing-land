@@ -7,6 +7,10 @@ import { signIn } from "next-auth/react";
 import toast from "react-hot-toast";
 
 import { AdminAuthSocialButtons } from "@/components/admin/AdminAuthSocialButtons";
+import {
+  isValidBdMobilePhone,
+  normalizeBdMobilePhone,
+} from "@/lib/checkout-form";
 
 type Step = "form" | "verify";
 
@@ -18,6 +22,7 @@ export function AdminSignupForm() {
   const [step, setStep] = useState<Step>("form");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [storeName, setStoreName] = useState("");
   const [code, setCode] = useState("");
@@ -26,6 +31,36 @@ export function AdminSignupForm() {
   async function handleStartSignup(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
+
+    if (!name.trim()) {
+      toast.error("Your name is required");
+      return;
+    }
+    if (!email.trim()) {
+      toast.error("Email is required");
+      return;
+    }
+    if (!storeName.trim()) {
+      toast.error("Store / brand name is required");
+      return;
+    }
+    if (!phone.trim()) {
+      toast.error("Mobile number is required");
+      return;
+    }
+    if (!isValidBdMobilePhone(phone)) {
+      toast.error("Enter a valid BD mobile number (01XXXXXXXXX)");
+      return;
+    }
+    if (!password) {
+      toast.error("Password is required");
+      return;
+    }
+    if (password.length < 8) {
+      toast.error("Password must be at least 8 characters");
+      return;
+    }
+
     setBusy(true);
     try {
       const res = await fetch("/api/auth/register", {
@@ -35,7 +70,8 @@ export function AdminSignupForm() {
           name: name.trim(),
           email: email.trim(),
           password,
-          storeName: storeName.trim() || name.trim(),
+          storeName: storeName.trim(),
+          phone: normalizeBdMobilePhone(phone),
         }),
       });
       const data = (await res.json()) as {
@@ -45,6 +81,7 @@ export function AdminSignupForm() {
       };
       if (!res.ok) throw new Error(data.error || "Sign up failed");
       setStep("verify");
+      setCode("");
       if (data.devMode) {
         toast("SMTP not configured — check server console for activation code", {
           icon: "📧",
@@ -63,6 +100,14 @@ export function AdminSignupForm() {
   async function handleVerify(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
+    if (!code.trim()) {
+      toast.error("Enter the activation code");
+      return;
+    }
+    if (code.trim().length !== 6) {
+      toast.error("Enter the 6-digit activation code");
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch("/api/auth/verify-email", {
@@ -130,9 +175,11 @@ export function AdminSignupForm() {
       </div>
 
       {step === "form" ? (
-        <form onSubmit={(e) => void handleStartSignup(e)} className="space-y-4">
+        <form onSubmit={(e) => void handleStartSignup(e)} className="space-y-4" noValidate>
           <div>
-            <label className="mb-1 block text-sm font-medium text-neutral-700">Your name</label>
+            <label className="mb-1 block text-sm font-medium text-neutral-700">
+              Your name <span className="text-red-500">*</span>
+            </label>
             <input
               type="text"
               required
@@ -143,7 +190,9 @@ export function AdminSignupForm() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-neutral-700">Email</label>
+            <label className="mb-1 block text-sm font-medium text-neutral-700">
+              Email <span className="text-red-500">*</span>
+            </label>
             <input
               type="email"
               required
@@ -151,23 +200,44 @@ export function AdminSignupForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full rounded-lg border border-neutral-300 px-3 py-2 outline-none ring-emerald-500 focus:ring-2"
+              placeholder="you@example.com"
             />
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-neutral-700">
-              Store / brand name
+              Store / brand name <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
+              required
               autoComplete="organization"
               value={storeName}
               onChange={(e) => setStoreName(e.target.value)}
-              placeholder={name || "My Store"}
+              placeholder="My Store"
               className="w-full rounded-lg border border-neutral-300 px-3 py-2 outline-none ring-emerald-500 focus:ring-2"
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-neutral-700">Password</label>
+            <label className="mb-1 block text-sm font-medium text-neutral-700">
+              Mobile number <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="tel"
+              required
+              inputMode="numeric"
+              autoComplete="tel"
+              value={phone}
+              onChange={(e) =>
+                setPhone(e.target.value.replace(/[^\d+\s\-]/g, "").slice(0, 14))
+              }
+              placeholder="01XXXXXXXXX"
+              className="w-full rounded-lg border border-neutral-300 px-3 py-2 outline-none ring-emerald-500 focus:ring-2"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-neutral-700">
+              Password <span className="text-red-500">*</span>
+            </label>
             <input
               type="password"
               required
@@ -175,6 +245,7 @@ export function AdminSignupForm() {
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 8 characters"
               className="w-full rounded-lg border border-neutral-300 px-3 py-2 outline-none ring-emerald-500 focus:ring-2"
             />
           </div>
@@ -183,15 +254,21 @@ export function AdminSignupForm() {
             disabled={busy}
             className="w-full rounded-lg bg-emerald-700 py-2.5 font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
           >
-            {busy ? "Sending code…" : "Sign up"}
+            {busy ? "Sending code…" : "Sign up — send code"}
           </button>
           <AdminAuthSocialButtons callbackUrl={callbackUrl} disabled={busy} />
         </form>
       ) : (
-        <form onSubmit={(e) => void handleVerify(e)} className="space-y-4">
+        <form onSubmit={(e) => void handleVerify(e)} className="space-y-4" noValidate>
+          <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-950">
+            <p>
+              We sent a 6-digit activation code to <strong>{email.trim().toLowerCase()}</strong>.
+              Enter it below to verify your email and finish signup.
+            </p>
+          </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-neutral-700">
-              Activation code
+              Activation code <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -204,6 +281,7 @@ export function AdminSignupForm() {
               onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
               className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-center font-mono text-2xl tracking-[0.4em] outline-none ring-emerald-500 focus:ring-2"
               placeholder="000000"
+              autoFocus
             />
           </div>
           <button
@@ -224,10 +302,13 @@ export function AdminSignupForm() {
           <button
             type="button"
             disabled={busy}
-            onClick={() => setStep("form")}
+            onClick={() => {
+              setStep("form");
+              setCode("");
+            }}
             className="w-full text-sm text-neutral-500 hover:text-neutral-700"
           >
-            ← Change email
+            ← Change details
           </button>
         </form>
       )}

@@ -22,7 +22,7 @@ import { LandingPageView } from "@/components/landing-builder/LandingPageView";
 import type { LandingProduct, LandingSettings } from "@/components/landing/types";
 import { syncDefaultVariantPrice } from "@/lib/landing-product-deal-copy";
 import {
-  createEmptyBlock,
+  insertBlockIntoList,
   parseBlocks,
   type LandingBlock,
   type LandingBlockType,
@@ -54,9 +54,14 @@ import { TemplateOrderCtaButton } from "@/components/templates/TemplateOrderCtaB
 import { TemplatePreviewUserMenu } from "@/components/templates/TemplatePreviewUserMenu";
 import type { BlockHighlight } from "@/components/landing-builder/BlockHighlightWrap";
 import type { LandingTemplateProductPlan } from "@/lib/landing-templates/types";
+import {
+  DEFAULT_THEME_PAYMENT_SETTINGS,
+  type ThemePaymentSettings,
+} from "@/lib/theme-payment-settings";
 import { getTemplateById, type LandingLocale } from "@/lib/landing-templates";
 import { buildPreviewProduct } from "@/lib/template-preview";
 import { translateBlocksToLocale } from "@/lib/translate-landing-blocks";
+import { isDeviceVideoUploadLocked } from "@/lib/template-video-upload-access";
 
 const LOCALE_LABELS: Record<LandingLocale, string> = {
   en: "English",
@@ -85,8 +90,13 @@ export function TemplatePreviewEditor({
   locale,
   catalogPrice = null,
   catalogCompareAtPrice = null,
+  premiumCatalogPrice = null,
+  premiumCatalogCompareAtPrice = null,
   catalogPlan = null,
+  entitlementPlan = null,
   uploadScopedTenantId = null,
+  videoUploadPremiumMessage = "Device থেকে ভিডিও upload করতে Premium plan লাগবে।",
+  paymentSettings = DEFAULT_THEME_PAYMENT_SETTINGS,
 }: {
   templateId: string;
   templateName: string;
@@ -97,9 +107,15 @@ export function TemplatePreviewEditor({
   locale: LandingLocale;
   catalogPrice?: number | null;
   catalogCompareAtPrice?: number | null;
+  premiumCatalogPrice?: number | null;
+  premiumCatalogCompareAtPrice?: number | null;
   catalogPlan?: LandingTemplateProductPlan | null;
+  /** Plan tier this tenant unlocked for this template (from purchase). */
+  entitlementPlan?: LandingTemplateProductPlan | null;
   /** Active tenant for scoping uploads (super_admin impersonation or tenant admin). */
   uploadScopedTenantId?: string | null;
+  videoUploadPremiumMessage?: string;
+  paymentSettings?: ThemePaymentSettings;
 }) {
   const router = useRouter();
   const [previewCallback, setPreviewCallback] = useState(`/templates/${templateId}/preview`);
@@ -127,6 +143,10 @@ export function TemplatePreviewEditor({
   const [translateModalOpen, setTranslateModalOpen] = useState(false);
   const [translating, setTranslating] = useState(false);
   const [orderCheckoutOpen, setOrderCheckoutOpen] = useState(false);
+  const [checkoutPlanOverride, setCheckoutPlanOverride] =
+    useState<LandingTemplateProductPlan | null>(null);
+  const [liveEntitlementPlan, setLiveEntitlementPlan] =
+    useState<LandingTemplateProductPlan | null>(entitlementPlan);
   const initialThemeRef = useRef(theme);
   const [ann, setAnn] = useState<AnnouncementBarEditorState>(() =>
     announcementBarEditorStateFromParsed(null),
@@ -136,6 +156,78 @@ export function TemplatePreviewEditor({
     useBlockHistory(initialBlocks);
 
   const targetLocale: LandingLocale = liveLocale === "en" ? "bn" : "en";
+
+  const deviceVideoUploadLocked = useMemo(
+    () => isDeviceVideoUploadLocked(catalogPlan, liveEntitlementPlan),
+    [catalogPlan, liveEntitlementPlan],
+  );
+
+  useEffect(() => {
+    setLiveEntitlementPlan(entitlementPlan);
+  }, [entitlementPlan]);
+
+  const syncEntitlementFromServer = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/templates/${encodeURIComponent(templateId)}/purchase`, {
+        credentials: "include",
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        owned?: boolean;
+        productPlan?: LandingTemplateProductPlan | null;
+      };
+      if (data.owned && data.productPlan) {
+        setLiveEntitlementPlan(data.productPlan);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [templateId]);
+
+  const handlePremiumVideoUpgrade = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/templates/${encodeURIComponent(templateId)}/purchase`, {
+        credentials: "include",
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          owned?: boolean;
+          productPlan?: LandingTemplateProductPlan | null;
+        };
+        if (data.owned) {
+          const upgradeRes = await fetch(
+            `/api/templates/${encodeURIComponent(templateId)}/purchase`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              credentials: "include",
+              body: JSON.stringify({ confirmed: true, productPlan: "premium" }),
+            },
+          );
+          const upgradeData = (await upgradeRes.json()) as {
+            error?: string;
+            productPlan?: LandingTemplateProductPlan | null;
+          };
+          if (!upgradeRes.ok) {
+            throw new Error(upgradeData.error || "Upgrade failed");
+          }
+          setLiveEntitlementPlan(upgradeData.productPlan ?? "premium");
+          toast.success("Premium video upload unlocked");
+          return;
+        }
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Upgrade failed");
+      return;
+    }
+    setCheckoutPlanOverride("premium");
+    setOrderCheckoutOpen(true);
+  }, [templateId]);
+
+  useEffect(() => {
+    if (!mounted || !topLevel) return;
+    void syncEntitlementFromServer();
+  }, [mounted, topLevel, syncEntitlementFromServer]);
 
   // Detect whether we're the catalog iframe (embedded) or a real tab.
   useEffect(() => {
@@ -317,7 +409,7 @@ export function TemplatePreviewEditor({
 
   const addBlock = useCallback(
     (type: LandingBlockType) => {
-      setBlocks((prev) => [...prev, createEmptyBlock(type)]);
+      setBlocks((prev) => insertBlockIntoList(prev, type));
     },
     [setBlocks],
   );
@@ -360,13 +452,7 @@ export function TemplatePreviewEditor({
 
   const insertBlockAfter = useCallback(
     (id: string, type: LandingBlockType) => {
-      setBlocks((prev) => {
-        const i = prev.findIndex((b) => b.id === id);
-        const created = createEmptyBlock(type);
-        const next = [...prev];
-        next.splice(i < 0 ? prev.length : i + 1, 0, created);
-        return next;
-      });
+      setBlocks((prev) => insertBlockIntoList(prev, type, id));
     },
     [setBlocks],
   );
@@ -645,29 +731,37 @@ export function TemplatePreviewEditor({
   if (!mounted) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-neutral-50 text-sm text-neutral-500">
-        Loading…
+        <span className="inline-flex items-center gap-2">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-200 border-t-[#059669]" />
+          Loading…
+        </span>
       </div>
     );
   }
 
   const toolBtn =
-    "inline-flex h-8 w-8 items-center justify-center rounded-md text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-40";
+    "inline-flex h-8 w-8 items-center justify-center rounded-md text-neutral-600 transition-[color,background-color,transform] duration-200 ease-out hover:bg-neutral-100 hover:text-neutral-900 active:scale-95 disabled:opacity-40";
+
+  const toolBtnActive = "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-100";
+
+  const toolbarAction =
+    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-[color,background-color,border-color,transform] duration-200 ease-out active:scale-[0.98]";
 
   const paletteLandingPageId = savedLandingPageId ?? `preview-${templateId}`;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <div className="fixed inset-x-0 top-0 z-[100] flex h-12 items-center gap-2 border-b border-neutral-200 bg-white/95 px-3 shadow-sm backdrop-blur">
+    <div className="flex min-h-screen flex-col bg-neutral-50">
+      <div className="fixed inset-x-0 top-0 z-[100] flex h-[52px] items-center gap-2 border-b border-neutral-200/80 bg-white/90 px-3 shadow-sm backdrop-blur-md">
         <Link href="/templates" className={toolBtn} title="টেমপ্লেটে ফিরুন" aria-label="Back to templates">
           <ArrowLeft className="h-4 w-4" />
         </Link>
-        <span className="min-w-0 truncate text-sm font-semibold text-neutral-900">
+        <span className="min-w-0 truncate text-sm font-semibold tracking-tight text-neutral-900">
           {templateName}
         </span>
 
         {editMode ? (
           <>
-            <div className="ml-2 flex items-center rounded-lg border border-neutral-200 p-0.5">
+            <div className="ml-2 flex items-center rounded-lg border border-neutral-200/80 bg-neutral-50/50 p-0.5">
               <button type="button" onClick={undo} disabled={!canUndo} className={toolBtn} title="Undo (Ctrl/Cmd+Z)" aria-label="Undo">
                 <Undo2 className="h-4 w-4" />
               </button>
@@ -675,11 +769,11 @@ export function TemplatePreviewEditor({
                 <Redo2 className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex items-center rounded-lg border border-neutral-200 p-0.5">
+            <div className="flex items-center rounded-lg border border-neutral-200/80 bg-neutral-50/50 p-0.5">
               <button
                 type="button"
                 onClick={() => setPreviewViewport("mobile")}
-                className={`${toolBtn} ${previewViewport === "mobile" ? "bg-emerald-50 text-emerald-800" : ""}`}
+                className={`${toolBtn} ${previewViewport === "mobile" ? toolBtnActive : ""}`}
                 title="Mobile"
                 aria-label="Mobile viewport"
               >
@@ -688,7 +782,7 @@ export function TemplatePreviewEditor({
               <button
                 type="button"
                 onClick={() => setPreviewViewport("desktop")}
-                className={`${toolBtn} ${previewViewport === "desktop" ? "bg-emerald-50 text-emerald-800" : ""}`}
+                className={`${toolBtn} ${previewViewport === "desktop" ? toolBtnActive : ""}`}
                 title="Desktop"
                 aria-label="Desktop viewport"
               >
@@ -698,10 +792,10 @@ export function TemplatePreviewEditor({
             <button
               type="button"
               onClick={() => setTopBarHidden(!ann.hidden)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+              className={`${toolbarAction} ${
                 ann.hidden
-                  ? "border-neutral-200 text-neutral-600 hover:bg-neutral-50"
-                  : "border-emerald-200 bg-emerald-50/80 text-emerald-800 hover:bg-emerald-100"
+                  ? "border-neutral-200 text-neutral-600 hover:border-neutral-300 hover:bg-neutral-50"
+                  : "border-emerald-200 bg-emerald-50/80 text-emerald-800 hover:border-emerald-300 hover:bg-emerald-100"
               }`}
               title={ann.hidden ? "Show WhatsApp top bar" : "Hide WhatsApp top bar"}
             >
@@ -711,7 +805,7 @@ export function TemplatePreviewEditor({
             <button
               type="button"
               onClick={() => setProductEditorOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/80 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+              className={`${toolbarAction} border-emerald-200 bg-emerald-50/80 text-emerald-800 hover:border-emerald-300 hover:bg-emerald-100`}
               title="পণ্য সেটআপ"
             >
               <Package className="h-3.5 w-3.5" />
@@ -727,10 +821,10 @@ export function TemplatePreviewEditor({
               onClick={() => setDrawerOpen((v) => !v)}
               title={drawerOpen ? "Close settings panel" : "Settings & blocks (Ctrl/Cmd+B)"}
               aria-label={drawerOpen ? "Close settings panel" : "Open settings panel"}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
+              className={`${toolbarAction} px-2.5 ${
                 drawerOpen
                   ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                  : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300"
+                  : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50"
               }`}
             >
               <PanelRightOpen className="h-3.5 w-3.5" />
@@ -741,7 +835,7 @@ export function TemplatePreviewEditor({
           <button
             type="button"
             onClick={() => setEditMode((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-semibold text-neutral-700 transition hover:border-neutral-300 hover:bg-neutral-50"
+            className={`${toolbarAction} border-neutral-200 text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50`}
             title="প্রিভিউ / এডিট টগল"
           >
             {editMode ? <Eye className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
@@ -751,7 +845,7 @@ export function TemplatePreviewEditor({
             type="button"
             onClick={() => void save()}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#059669] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#047857] disabled:opacity-50"
+            className="so-btn-primary px-3 py-1.5 text-xs disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" />
             {saving ? "সেভ হচ্ছে…" : "সেভ করুন"}
@@ -759,7 +853,7 @@ export function TemplatePreviewEditor({
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col pt-12 lg:flex-row-reverse">
+      <div className="flex min-h-0 flex-1 flex-col pt-[52px] lg:flex-row-reverse">
         {editMode && drawerOpen ? (
           <TemplatePreviewPalette
             open={drawerOpen}
@@ -800,9 +894,9 @@ export function TemplatePreviewEditor({
           />
         ) : null}
 
-        <div className="flex min-w-0 flex-1 flex-col bg-neutral-100">
+        <div className="flex min-w-0 flex-1 flex-col bg-neutral-100/80">
           {previewViewport === "mobile" ? (
-            <div className="mx-auto my-4 w-[390px] max-w-full overflow-hidden rounded-xl border border-neutral-300 bg-white shadow">
+            <div className="mx-auto my-6 w-[390px] max-w-[calc(100%-2rem)] overflow-hidden rounded-[1.75rem] border border-neutral-300/80 bg-white shadow-xl ring-1 ring-neutral-200/50">
               {canvasWithEditor}
             </div>
           ) : (
@@ -829,6 +923,13 @@ export function TemplatePreviewEditor({
           uploadScopedTenantId={uploadScopedTenantId ?? ""}
           canPurgeTenantImages={false}
           patchField={patchField}
+          premiumUploadGate={{
+            locked: deviceVideoUploadLocked,
+            onUpgrade: () => {
+              void handlePremiumVideoUpgrade();
+            },
+            message: videoUploadPremiumMessage,
+          }}
           onClose={() => setVideoEdit(null)}
         />
       ) : null}
@@ -844,15 +945,35 @@ export function TemplatePreviewEditor({
 
       {topLevel ? (
         <>
-          <TemplateOrderCtaButton onClick={() => setOrderCheckoutOpen(true)} />
+          <TemplateOrderCtaButton
+            onClick={() => {
+              setCheckoutPlanOverride(null);
+              setOrderCheckoutOpen(true);
+            }}
+          />
           <TemplateOrderCheckoutPanel
             open={orderCheckoutOpen}
-            onClose={() => setOrderCheckoutOpen(false)}
+            onClose={() => {
+              setOrderCheckoutOpen(false);
+              setCheckoutPlanOverride(null);
+            }}
             templateId={templateId}
             templateName={pageTitle || templateName}
-            price={catalogPrice}
-            compareAtPrice={catalogCompareAtPrice}
-            plan={catalogPlan}
+            price={
+              (checkoutPlanOverride ?? catalogPlan) === "premium"
+                ? premiumCatalogPrice
+                : catalogPrice
+            }
+            compareAtPrice={
+              (checkoutPlanOverride ?? catalogPlan) === "premium"
+                ? premiumCatalogCompareAtPrice
+                : catalogCompareAtPrice
+            }
+            plan={(checkoutPlanOverride ?? catalogPlan) ?? null}
+            paymentSettings={paymentSettings}
+            onUnlocked={(productPlan) => {
+              setLiveEntitlementPlan(productPlan);
+            }}
           />
         </>
       ) : null}

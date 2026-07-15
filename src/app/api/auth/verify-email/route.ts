@@ -62,6 +62,7 @@ export async function POST(request: Request) {
       passwordHash: pending.passwordHash,
       passwordEnc: pending.passwordEnc,
       storeName: pending.storeName,
+      phone: pending.phone?.trim() || null,
       emailVerifiedAt: new Date(),
     });
     await prisma.pendingSignup.delete({ where: { email } });

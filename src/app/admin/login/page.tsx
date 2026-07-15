@@ -1,20 +1,32 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth-options";
+import { AdminAuthShell } from "@/components/admin/AdminAuthShell";
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
 
 export const metadata = {
   title: "Admin Login | Sniporder",
 };
 
-export default async function AdminLoginPage() {
+type SearchParams = Promise<{ callbackUrl?: string | string[] }>;
+
+export default async function AdminLoginPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   const session = await getServerSession(authOptions);
   if (session?.user?.id) {
     redirect("/admin");
   }
+
+  const params = await searchParams;
+  const raw = params.callbackUrl;
+  const callbackUrl = typeof raw === "string" && raw.startsWith("/") ? raw : "/admin";
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-950 via-emerald-900 to-amber-950 p-4">
+    <AdminAuthShell mode="login" callbackUrl={callbackUrl}>
       <AdminLoginForm />
-    </div>
+    </AdminAuthShell>
   );
 }

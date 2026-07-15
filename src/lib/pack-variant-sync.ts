@@ -30,7 +30,9 @@ export function productDrivesPackVariants(product: LandingProduct): boolean {
 }
 
 export function packDisplayRowCount(product: LandingProduct, blockItems: PackSyncItem[]): number {
-  if (productDrivesPackVariants(product)) return product.variants.length;
+  if (productDrivesPackVariants(product)) {
+    return Math.max(product.variants.length, blockItems.length);
+  }
   return blockItems.length;
 }
 

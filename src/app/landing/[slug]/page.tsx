@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import {
   landingMetadataFromPage,
   loadPublishedLandingViewModel,
+  publishedThemeBlockedMetadata,
   PublishedLandingPageView,
+  PublishedThemeUnavailablePage,
 } from "@/lib/published-landing-load";
 import { resolveTenantId } from "@/lib/tenant";
 
@@ -17,12 +19,16 @@ type Props = {
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
   const sp = await searchParams;
+  const isPreview = sp.preview === "1";
   const tenantId = await resolveTenantId(undefined, sp.tenant);
-  const model = await loadPublishedLandingViewModel(slug, tenantId);
-  if (!model) {
+  const result = await loadPublishedLandingViewModel(slug, tenantId, { preview: isPreview });
+  if (!result) {
     return { title: "Page not found | Maslama" };
   }
-  return landingMetadataFromPage(model.page);
+  if (result.status === "blocked") {
+    return publishedThemeBlockedMetadata(result.reason);
+  }
+  return landingMetadataFromPage(result.model.page);
 }
 
 export default async function LandingSlugPage({ params, searchParams }: Props) {
@@ -32,15 +38,18 @@ export default async function LandingSlugPage({ params, searchParams }: Props) {
   const isPreview = sp.preview === "1";
   const tenantId = await resolveTenantId(undefined, sp.tenant);
 
-  const model = await loadPublishedLandingViewModel(slug, tenantId);
-  if (!model) {
+  const result = await loadPublishedLandingViewModel(slug, tenantId, { preview: isPreview });
+  if (!result) {
     notFound();
+  }
+  if (result.status === "blocked") {
+    return <PublishedThemeUnavailablePage reason={result.reason} />;
   }
 
   return (
     <PublishedLandingPageView
-      model={model}
-      landingPageId={model.page.id}
+      model={result.model}
+      landingPageId={result.model.page.id}
       fromShowcase={fromShowcase && !isPreview}
       preview={isPreview}
     />

@@ -40,6 +40,8 @@ model PendingSignup {
   passwordHash String
   passwordEnc  String?
   storeName    String
+  /// BD mobile collected at signup (normalized 01XXXXXXXXX).
+  phone        String   @default("")
   code         String
   expiresAt    DateTime
   createdAt    DateTime @default(now())
@@ -89,10 +91,19 @@ model TenantTemplateEntitlement {
   tenantId   String
   tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   templateId String
+  /// Catalog plan tier purchased at checkout (regular / standard / premium).
+  productPlan String?
+  /// Super-admin can deactivate without deleting the purchase record.
+  isActive    Boolean  @default(true)
   purchasedAt DateTime @default(now())
+  /// Latest manual mobile payment details (bKash / Nagad send money).
+  paymentMethod    String?
+  paymentTrxId     String?
+  paymentUpdatedAt DateTime?
 
   @@unique([tenantId, templateId])
   @@index([tenantId])
+  @@index([isActive])
 }
 
 enum TenantDomainStatus {
@@ -323,6 +334,10 @@ model SiteSettings {
   templatePricing       Json     @default("{}")
   /// Super-admin catalog plan badge overrides for `/templates`. `{ [templateId]: "regular"|"standard"|"premium"|null }` — `null` hides the badge; absent key uses the built-in default.
   templateProductPlanOverrides Json @default("{}")
+  /// Super-admin copy for theme subscription / renew UI (expired badge, renew modal, etc.).
+  themeBillingCopy Json @default("{}")
+  /// Super-admin bKash / Nagad send-money settings for theme unlock & renew checkout.
+  themePaymentSettings Json @default("{}")
   updatedAt             DateTime @updatedAt
 }
 

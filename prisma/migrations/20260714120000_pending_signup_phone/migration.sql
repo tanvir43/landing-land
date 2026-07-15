@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "PendingSignup" ADD COLUMN IF NOT EXISTS "phone" TEXT NOT NULL DEFAULT '';

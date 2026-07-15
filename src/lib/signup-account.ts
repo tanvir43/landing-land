@@ -31,6 +31,8 @@ type CreateAccountInput = {
   passwordHash: string;
   passwordEnc?: string | null;
   storeName: string;
+  /** Optional BD mobile stored on tenant.settings.contactPhone. */
+  phone?: string | null;
   emailVerifiedAt: Date;
   oauthProvider?: string | null;
   oauthAccountId?: string | null;
@@ -40,6 +42,7 @@ export async function createTenantAdminAccount(
   input: CreateAccountInput,
 ): Promise<CreatedAdminUser> {
   let slug = slugFromEmail(input.email);
+  const phone = input.phone?.trim() || "";
   for (let attempt = 0; attempt < 5; attempt++) {
     if (!SLUG_RE.test(slug)) slug = slugFromEmail(input.email);
     try {
@@ -50,6 +53,13 @@ export async function createTenantAdminAccount(
             name: input.storeName,
             plan: "free",
             isActive: true,
+            ...(phone
+              ? {
+                  settings: {
+                    contactPhone: phone,
+                  },
+                }
+              : {}),
           },
         });
         const user = await tx.adminUser.create({
