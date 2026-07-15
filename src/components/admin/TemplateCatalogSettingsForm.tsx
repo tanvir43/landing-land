@@ -44,6 +44,7 @@ export function TemplateCatalogSettingsForm({
   hasPlanOverride,
   planPricing,
   priceOverride,
+  initialShowInCarousel,
 }: {
   templateId: string;
   templateName: string;
@@ -52,6 +53,7 @@ export function TemplateCatalogSettingsForm({
   hasPlanOverride: boolean;
   planPricing: TemplatePlanPricingMap;
   priceOverride?: TemplatePriceOverride;
+  initialShowInCarousel: boolean;
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -79,6 +81,7 @@ export function TemplateCatalogSettingsForm({
   const [planChoice, setPlanChoice] = useState<PlanChoice>(initialChoice);
   const [priceDraft, setPriceDraft] = useState(() => toPriceDraft(initialEffectivePrice));
   const [priceManuallyEdited, setPriceManuallyEdited] = useState(initialPriceIsCustom);
+  const [showInCarousel, setShowInCarousel] = useState(initialShowInCarousel);
 
   const selectedCatalogPlan: LandingTemplateProductPlan | null =
     planChoice === "default"
@@ -157,6 +160,23 @@ export function TemplateCatalogSettingsForm({
       if (!priceRes.ok) {
         toast.error(typeof priceData.error === "string" ? priceData.error : "মূল্য সেভ হয়নি");
         return;
+      }
+
+      if (showInCarousel !== initialShowInCarousel) {
+        const galleryRes = await fetch("/api/settings/showcase-gallery", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ templateId, inGallery: showInCarousel }),
+        });
+        const galleryData = await galleryRes.json().catch(() => ({}));
+        if (!galleryRes.ok) {
+          toast.error(
+            typeof galleryData.error === "string"
+              ? galleryData.error
+              : "হোমপেজ ক্যারোসেল সেভ হয়নি",
+          );
+          return;
+        }
       }
 
       toast.success("ক্যাটালগ সেটিংস সেভ হয়েছে");
@@ -314,6 +334,35 @@ export function TemplateCatalogSettingsForm({
             />
           </label>
         </div>
+      </section>
+
+      <section className="space-y-4 border-t border-neutral-100 pt-8">
+        <div>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-amber-700">
+            Homepage carousel
+          </h2>
+          <p className="mt-1 text-sm text-neutral-600">
+            Sniporder মার্কেটিং হোমপেজ (
+            <code className="rounded bg-neutral-100 px-1">/</code>) এর লাইভ প্রিভিউ ক্যারোসেলে এই
+            টেমপ্লেট দেখাবে কিনা।
+          </p>
+        </div>
+        <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-neutral-200 bg-white px-4 py-3 transition hover:border-neutral-300">
+          <input
+            type="checkbox"
+            checked={showInCarousel}
+            onChange={(e) => setShowInCarousel(e.target.checked)}
+            className="mt-1 h-4 w-4 rounded border-neutral-300 text-emerald-700 focus:ring-emerald-600"
+          />
+          <span>
+            <span className="block font-semibold text-neutral-900">
+              হোমপেজ ক্যারোসেলে দেখাও
+            </span>
+            <span className="mt-0.5 block text-xs text-neutral-600">
+              চেক করলে পাবলিক হোমপেজের লাইভ প্রিভিউ স্লাইডারে এই টেমপ্লেট যোগ হবে।
+            </span>
+          </span>
+        </label>
       </section>
 
       <div className="flex flex-wrap items-center gap-3 border-t border-neutral-100 pt-6">

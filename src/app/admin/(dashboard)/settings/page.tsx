@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getOrCreateSiteSettings } from "@/lib/settings";
 import { decimalToNumber } from "@/lib/types";
 import { prisma } from "@/lib/prisma";
@@ -10,8 +11,6 @@ import { TenantDomainsPanel } from "@/components/admin/TenantDomainsPanel";
 import { parseTenantTrackingSettings } from "@/lib/tenant-tracking-settings";
 import { getStorefrontCnameTarget } from "@/server/tenant-domains";
 import { ShowcaseFeaturedStorefrontForm } from "@/components/admin/ShowcaseFeaturedStorefrontForm";
-import { ShowcaseGalleryForm } from "@/components/admin/ShowcaseGalleryForm";
-import { parseShowcaseGallery } from "@/lib/showcase-gallery";
 import { parseTenantBranding } from "@/lib/tenant-branding";
 import { TemplatePricingForm } from "@/components/admin/TemplatePricingForm";
 import { ThemePaymentSettingsForm } from "@/components/admin/ThemePaymentSettingsForm";
@@ -177,17 +176,16 @@ export default async function AdminSettingsPage() {
         </section>
       ) : null}
 
-      {canEditGlobalLandingDefaults && s ? (
+      {canEditGlobalLandingDefaults ? (
         <section>
           <h2 className="text-2xl font-bold text-neutral-900">Public homepage — live previews gallery</h2>
           <p className="mt-1 max-w-2xl text-neutral-600">
-            Choose which published landing pages appear as live preview cards on the Sniporder
-            marketing homepage (<code className="rounded bg-neutral-100 px-1">/</code>). Each card
-            shows a scaled-down live preview; clicking it opens the full landing page in a new tab.
+            Homepage carousel এখন প্রতিটি টেমপ্লেটের{" "}
+            <Link href="/templates" className="font-medium text-emerald-800 underline-offset-2 hover:underline">
+              /templates → প্ল্যান ও মূল্য
+            </Link>{" "}
+            পেজ থেকে কন্ট্রোল হয়। সেখানে &quot;হোমপেজ ক্যারোসেলে দেখাও&quot; চেকবক্স টগল করুন।
           </p>
-          <div className="mt-8">
-            <ShowcaseGalleryForm initialGallery={parseShowcaseGallery(s.showcaseGallery)} />
-          </div>
         </section>
       ) : null}
 

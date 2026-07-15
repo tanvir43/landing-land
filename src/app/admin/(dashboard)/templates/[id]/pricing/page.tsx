@@ -7,6 +7,7 @@ import { getOptionalTenantScope } from "@/lib/admin-scope";
 import { getTemplateById, getTemplateProductPlan } from "@/lib/landing-templates";
 import { landingTemplateProductPlanLabel } from "@/lib/landing-templates/product-plan";
 import { getOrCreateSiteSettings } from "@/lib/settings";
+import { isTemplateInShowcaseGallery } from "@/lib/showcase-gallery";
 import { splitTemplatePricingStorage } from "@/lib/template-pricing";
 import {
   parseTemplateProductPlanOverrides,
@@ -45,6 +46,7 @@ export default async function AdminTemplateCatalogSettingsPage({ params }: Props
   const defaultPlan = getTemplateProductPlan(template);
   const currentPlan = resolveCatalogTemplatePlan(template, planOverrides);
   const hasPlanOverride = Object.prototype.hasOwnProperty.call(planOverrides, template.id);
+  const showInCarousel = await isTemplateInShowcaseGallery(template.id);
   const previewHref = `/templates/${encodeURIComponent(template.id)}/preview`;
   const editHref = `/admin/open/template/${encodeURIComponent(template.id)}`;
 
@@ -114,6 +116,7 @@ export default async function AdminTemplateCatalogSettingsPage({ params }: Props
           hasPlanOverride={hasPlanOverride}
           planPricing={planDefaults}
           priceOverride={pricingOverrides[template.id]}
+          initialShowInCarousel={showInCarousel}
         />
       </section>
     </div>

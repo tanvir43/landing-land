@@ -3,7 +3,10 @@ import { prisma } from "@/lib/prisma";
 import { getTenantScopeOrRedirect } from "@/lib/admin-scope";
 import { buildPublishedLandingLiveUrl } from "@/lib/published-landing-url";
 import { getOrCreateSiteSettings } from "@/lib/settings";
-import { parseShowcaseGallery } from "@/lib/showcase-gallery";
+import {
+  isShowcaseGalleryLandingItem,
+  parseShowcaseGallery,
+} from "@/lib/showcase-gallery";
 import { ShowcaseToggleButton } from "@/components/admin/ShowcaseToggleButton";
 
 export const metadata = {
@@ -29,9 +32,9 @@ export default async function AdminLandingPagesListPage() {
   const tenantSlug = tenant?.slug ?? "";
   const galleryKeys = new Set(
     settings
-      ? parseShowcaseGallery(settings.showcaseGallery).map(
-          (item) => `${item.tenantSlug}/${item.landingSlug}`,
-        )
+      ? parseShowcaseGallery(settings.showcaseGallery)
+          .filter(isShowcaseGalleryLandingItem)
+          .map((item) => `${item.tenantSlug}/${item.landingSlug}`)
       : [],
   );
 

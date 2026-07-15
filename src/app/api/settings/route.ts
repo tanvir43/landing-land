@@ -44,11 +44,14 @@ async function validateShowcaseSelection(
   return null;
 }
 
-type GalleryEntry = { tenantSlug: string; landingSlug: string };
+type GalleryEntry =
+  | { tenantSlug: string; landingSlug: string }
+  | { templateId: string };
 
 /**
- * Validates and normalizes the curated homepage gallery. Each entry must reference an
- * existing tenant and a published landing page. Duplicates are dropped, order preserved.
+ * Validates and normalizes the curated homepage gallery. Entries are either a
+ * catalog `{ templateId }` or a published `{ tenantSlug, landingSlug }`.
+ * Duplicates are dropped, order preserved.
  */
 async function normalizeShowcaseGallery(
   raw: unknown,
@@ -63,11 +66,22 @@ async function normalizeShowcaseGallery(
       return { error: "Each gallery item must be an object." };
     }
     const src = entry as Record<string, unknown>;
+    const templateId = String(src.templateId ?? "").trim();
+    if (templateId) {
+      if (!ALL_TEMPLATES.some((t) => t.id === templateId)) {
+        return { error: `Unknown template "${templateId}".` };
+      }
+      const key = `template:${templateId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ templateId });
+      continue;
+    }
     const tenantSlug = String(src.tenantSlug ?? "").trim().toLowerCase();
     const landingSlug = String(src.landingSlug ?? "").trim().toLowerCase();
     const vErr = await validateShowcaseSelection(tenantSlug, landingSlug);
     if (vErr) return { error: vErr };
-    const key = `${tenantSlug}/${landingSlug}`;
+    const key = `landing:${tenantSlug}/${landingSlug}`;
     if (seen.has(key)) continue;
     seen.add(key);
     out.push({ tenantSlug, landingSlug });

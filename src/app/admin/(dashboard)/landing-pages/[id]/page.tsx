@@ -9,7 +9,10 @@ import { getOrCreateSiteSettings } from "@/lib/settings";
 import { buildPublishedLandingLiveUrl } from "@/lib/published-landing-url";
 import { parseTenantTrackingSettings } from "@/lib/tenant-tracking-settings";
 import { parseTenantBranding } from "@/lib/tenant-branding";
-import { parseShowcaseGallery } from "@/lib/showcase-gallery";
+import {
+  isShowcaseGalleryLandingItem,
+  parseShowcaseGallery,
+} from "@/lib/showcase-gallery";
 import { LandingPageEditor } from "@/components/admin/LandingPageEditor";
 import { ShowcaseToggleButton } from "@/components/admin/ShowcaseToggleButton";
 
@@ -56,7 +59,10 @@ export default async function EditLandingPagePage({ params, searchParams }: Prop
   const inShowcaseGallery =
     isSuperAdmin &&
     parseShowcaseGallery(settingsRow.showcaseGallery).some(
-      (item) => item.tenantSlug === tenantSlug && item.landingSlug === page.slug,
+      (item) =>
+        isShowcaseGalleryLandingItem(item) &&
+        item.tenantSlug === tenantSlug &&
+        item.landingSlug === page.slug,
     );
 
   return (

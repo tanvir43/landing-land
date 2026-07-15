@@ -328,7 +328,8 @@ model SiteSettings {
   showcaseLandingSlug   String   @default("chocolategur")
   /// Optional copy overrides: sectionEyebrow, headline, body, heroExampleLinkText, visitStorefrontCta, cardEyebrow, cardTitle, cardSubtitle.
   showcaseMarketing     Json     @default("{}")
-  /// Curated, ordered list of published landing pages shown as live previews on the public homepage gallery. JSON array of `{ tenantSlug, landingSlug }`.
+  /// Curated, ordered homepage live-preview gallery. JSON array of `{ templateId }`
+  /// and/or legacy `{ tenantSlug, landingSlug }` entries.
   showcaseGallery       Json     @default("[]")
   /// Super-admin set per-template pricing shown on the public `/templates` catalog. JSON map `{ [templateId]: { price: number, compareAtPrice?: number | null } }`.
   templatePricing       Json     @default("{}")
