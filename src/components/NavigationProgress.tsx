@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
@@ -42,23 +42,23 @@ export function NavigationProgress() {
   const [pending, setPending] = useState(false);
   const safetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  function clearSafetyTimer() {
+  const clearSafetyTimer = useCallback(() => {
     if (safetyTimerRef.current) {
       clearTimeout(safetyTimerRef.current);
       safetyTimerRef.current = null;
     }
-  }
+  }, []);
 
-  function startPending() {
+  const startPending = useCallback(() => {
     setPending(true);
     clearSafetyTimer();
     safetyTimerRef.current = setTimeout(() => setPending(false), SAFETY_TIMEOUT_MS);
-  }
+  }, [clearSafetyTimer]);
 
   useEffect(() => {
     setPending(false);
     clearSafetyTimer();
-  }, [pathname]);
+  }, [pathname, clearSafetyTimer]);
 
   useEffect(() => {
     function onClick(event: MouseEvent) {
@@ -75,7 +75,7 @@ export function NavigationProgress() {
       document.removeEventListener("click", onClick, true);
       clearSafetyTimer();
     };
-  }, []);
+  }, [startPending, clearSafetyTimer]);
 
   if (!pending) return null;
 

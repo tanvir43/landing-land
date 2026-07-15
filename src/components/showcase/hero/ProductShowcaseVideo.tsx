@@ -5,6 +5,6 @@ import type { ProductShowcaseVideoProps } from "@/components/showcase/hero/types
  * Prefer `<video playsInline muted autoPlay loop>` + WebM `<source>` first.
  * Do not implement playback until assets ship.
  */
-export function ProductShowcaseVideo(_props: ProductShowcaseVideoProps) {
+export function ProductShowcaseVideo({}: ProductShowcaseVideoProps) {
   return null;
 }
