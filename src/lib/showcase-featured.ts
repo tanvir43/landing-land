@@ -1,16 +1,30 @@
+import {
+  parseMarketingHomepageCopy,
+  resolveMarketingHomepageCopy,
+  type MarketingHomepageCopy,
+} from "@/lib/marketing-homepage-copy";
+import {
+  resolveMarketingHomepageDocument,
+  type MarketingHomepageDocument,
+} from "@/lib/marketing-homepage-layout";
 import { prisma } from "@/lib/prisma";
 import { getOrCreateSiteSettings } from "@/lib/settings";
 
-/** Persisted JSON overrides on `SiteSettings.showcaseMarketing`. */
-export type ShowcaseMarketingJson = {
-  sectionEyebrow?: string;
-  headline?: string;
-  body?: string;
+
+/** Persisted JSON overrides on `SiteSettings.showcaseMarketing` (subset used by featured form). */
+export type ShowcaseMarketingJson = Partial<
+  Pick<
+    MarketingHomepageCopy,
+    | "sectionEyebrow"
+    | "headline"
+    | "body"
+    | "visitStorefrontCta"
+    | "cardEyebrow"
+    | "cardTitle"
+    | "cardSubtitle"
+  >
+> & {
   heroExampleLinkText?: string;
-  visitStorefrontCta?: string;
-  cardEyebrow?: string;
-  cardTitle?: string;
-  cardSubtitle?: string;
 };
 
 export type ShowcaseFeaturedPublicConfig = {
@@ -26,43 +40,96 @@ export type ShowcaseFeaturedPublicConfig = {
 };
 
 export function parseShowcaseMarketing(raw: unknown): ShowcaseMarketingJson {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
-  return raw as ShowcaseMarketingJson;
+  const copy = parseMarketingHomepageCopy(raw);
+  const src =
+    raw && typeof raw === "object" && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {};
+  const heroExampleLinkText =
+    typeof src.heroExampleLinkText === "string" && src.heroExampleLinkText.trim()
+      ? src.heroExampleLinkText.trim()
+      : undefined;
+  return {
+    sectionEyebrow: copy.sectionEyebrow,
+    headline: copy.headline,
+    body: copy.body,
+    visitStorefrontCta: copy.visitStorefrontCta,
+    cardEyebrow: copy.cardEyebrow,
+    cardTitle: copy.cardTitle,
+    cardSubtitle: copy.cardSubtitle,
+    ...(heroExampleLinkText ? { heroExampleLinkText } : {}),
+  };
+}
+
+async function resolveShowcaseDisplayName(): Promise<{
+  tenantSlug: string;
+  landingSlug: string;
+  displayName: string;
+  marketingRaw: unknown;
+}> {
+  const s = await getOrCreateSiteSettings();
+  const tenantSlug = (s.showcaseTenantSlug ?? "").trim() || "maslama";
+  const landingSlug = (s.showcaseLandingSlug ?? "").trim() || "chocolategur";
+  const tenant = await prisma.tenant.findUnique({
+    where: { slug: tenantSlug },
+    select: { name: true },
+  });
+  return {
+    tenantSlug,
+    landingSlug,
+    displayName: tenant?.name ?? tenantSlug,
+    marketingRaw: s.showcaseMarketing,
+  };
 }
 
 /**
  * Resolves copy and links for the public Sniporder marketing homepage featured storefront section.
  */
 export async function getShowcaseFeaturedPublicConfig(): Promise<ShowcaseFeaturedPublicConfig> {
-  const s = await getOrCreateSiteSettings();
-  const tenantSlug = (s.showcaseTenantSlug ?? "").trim() || "maslama";
-  const landingSlug = (s.showcaseLandingSlug ?? "").trim() || "chocolategur";
-  const marketing = parseShowcaseMarketing(s.showcaseMarketing);
-
-  const tenant = await prisma.tenant.findUnique({
-    where: { slug: tenantSlug },
-    select: { name: true },
-  });
-  const displayName = tenant?.name ?? tenantSlug;
+  const { tenantSlug, landingSlug, displayName, marketingRaw } =
+    await resolveShowcaseDisplayName();
+  const copy = resolveMarketingHomepageCopy(marketingRaw, displayName);
+  const marketing = parseShowcaseMarketing(marketingRaw);
 
   const exampleHref = `/landing/${encodeURIComponent(landingSlug)}?tenant=${encodeURIComponent(tenantSlug)}&from=sniporder`;
 
   return {
     exampleHref,
-    sectionEyebrow:
-      marketing.sectionEyebrow ?? "Sniporder-এ ইতিমধ্যে চলমান একটি আসল টেন্যান্ট",
-    headline:
-      marketing.headline ??
-      `${displayName} — এই প্ল্যাটফর্মেই লাইভ একটি স্টোরফ্রন্ট`,
-    body:
-      marketing.body ??
-      `${displayName} শুধু ডেমো নয়—Sniporder-এ চলা একটি আসল ব্যবসা। একই ল্যান্ডিং পেজ, COD চেকআউট ও WhatsApp হ্যান্ডঅফ আপনিও ব্যবহার করতে পারেন।`,
+    sectionEyebrow: copy.sectionEyebrow,
+    headline: copy.headline,
+    body: copy.body,
     heroExampleLinkText: marketing.heroExampleLinkText ?? "See a live example",
-    visitStorefrontCta:
-      marketing.visitStorefrontCta ?? `${displayName} স্টোরফ্রন্ট দেখুন`,
-    cardEyebrow: marketing.cardEyebrow ?? "লাইভ টেন্যান্ট · Sniporder",
-    cardTitle: marketing.cardTitle ?? displayName,
-    cardSubtitle:
-      marketing.cardSubtitle ?? "আসল প্রোডাক্ট ল্যান্ডিং · COD · WhatsApp",
+    visitStorefrontCta: copy.visitStorefrontCta,
+    cardEyebrow: copy.cardEyebrow,
+    cardTitle: copy.cardTitle,
+    cardSubtitle: copy.cardSubtitle,
+  };
+}
+
+/** Full resolved marketing homepage copy for `/` and the Settings inline editor. */
+export async function getMarketingHomepageCopy(): Promise<{
+  copy: MarketingHomepageCopy;
+  displayName: string;
+  exampleHref: string;
+}> {
+  const { tenantSlug, landingSlug, displayName, marketingRaw } =
+    await resolveShowcaseDisplayName();
+  return {
+    copy: resolveMarketingHomepageCopy(marketingRaw, displayName),
+    displayName,
+    exampleHref: `/landing/${encodeURIComponent(landingSlug)}?tenant=${encodeURIComponent(tenantSlug)}&from=sniporder`,
+  };
+}
+
+/** Copy + layout (nav, hidden sections/fields, dynamic lists). */
+export async function getMarketingHomepageDocument(): Promise<
+  MarketingHomepageDocument & { exampleHref: string }
+> {
+  const { tenantSlug, landingSlug, displayName, marketingRaw } =
+    await resolveShowcaseDisplayName();
+  const doc = resolveMarketingHomepageDocument(marketingRaw, displayName);
+  return {
+    ...doc,
+    exampleHref: `/landing/${encodeURIComponent(landingSlug)}?tenant=${encodeURIComponent(tenantSlug)}&from=sniporder`,
   };
 }

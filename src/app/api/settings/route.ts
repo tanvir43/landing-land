@@ -89,7 +89,7 @@ async function normalizeShowcaseGallery(
   return { value: out };
 }
 
-function normalizeShowcaseMarketing(body: unknown): Prisma.InputJsonValue {
+function normalizeShowcaseMarketing(body: unknown): Record<string, string> {
   if (body == null || typeof body !== "object" || Array.isArray(body)) {
     return {};
   }
@@ -110,6 +110,35 @@ function normalizeShowcaseMarketing(body: unknown): Prisma.InputJsonValue {
     if (typeof v === "string" && v.trim() !== "") out[k] = v.trim();
   }
   return out;
+}
+
+/** Merge featured-form fields into existing marketing blob without wiping homepage copy. */
+async function mergeShowcaseMarketingUpdate(
+  patch: unknown,
+): Promise<Prisma.InputJsonValue> {
+  const nextFields = normalizeShowcaseMarketing(patch);
+  const current = await getOrCreateSiteSettings();
+  const existing =
+    current.showcaseMarketing &&
+    typeof current.showcaseMarketing === "object" &&
+    !Array.isArray(current.showcaseMarketing)
+      ? { ...(current.showcaseMarketing as Record<string, unknown>) }
+      : {};
+  const featuredKeys = new Set([
+    "sectionEyebrow",
+    "headline",
+    "body",
+    "heroExampleLinkText",
+    "visitStorefrontCta",
+    "cardEyebrow",
+    "cardTitle",
+    "cardSubtitle",
+  ]);
+  for (const key of featuredKeys) {
+    delete existing[key];
+  }
+  // Keep `__layout` and other homepage editor keys intact.
+  return { ...existing, ...nextFields } as Prisma.InputJsonValue;
 }
 
 export async function GET() {
@@ -288,7 +317,7 @@ export async function PUT(request: Request) {
           showcaseLandingSlug: String(body.showcaseLandingSlug).trim().toLowerCase() || "chocolategur",
         }),
         ...(body.showcaseMarketing !== undefined && {
-          showcaseMarketing: normalizeShowcaseMarketing(body.showcaseMarketing),
+          showcaseMarketing: await mergeShowcaseMarketingUpdate(body.showcaseMarketing),
         }),
         ...(normalizedGallery !== undefined && {
           showcaseGallery: normalizedGallery as unknown as Prisma.InputJsonValue,

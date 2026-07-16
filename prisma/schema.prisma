@@ -326,7 +326,8 @@ model SiteSettings {
   showcaseTenantSlug    String   @default("maslama")
   /// Published landing page slug under that tenant (`/landing/{slug}`).
   showcaseLandingSlug   String   @default("chocolategur")
-  /// Optional copy overrides: sectionEyebrow, headline, body, heroExampleLinkText, visitStorefrontCta, cardEyebrow, cardTitle, cardSubtitle.
+  /// Optional marketing homepage (`/`) copy overrides + featured section text
+  /// (hero, sections, workflow, live-example, footer). Inline-edited at `/admin/homepage-editor`.
   showcaseMarketing     Json     @default("{}")
   /// Curated, ordered homepage live-preview gallery. JSON array of `{ templateId }`
   /// and/or legacy `{ tenantSlug, landingSlug }` entries.

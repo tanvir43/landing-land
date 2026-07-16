@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 import {
   LayoutTemplate,
@@ -9,9 +11,16 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { EditableText } from "@/components/landing-builder/edit/EditableText";
+import type { MarketingHomepageCopy } from "@/lib/marketing-homepage-copy";
+
+const M = "__marketing__";
+
 type WorkflowStep = {
   step: number;
   icon: LucideIcon;
+  titleKey: keyof MarketingHomepageCopy;
+  descKey: keyof MarketingHomepageCopy;
   title: string;
   description: string;
   preview: ReactNode;
@@ -114,37 +123,6 @@ function CrmPreview() {
   );
 }
 
-const steps: WorkflowStep[] = [
-  {
-    step: 1,
-    icon: LayoutTemplate,
-    title: "Landing Page",
-    description: "Professional landing page\n৫ মিনিটে তৈরি করুন।",
-    preview: <LandingPagePreview />,
-  },
-  {
-    step: 2,
-    icon: BarChart3,
-    title: "Meta Pixel + CAPI",
-    description: "Pixel এবং Conversion API\nসহজে যুক্ত করুন।",
-    preview: <MetaPixelPreview />,
-  },
-  {
-    step: 3,
-    icon: ShoppingCart,
-    title: "Collect Orders",
-    description: "Landing Page ও Facebook\nথেকে অর্ডার সংগ্রহ করুন।",
-    preview: <OrdersPreview />,
-  },
-  {
-    step: 4,
-    icon: MessageCircle,
-    title: "CRM + WhatsApp",
-    description: "Customer follow-up\nএক জায়গা থেকে পরিচালনা করুন।",
-    preview: <CrmPreview />,
-  },
-];
-
 function StepConnector() {
   return (
     <>
@@ -162,9 +140,7 @@ function StepConnector() {
   );
 }
 
-function WorkflowCard({ step, icon: Icon, title, description, preview }: WorkflowStep) {
-  const lines = description.split("\n");
-
+function WorkflowCard({ step, icon: Icon, titleKey, descKey, title, description, preview }: WorkflowStep) {
   return (
     <article className="group flex min-w-0 flex-1 flex-col rounded-[20px] border border-neutral-200/80 bg-white p-6 transition-[border-color,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-emerald-200/80 sm:p-7">
       <div className="flex items-start justify-between gap-3">
@@ -179,17 +155,25 @@ function WorkflowCard({ step, icon: Icon, title, description, preview }: Workflo
         </div>
       </div>
 
-      <h3 className="mt-5 text-base font-semibold tracking-tight text-neutral-900 sm:text-lg">
-        {title}
-      </h3>
-      <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-        {lines.map((line, i) => (
-          <span key={i}>
-            {i > 0 && <br />}
-            {line}
-          </span>
-        ))}
-      </p>
+      <EditableText
+        blockId={M}
+        path={titleKey}
+        settingsKey={titleKey}
+        value={title}
+        as="h3"
+        className="mt-5 text-base font-semibold tracking-tight text-neutral-900 sm:text-lg"
+        removable
+      />
+      <EditableText
+        blockId={M}
+        path={descKey}
+        settingsKey={descKey}
+        value={description}
+        as="p"
+        className="mt-2 whitespace-pre-line text-sm leading-relaxed text-neutral-600"
+        multiline
+        removable
+      />
 
       <div className="mt-auto pt-6">
         <div className="rounded-xl border border-neutral-200/70 bg-neutral-50/80 p-3 sm:p-3.5">
@@ -200,7 +184,46 @@ function WorkflowCard({ step, icon: Icon, title, description, preview }: Workflo
   );
 }
 
-export function ShowcaseWorkflow() {
+export function ShowcaseWorkflow({ copy }: { copy: MarketingHomepageCopy }) {
+  const steps: WorkflowStep[] = [
+    {
+      step: 1,
+      icon: LayoutTemplate,
+      titleKey: "workflow1Title",
+      descKey: "workflow1Desc",
+      title: copy.workflow1Title,
+      description: copy.workflow1Desc,
+      preview: <LandingPagePreview />,
+    },
+    {
+      step: 2,
+      icon: BarChart3,
+      titleKey: "workflow2Title",
+      descKey: "workflow2Desc",
+      title: copy.workflow2Title,
+      description: copy.workflow2Desc,
+      preview: <MetaPixelPreview />,
+    },
+    {
+      step: 3,
+      icon: ShoppingCart,
+      titleKey: "workflow3Title",
+      descKey: "workflow3Desc",
+      title: copy.workflow3Title,
+      description: copy.workflow3Desc,
+      preview: <OrdersPreview />,
+    },
+    {
+      step: 4,
+      icon: MessageCircle,
+      titleKey: "workflow4Title",
+      descKey: "workflow4Desc",
+      title: copy.workflow4Title,
+      description: copy.workflow4Desc,
+      preview: <CrmPreview />,
+    },
+  ];
+
   return (
     <div className="mt-16 flex flex-col lg:mt-20 lg:flex-row lg:items-stretch">
       {steps.map((step, index) => (

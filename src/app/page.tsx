@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { ShowcaseLanding } from "@/components/showcase/ShowcaseLanding";
-import { getShowcaseFeaturedPublicConfig } from "@/lib/showcase-featured";
+import {
+  getMarketingHomepageDocument,
+  getShowcaseFeaturedPublicConfig,
+} from "@/lib/showcase-featured";
 import { getShowcaseGalleryCards } from "@/lib/showcase-gallery";
 import { getPublicTemplateCatalogItems } from "@/lib/public-template-catalog";
 
@@ -13,7 +16,8 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [featured, galleryCards, catalogItems] = await Promise.all([
+  const [doc, featured, galleryCards, catalogItems] = await Promise.all([
+    getMarketingHomepageDocument(),
     getShowcaseFeaturedPublicConfig(),
     getShowcaseGalleryCards(),
     getPublicTemplateCatalogItems(),
@@ -23,6 +27,8 @@ export default async function HomePage() {
       featured={featured}
       galleryCards={galleryCards}
       catalogItems={catalogItems}
+      copy={doc.copy}
+      layout={doc.layout}
     />
   );
 }

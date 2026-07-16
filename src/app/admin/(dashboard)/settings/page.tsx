@@ -158,6 +158,25 @@ export default async function AdminSettingsPage() {
         )}
       </section>
 
+      {canEditGlobalLandingDefaults ? (
+        <section>
+          <h2 className="text-2xl font-bold text-neutral-900">Public homepage — inline editor</h2>
+          <p className="mt-1 max-w-2xl text-neutral-600">
+            Sniporder মার্কেটিং হোমপেজ (
+            <code className="rounded bg-neutral-100 px-1">/</code>) এর টেক্সট ইনলাইন এডিট করুন।
+            পেজটি হুবহু খুলে টেক্সটে ক্লিক করে বদলান; সেভ করলে লাইভ সাইটে reflect হবে।
+          </p>
+          <div className="mt-6">
+            <Link
+              href="/admin/homepage-editor"
+              className="inline-flex items-center rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800"
+            >
+              হোমপেজ খুলে এডিট করুন
+            </Link>
+          </div>
+        </section>
+      ) : null}
+
       {canEditGlobalLandingDefaults && s ? (
         <section>
           <h2 className="text-2xl font-bold text-neutral-900">Public homepage — featured storefront</h2>
